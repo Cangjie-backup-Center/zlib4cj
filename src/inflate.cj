@@ -201,6 +201,8 @@ external class Inflate <: Stream {
     private var extra: UInt32 = 0
     private var lencodes: Array<Code> = Array<Code>()
     private var distcodes: Array<Code> = Array<Code>()
+    private var lendyn: Array<Code> = Array<Code>()
+    private var distdyn: Array<Code> = Array<Code>()
     private var lenbits: UInt32 = 0
     private var distbits: UInt32 = 0
     private var ncode: UInt32 = 0
@@ -261,8 +263,8 @@ external class Inflate <: Stream {
         was = 0
         try {
             window = Array<UInt8>(Int64(wsize), 0)
-            lencodes = Array<Code>(Int64(ENOUGH_LENS), {i => Code(0,0,0)})
-            distcodes = Array<Code>(Int64(ENOUGH_DISTS), {i => Code(0,0,0)})
+            lendyn = Array<Code>(Int64(ENOUGH_LENS), {i => Code(0,0,0)})
+            distdyn = Array<Code>(Int64(ENOUGH_DISTS), {i => Code(0,0,0)})
             codelens = Array<UInt16>(320, 0)
             work = Array<UInt16>(288, 0)
         } catch (e: Exception) {
@@ -565,6 +567,8 @@ external class Inflate <: Stream {
                                     break
                                 }
                             case 2 =>
+                                lencodes = lendyn
+                                distcodes = distdyn
                                 mode = TABLE
                             case _ =>
                                 message = "invalid block type"
