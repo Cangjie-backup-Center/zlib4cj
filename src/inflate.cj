@@ -221,14 +221,14 @@ external class Inflate <: Stream {
      *
      * @param input Input Cache
      * @param output Output Cache
-     * @param wrapType Compressed data outer wrapper type, the default value is ZLIB.
+     * @param wrap Compressed data outer wrapper type, the default value is ZLIB.
      * @param windowBits Number of Window Bits, the default value is DEF_WINDOW_BITS.
-     * @param bcheck Check the verification value.
+     * @param ischeck Check the verification value.
      * @return UInt32 Returns a value of the UInt32 type.
      *
      * @since 0.24.2
      */
-    public func inflateInit(input: Array<UInt8>, output: Array<UInt8>, wrapType!: WrapType = ZLIB, windowBits!: UInt32 = DEF_WINDOW_BITS, bcheck!: Bool = true): UInt32 {
+    public func inflateInit(input: Array<UInt8>, output: Array<UInt8>, wrap!: WrapType = ZLIB, windowBits!: UInt32 = DEF_WINDOW_BITS, ischeck!: Bool = true): UInt32 {
         if (windowBits < MIN_WINDOW_BITS || windowBits > MAX_WINDOW_BITS) {
             message = error_msg[Int64(Z_BUF_ERROR)]
             return Z_BUF_ERROR
@@ -236,12 +236,12 @@ external class Inflate <: Stream {
         streamInit(input, output)
         mode = HEAD
         last = false
-        wrap = wrapType
+        this.wrap = wrap
         havedict = false
         flags = -1
         dmax = 32768
         check = 0
-        ischeck = bcheck
+        this.ischeck = ischeck
         total = 0
         head = GzHeader()
         wbits = windowBits
@@ -1373,7 +1373,7 @@ external class Inflate <: Stream {
              * Calculate the code value of the next character: In positive order, the code value of the current character plus 1 (huff + 1).
              * However, the reverse order value is used here.
              * The calculation logic is as follows: Find the first bit that is 0 from the most significant bit,
-             * set this bit to 1, and set the first bit (high bit) to 0.
+             * set this bit to 1, and set the preceding bits (high bits) to 0.
              * The search starts from the most significant bit.
              * Therefore, you can set the most significant bit to 1 and set the other bits to 0.
              * Then, you can determine whether the most significant bit is 0.
