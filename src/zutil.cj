@@ -21,10 +21,6 @@ internal let MAX_MATCH: UInt32 = 258
 
 internal let PRESET_DICT: UInt32 = 0x20
 
-/* assume Unix */
-internal let OS_CODE: UInt8 = 3
-
-
 internal let error_msg: List<String> = [
     "ok",
     "stream end",

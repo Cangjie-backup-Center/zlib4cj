@@ -924,7 +924,7 @@ external class Deflate <: Stream {
         putByte(0)
         putByte(0)
         putByte(if (level == 9) { 2 } else if (strategy != Z_FILTERED || level < 2) { 4 } else { 0 })
-        putByte(OS_CODE)
+        putByte(UInt8(UNIX))
     }
 
     private func writeGzipHead(): Unit {
