@@ -144,7 +144,7 @@ external class Zlib {
             return Buffer<UInt8>()
         }
         
-        var retBuf: Buffer<UInt8> = Buffer<UInt8>(deflate.getTotalOut(), i => 0)
+        var retBuf: Buffer<UInt8> = Buffer<UInt8>(deflate.getTotalOut(), {i => 0})
         for (i in 0..retBuf.size()) {
             retBuf[i] = outbuf[i]
         }
