@@ -144,11 +144,11 @@ external class Zlib {
             return Buffer<UInt8>()
         }
         
-        var retBuf: Buffer<UInt8> = Buffer<UInt8>(deflate.getTotalOut(), 0)
+        var retBuf: Buffer<UInt8> = Buffer<UInt8>(deflate.getTotalOut(), i => 0)
         for (i in 0..retBuf.size()) {
             retBuf[i] = outbuf[i]
         }
-        return retbuf
+        return retBuf
     }
 
     /**
@@ -161,10 +161,10 @@ external class Zlib {
      */
     public static func uncompress(inbuf: Array<UInt8>): Buffer<UInt8> {
         var inflate: Inflate = Inflate()
-        var outbuf: Array<UInt8> = Array<UInt8>(inbuf.size(), 0)
-        var retbuf: Buffer<UInt8> = Buffer<UInt8>()
+        var outBuf: Array<UInt8> = Array<UInt8>(inbuf.size(), 0)
+        var retBuf: Buffer<UInt8> = Buffer<UInt8>()
         var ret: UInt32
-        if (inflate.inflateInit(inbuf, outbuf) != Z_OK) {
+        if (inflate.inflateInit(inbuf, outBuf) != Z_OK) {
             return Buffer<UInt8>()
         }
         while (true) {
@@ -172,11 +172,11 @@ external class Zlib {
             match (ret) {
                 case $Z_OK =>
                     if (inflate.isHaveOutData()) {
-                        inflate.getOutData(retbuf)
+                        inflate.getOutData(retBuf)
                     }
                 case $Z_STREAM_END =>
                     if (inflate.isHaveOutData()) {
-                        inflate.getOutData(retbuf)
+                        inflate.getOutData(retBuf)
                     }
                     break
                 case _ =>
@@ -187,6 +187,6 @@ external class Zlib {
         if (inflate.inflateEnd() != Z_OK) {
             return Buffer<UInt8>()
         }
-        return retbuf
+        return retBuf
     }
 }
