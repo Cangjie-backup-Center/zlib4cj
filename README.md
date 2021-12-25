@@ -1,37 +1,67 @@
-# cj-zlib
-
-#### 介绍
-zlib压缩库
-
-#### 软件架构
-软件架构说明
+# cj-zlib仓库说明
+本仓库是使用仓颉语言重写zlib库，参考https：//github.com/madler/zlib
 
 
-#### 安装教程
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+# 文件目录说明
 
-#### 使用说明
+> src目录：  存放cjzlib库源码
+>
+> > zlib.cj文件
+> >
+> > > - 定义解压/压缩通用且外部可见的常量
+> > > - 定义`Zlib`类，提供`compress`和`uncompress`压缩/解压接口
+> >
+> > zutil.cj文件
+> >
+> > > - 定义解压/压缩通用且仅内部使用的常量
+> > > - 定义数据校验函数`ader32`和`crc32`
+> > > - 定义`Stream`类，实现流式操作接口：`setIntData`、`getOutData`、`isInbufEmpty`、`getTotalOut`等
+> >
+> > deflate.cj文件
+> >
+> > > - 定义Deflate类，实现压缩功能，提供流式压缩接口：`deflateInit`、`deflate`、`deflateEnd`、`deflateBound`、`setGzipHeader`、`setDictionary`等
+> >
+> > inflate.cj文件
+> >
+> > > - 定义Inflate类，实现解压功能，提供流式解压接口：`inflateInit`、`inflate`、`inflateEnd`、`getGzipHeader`、`setDictionary`等
+>
+> test目录：存放测试用例代码
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
-
-#### 参与贡献
-
-1.  Fork 本仓库
-2.  新建 Feat_xxx 分支
-3.  提交代码
-4.  新建 Pull Request
 
 
-#### 特技
+# 类和接口说明
 
-1.  使用 Readme\_XXX.md 来支持不同的语言，例如 Readme\_en.md, Readme\_zh.md
-2.  Gitee 官方博客 [blog.gitee.com](https://blog.gitee.com)
-3.  你可以 [https://gitee.com/explore](https://gitee.com/explore) 这个地址来了解 Gitee 上的优秀开源项目
-4.  [GVP](https://gitee.com/gvp) 全称是 Gitee 最有价值开源项目，是综合评定出的优秀开源项目
-5.  Gitee 官方提供的使用手册 [https://gitee.com/help](https://gitee.com/help)
-6.  Gitee 封面人物是一档用来展示 Gitee 会员风采的栏目 [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+**Zlib**
+
+- compress： 压缩数据
+- uncompress： 解压数据
+
+**Stream**
+
+- isInbufEmpty： 判断输入缓冲区的数据是否消耗完
+- setInData： 拷贝新数据到输入缓冲区
+- getOutData：  从输出缓冲区拷贝出数据
+- getTotalOut： 返回总输出数字节数
+
+**Deflate**
+
+- 继承Stream，可直接使用Stream相关接口
+
+- deflateInit： 绑定输入/输出缓冲区，初始化压缩参数、状态、内部缓冲区
+- deflate： 执行压缩任务
+- deflateEnd： 压缩完成后检查状态
+- deflateBound： 根据源数据大小返回压缩数据最大尺寸
+- setDictionary： 压缩开始前预设字典（deflateInit之后，deflate之前调用）
+- setGzipHeader： 压缩文件类型选择GZIP时，用来设置gzip格式头信息（deflateInit之后，deflate之前调用）
+
+**Inflate**
+
+- 继承Stream，可直接使用Stream相关接口
+
+- inflateInit： 绑定输入/输出缓冲区，初始化解压参数、状态、内部缓冲区
+- inflate： 执行解压任务
+- inflateEnd： 解压完成后检查状态
+- setDictionary： 设置字典，inflateInit之后inflate之前调用  或  inflate返回Z_NEED_DICT后调用
+- getGzipHeader： 解压gzip格式文件数据后，调用此接口获取gzip格式信息
+
