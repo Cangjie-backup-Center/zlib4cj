@@ -219,21 +219,18 @@ external class Inflate <: Stream {
     /**
      * Bind the input and output buffers, initialize decompression parameters and status, and apply for memory for the internal buffer.
      *
-     * @param input Input Cache
-     * @param output Output Cache
      * @param wrap Compressed data outer wrapper type, the default value is ZLIB.
-     * @param windowBits Number of Window Bits, the default value is DEF_WINDOW_BITS.
+     * @param wbits Number of Window Bits, the default value is DEF_WINDOW_BITS.
      * @param ischeck Check the verification value.
      * @return UInt32 Returns a value of the UInt32 type.
      *
      * @since 0.24.2
      */
-    public func inflateInit(input: Array<UInt8>, output: Array<UInt8>, wrap!: WrapType = ZLIB, windowBits!: UInt32 = DEF_WINDOW_BITS, ischeck!: Bool = true): UInt32 {
-        if (windowBits < MIN_WINDOW_BITS || windowBits > MAX_WINDOW_BITS) {
+    public func inflateInit(wrap!: WrapType = ZLIB, wbits!: UInt32 = DEF_WINDOW_BITS, ischeck!: Bool = true): UInt32 {
+        if (wbits < MIN_WINDOW_BITS || wbits > MAX_WINDOW_BITS) {
             message = error_msg[Int64(Z_BUF_ERROR)]
             return Z_BUF_ERROR
         }
-        streamInit(input, output)
         mode = HEAD
         last = false
         this.wrap = wrap
@@ -244,7 +241,7 @@ external class Inflate <: Stream {
         this.ischeck = ischeck
         total = 0
         head = GzHeader()
-        wbits = windowBits
+        this.wbits = wbits
         wsize = 1 << wbits
         whave = 0
         wnext = 0

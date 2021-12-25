@@ -349,8 +349,6 @@ external class Deflate <: Stream {
     /**
      * Bind the input and output buffers, initialize the compression parameters and status, and apply for memory for the internal buffer.
      *
-     * @param inbuf Input Cache
-     * @param outbuf Output Cache
      * @param level Compression level, the default value is LEVEL_DEFAULT_COMPRESSION.
      * @param wrap Compressed data outer wrapper type, the default value is ZLIB.
      * @param wbits Number of Window Bits, the default value is DEF_WINDOW_BITS.
@@ -360,8 +358,8 @@ external class Deflate <: Stream {
      *
      * @since 0.24.2
      */
-    public func deflateInit(inbuf: Array<UInt8>, outbuf: Array<UInt8>, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wrap!: WrapType = ZLIB,
-                     wbits!: UInt32 = DEF_WINDOW_BITS, mlevel!: UInt32 = DEF_MEM_LEVEL, strategy!: UInt32 = Z_DEFAULT_STRATEGY): UInt32 {
+    public func deflateInit(wrap!: WrapType = ZLIB, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wbits!: UInt32 = DEF_WINDOW_BITS, 
+                            mlevel!: UInt32 = DEF_MEM_LEVEL, strategy!: UInt32 = Z_DEFAULT_STRATEGY): UInt32 {
         if (level < LEVEL_NO_COMPRESSION || level > LEVEL_BEST_COMPRESSION ||
             strategy < Z_DEFAULT_STRATEGY || strategy > Z_FIXED ||
             mlevel < MIN_MEM_LEVEL || mlevel > MAX_MEM_LEVEL ||
@@ -369,7 +367,6 @@ external class Deflate <: Stream {
             message = error_msg[Int64(Z_STREAM_ERROR)]
             return Z_STREAM_ERROR
         }
-        streamInit(inbuf, outbuf)
         match (wrap) {
             case $GZIP =>
                 adler = crc32(0, Array<UInt8>(), 0, 0)

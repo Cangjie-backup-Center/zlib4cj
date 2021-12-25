@@ -5,11 +5,115 @@
 /**
  * @file
  *
- * Defines common and internal-only constants for decompression/compression
+ * Defines common constants/type/function for decompression/compression
  */
 package zlib
 
 from std import collection.*
+
+/* Header data structure in gzip format */
+external class GzHeader {
+    public var text: Int32 = 0
+    public var time: Int32 = 0
+    public var xflags: Int32 = 0
+    public var os: Int32 = 0
+    public var extra: Buffer<UInt8> = Buffer<UInt8>()
+    public var name: Buffer<UInt8> = Buffer<UInt8>()
+    public var comment: Buffer<UInt8> = Buffer<UInt8>()
+    public var hcrc: Bool = false
+    public var done: Int32 = 0
+
+    init () {}
+
+    public func copy(header: GzHeader): Unit {
+        text = header.text
+        time = header.time
+        xflags = header.xflags
+        os = header.os
+        extra = header.extra
+        name = header.name
+        comment = header.comment
+        hcrc = header.hcrc
+        done = header.done
+    }
+}
+
+/* Compressed file format: gzip zlib deflate */
+external enum WrapType {
+    | GZIP
+    | ZLIB
+    | DEFLATE
+}
+
+/* Return values of the deflate and inflate functions */
+external let Z_OK: UInt32            = 0
+external let Z_STREAM_END: UInt32    = 1
+external let Z_NEED_DICT: UInt32     = 2
+external let Z_ERRNO: UInt32         = 3
+external let Z_STREAM_ERROR: UInt32  = 4
+external let Z_DATA_ERROR: UInt32    = 5
+external let Z_MEM_ERROR: UInt32     = 6
+external let Z_BUF_ERROR: UInt32     = 7
+external let Z_FLUSH_ERROR: UInt32   = 8
+
+/* Flush Type */
+external let Z_NO_FLUSH: UInt32      = 10
+external let Z_PARTIAL_FLUSH: UInt32 = 11
+external let Z_SYNC_FLUSH: UInt32    = 12
+external let Z_FULL_FLUSH: UInt32    = 13
+external let Z_FINISH: UInt32        = 14
+external let Z_BLOCK: UInt32         = 15
+external let Z_TREES: UInt32         = 16
+external let Z_UNKNOWN_FLUSH: UInt32 = 17
+
+
+/* Original File Data Type */
+external let Z_UNKNOWN: Int32 = 0
+external let Z_BINARY: Int32  = 1
+external let Z_TEXT: Int32    = 2
+external let Z_ASCII: Int32   = 3
+
+/* Compression Policy */
+external let Z_DEFAULT_STRATEGY: UInt32 = 20
+external let Z_FILTERED: UInt32         = 21
+external let Z_HUFFMAN_ONLY: UInt32     = 22
+external let Z_RLE: UInt32              = 23
+external let Z_FIXED: UInt32            = 24
+
+/* Compression level: 0-9 */
+external let LEVEL_NO_COMPRESSION: UInt32      = 0
+external let LEVEL_BEST_SPEED: UInt32          = 1
+external let LEVEL_DEFAULT_COMPRESSION: UInt32 = 6
+external let LEVEL_BEST_COMPRESSION: UInt32    = 9
+/* Memory level: memlevel 1-9 */
+external let MIN_MEM_LEVEL: UInt32 = 1
+external let DEF_MEM_LEVEL: UInt32 = 9
+external let MAX_MEM_LEVEL: UInt32 = 9
+
+/* Number of Window Bits */
+external let MIN_WINDOW_BITS: UInt32 = 8
+external let DEF_WINDOW_BITS: UInt32 = 15
+external let MAX_WINDOW_BITS: UInt32 = 15
+
+/* compression algorithm for internal use: only deflate */
+internal let METHOD_DEFLATE: UInt32 = 8
+
+/* operation system type, value of os in GzHeader */
+external let FAT_FILESYSTEM: Int32  = 0
+external let AMIGA: Int32           = 1
+external let VMS: Int32             = 2
+external let UNIX: Int32            = 3
+external let VM_CMS: Int32          = 4
+external let ATARI_TOS: Int32       = 5
+external let HPFS_FILESYSTEM: Int32 = 6
+external let MACINTOSH: Int32       = 7
+external let Z_SYSTEM: Int32        = 8
+external let CP_M: Int32            = 9
+external let TOPS_20: Int32         = 10
+external let NTFS_FILESYSTEM: Int32 = 11
+external let QDOS: Int32            = 12
+external let ACORN_RISCOS: Int32    = 13
+external let UNKNOWN_SYSTEM: Int32  = 255
 
 /* Decompressing/Compressing Common Constants */
 internal let STORED_BLOCK: UInt32 = 0
@@ -106,7 +210,6 @@ internal func adler32(check: UInt32, buf: Array<UInt8>, start: Int64, length: In
     return adler | (sum2 << 16)
 }
 
-
 /* crc32 Verification */
 internal let CRC_TABLE: List<UInt32> = [
     0x00000000, 0x77073096, 0xee0e612c, 0x990951ba, 0x076dc419,
@@ -197,268 +300,4 @@ internal func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int6
     return crc ^ 0xFFFFFFFF
 }
 
-/**
- * Streaming Decompression Base Class.
- *
- * @since 0.24.2
- */
-external open class Stream {
-
-    /* Input buffer */
-    protected var next_in: Array<UInt8> = Array<UInt8>()
-
-    /* Read cursor in next_in */
-    protected var pos_in: Int64 = 0
-
-    /* Number of unread bytes in next_in */
-    protected var avail_in: Int64 = 0
-
-    /* Total number of data read from next_in */
-    protected var total_in: Int64 = 0
-
-    /* Output buffer */
-    protected var next_out: Array<UInt8> = Array<UInt8>()
-
-    /* Write Cursor in next_out */
-    protected var pos_out: Int64 = 0
-
-    /* Remaining space in next_out */
-    protected var avail_out: Int64 = 0
-
-    /* Total number of next_out data written */
-    protected var total_out: Int64 = 0
-
-    /* Error Messages */
-    public var message: String = ""
-
-    /*
-     * 1. Compression: Compressor guessed raw data type
-     * 2. Decompressed: Decoding status
-     */
-    protected var data_type: Int32 = 0
-
-    /* Original data check value: adler32 check or crc32 check */
-    protected var adler: UInt32 = 0
-
-    init() {}
-
-    /**
-     * Operation input/output buffer.
-     *
-     * @param inBuf Input Cache, the type is Array<UInt8>.
-     * @param outBuf Output Cache, the type is Array<UInt8>.
-     *
-     * @since 0.24.2
-     */
-    protected func streamInit(inBuf: Array<UInt8>, outBuf: Array<UInt8>): Unit {
-        next_in = inBuf
-        pos_in = 0
-        avail_in = inBuf.size()
-        total_in = 0
-        next_out = outBuf
-        pos_out = 0
-        avail_out = outBuf.size()
-        total_out = 0
-        message = ""
-        data_type = 0
-        adler = 0
-    }
-
-    /*
-     * Check whether the internal output buffer is empty.
-     * If yes, reset the input data before invoking the decompression interface.
-     */
-    public func isInbufEmpty(): Bool {
-        return avail_in == 0
-    }
-
-    public func isHaveOutData(): Bool {
-        return pos_out > 0
-    }
-
-    /**
-     * Sets the data to the internal input buffer.
-     *
-     * @param input Input Data, the type is Array<UInt8>.
-     * @param start Start position of input data, the type is Int64, default 0.
-     * @param length Length of input data, the type is Int64.
-     * @return Int64 Returns a value of the Int64 type.
-     *
-     * @since 0.24.2
-     */
-    public func setInData(input: Array<UInt8>, start!: Int64 = 0, length!: Int64 = input.size() - start): Int64 {
-        if (start < 0 || start > input.size()) {
-            return 0
-        }
-        if (avail_in == 0) {
-            pos_in = 0
-        }
-        if (pos_in > 0) {
-            var pos: Int64 = 0
-            for (i in pos_in..pos_in + avail_in) {
-                next_in[pos] = next_in[i]
-                pos++
-            }
-            pos_in = 0
-        }
-        var space: Int64 = next_in.size() - avail_in
-        var len: Int64 = length
-        if (len > space) {
-            len = space
-        }
-        var pos: Int64 = avail_in
-        for (i in start..start + len) {
-            next_in[pos] = input[i]
-            pos++
-        }
-        avail_in = pos
-        return len
-    }
-
-    /**
-     * Sets the data to the internal input buffer.
-     *
-     * @param input Input Data, the type is Buffer<UInt8>.
-     * @param start Start position of input data, the type is Int64, default 0.
-     * @param length Length of input data, the type is Int64.
-     * @return Int64 Returns a value of the Int64 type.
-     *
-     * @since 0.24.2
-     */
-    public func setInData(input: Buffer<UInt8>, start!: Int64 = 0, length!: Int64 = input.size() - start): Int64 {
-        if (start < 0 || start > input.size()) {
-            return 0
-        }
-        if (avail_in == 0) {
-            pos_in = 0
-        }
-        if (pos_in > 0) {
-            var pos: Int64 = 0
-            for (i in pos_in..pos_in + avail_in) {
-                next_in[pos] = next_in[i]
-                pos++
-            }
-            pos_in = 0
-        }
-        var space: Int64 = next_in.size() - avail_in
-        var len: Int64 = length
-        if (len > space) {
-            len = space
-        }
-        var pos: Int64 = avail_in
-        for (i in start..start + len) {
-            next_in[pos] = input[i]
-            pos++
-        }
-        avail_in = pos
-        return len
-    }
-
-    /**
-     * Sets the data to the internal input buffer.
-     *
-     * @param input Input Data, the type is List<UInt8>.
-     * @param start Start position of input data, the type is Int64, default 0.
-     * @param length Length of input data, the type is Int64.
-     * @return Int64 Returns a value of the Int64 type.
-     *
-     * @since 0.24.2
-     */
-    public func setInData(input: List<UInt8>, start!: Int64 = 0, length!: Int64 = input.size() - start): Int64 {
-        if (start < 0 || start > input.size()) {
-            return 0
-        }
-        if (avail_in == 0) {
-            pos_in = 0
-        }
-        if (pos_in > 0) {
-            var pos: Int64 = 0
-            for (i in pos_in..pos_in + avail_in) {
-                next_in[pos] = next_in[i]
-                pos++
-            }
-            pos_in = 0
-        }
-        var space: Int64 = next_in.size() - avail_in
-        var len: Int64 = length
-        if (len > space) {
-            len = space
-        }
-        var pos: Int64 = avail_in
-        for (i in start..start + len) {
-            next_in[pos] = input[i]
-            pos++
-        }
-        avail_in = pos
-        return len
-    }
-
-    public func getOutDataLength(): Int64 {
-        return pos_out
-    }
-
-    /**
-     * Obtains existing output data from the internal output buffer.
-     *
-     * @param destbuf Internal output buffer, the type is Array<UInt8>.
-     * @param start Start position of internal output buffer, the type is Int64, default 0.
-     * @return Int64 Returns a value of the Int64 type.
-     *
-     * @since 0.24.2
-     */
-    public func getOutData(destbuf: Array<UInt8>, start!: Int64 = 0): Int64 {
-        if (start < 0 || start > destbuf.size()) {
-            return 0
-        }
-        var len: Int64 = pos_out
-        var startpos: Int64 = start
-        var space: Int64 = destbuf.size() - startpos
-        if (len > space) {
-            len = space
-        }
-        for (i in 0..len) {
-            destbuf[startpos] = next_out[i]
-            startpos++
-        }
-        var diff: Int64 = pos_out - len
-        if (diff > 0) {
-            var pos: Int64 = 0
-            for (i in space..pos_out) {
-                next_out[pos] = next_out[i]
-                pos++
-            }
-            pos_out = pos
-        } else {
-            pos_out = 0
-        }
-        avail_out += len
-        return len
-    }
-
-    /**
-     * Obtains existing output data from the internal output buffer.
-     *
-     * @param destbuf Internal output buffer, the type is Buffer<UInt8>.
-     * @return Int64 Returns a value of the Int64 type.
-     *
-     * @since 0.24.2
-     */
-    public func getOutData(destBuf: Buffer<UInt8>): Int64 {
-        var ret: Int64 = pos_out
-        for (i in 0..pos_out) {
-            destBuf.add(next_out[i])
-        }
-        pos_out = 0
-        avail_out = next_out.size()
-        return ret
-    }
-
-    public func getTotalOut(): Int64 {
-        return total_out
-    }
-
-    public func getTotalIn(): Int64 {
-        return total_in
-    }
-}
 
