@@ -8,7 +8,8 @@
 <img alt="" src="https://badg.now.sh/badge/release/v0.0.1?color=green" style="display: inline-block;" />
 <img alt="" src="https://badg.now.sh/badge/build/pass?color=green" style="display: inline-block;" />
 <img alt="" src="https://badg.now.sh/badge/cjc/v0.28.4?color=green" style="display: inline-block;" />
-<img alt="" src="https://badg.now.sh/badge/cjcov/87%25?color=green" style="display: inline-block;" />
+<img alt="" src="https://badg.now.sh/badge/cjcov/88%25?color=green" style="display: inline-block;" />
+
 <img alt="" src="https://badg.now.sh/badge/project/open?color=green" style="display: inline-block;" />
 </p>
 
@@ -90,9 +91,7 @@
 ### 编译
 
 ```shell
-cd test/LLT
-cjc ../../src/deflate.cj ../../src/inflate.cj ../../src/stream.cj ../../src/zlib.cj ../../src/zutil.cj ./test_zlib.cj -o z.out
-z.out
+cpm build
 ```
 
 ### 示例1
@@ -100,7 +99,7 @@ z.out
 zlib 使用示例
 
 ```cangjie
-import zlib.*
+from test import zlib.*
 from std import collection.* 
 from std import io.*
 
@@ -163,7 +162,7 @@ successed: testCompressAndUncompress
 Deflate 和 Inflate 使用示例
 
 ```cangjie
-import zlib.*
+from test import zlib.*
 from std import collection.* 
 from std import io.*
 

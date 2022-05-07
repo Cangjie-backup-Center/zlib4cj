@@ -1,7 +1,7 @@
-// EXEC: cjc lib.o %f -o a.out
-// EXEC: ./a.out
+// EXEC: cjc %import-path %L %l %f
+// EXEC: ./main
 
-import zlib.*
+from test import zlib.*
 from std import collection.* 
 from std import io.*
 
