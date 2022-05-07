@@ -1,10 +1,14 @@
-package zlib
+// EXEC: cjc lib.o %f -o a.out
+// EXEC: ./a.out
+
+import zlib.*
 from std import collection.* 
 from std import io.*
 
 main() { 
-    var fileName: String = "../README.md" 
+    var fileName: String = "../../../../README.md"
     var data: Array<UInt8> = readFile(fileName) 
+    // wrap: ZLIB success
     testCompressAndUncompress(data)     
 }
 
@@ -21,7 +25,7 @@ func readFile(path: String): Array<UInt8> {
     if (fs.openFile()) {
         var size = fs.seek(0, EndPos)
         fs.seek(0, BeginPos)
-        data = Array<UInt8>(size, { i => 0 })
+        data = Array<UInt8>(size, item: 0)
         readnum = fs.read(data, 0, size)
         if (readnum != size) {
             println("read file failed: ${path}\n")

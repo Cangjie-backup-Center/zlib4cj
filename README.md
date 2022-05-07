@@ -7,8 +7,8 @@
 <p align="center">
 <img alt="" src="https://badg.now.sh/badge/release/v0.0.1?color=green" style="display: inline-block;" />
 <img alt="" src="https://badg.now.sh/badge/build/pass?color=green" style="display: inline-block;" />
-<img alt="" src="https://badg.now.sh/badge/cjc/v0.28.2?color=green" style="display: inline-block;" />
-<img alt="" src="https://badg.now.sh/badge/cjcov/90%25?color=green" style="display: inline-block;" />
+<img alt="" src="https://badg.now.sh/badge/cjc/v0.28.4?color=green" style="display: inline-block;" />
+<img alt="" src="https://badg.now.sh/badge/cjcov/87%25?color=green" style="display: inline-block;" />
 <img alt="" src="https://badg.now.sh/badge/project/open?color=green" style="display: inline-block;" />
 </p>
 
@@ -100,13 +100,14 @@ z.out
 zlib 使用示例
 
 ```cangjie
-package zlib
+import zlib.*
 from std import collection.* 
 from std import io.*
 
 main() { 
-    var fileName: String = "./README.md" 
+    var fileName: String = "../../../../README.md"
     var data: Array<UInt8> = readFile(fileName) 
+    // wrap: ZLIB success
     testCompressAndUncompress(data)     
 }
 
@@ -123,7 +124,7 @@ func readFile(path: String): Array<UInt8> {
     if (fs.openFile()) {
         var size = fs.seek(0, EndPos)
         fs.seek(0, BeginPos)
-        data = Array<UInt8>(size, { i => 0 })
+        data = Array<UInt8>(size, item: 0)
         readnum = fs.read(data, 0, size)
         if (readnum != size) {
             println("read file failed: ${path}\n")
@@ -162,13 +163,15 @@ successed: testCompressAndUncompress
 Deflate 和 Inflate 使用示例
 
 ```cangjie
-package zlib
+import zlib.*
 from std import collection.* 
 from std import io.*
 
+
 main() { 
-    var fileName: String = "./README.md" 
+    var fileName: String = "../../../../README.md" 
     var data: Array<UInt8> = readFile(fileName)
+    // Normal data test setDictionary
     testDictionary(data)      
 }
 
@@ -187,7 +190,7 @@ func compressSetDictionary(inbuf: Array<UInt8>, strDictionary: String): Array<UI
         println("error compressSetDictionary() -> deflateInit(): ${deflate.message}") 
     }
     var outlen: Int64 = deflate.deflateBound(inbuf.size()) 
-    var outbuf: Array<UInt8> = Array<UInt8>(outlen, 0) 
+    var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0) 
     deflate.setInBuf(inbuf) 
     deflate.setOutBuf(outbuf) 
     if (deflate.setDictionary(strDictionary.toUtf8Array()) != Z_OK) {
@@ -201,7 +204,7 @@ func compressSetDictionary(inbuf: Array<UInt8>, strDictionary: String): Array<UI
 }
 func uncompressSetDictionary(inbuf: Array<UInt8>, strDictionary: String): ArrayList<UInt8> { 
     var retbuf: ArrayList<UInt8> = ArrayList<UInt8>() 
-    var outbuf: Array<UInt8> = Array<UInt8>(inbuf.size(), 0) 
+    var outbuf: Array<UInt8> = Array<UInt8>(inbuf.size(), item: 0) 
     var inflate: Inflate = Inflate() 
     inflate.setInBuf(inbuf) 
     inflate.setOutBuf(outbuf) 
@@ -211,16 +214,17 @@ func uncompressSetDictionary(inbuf: Array<UInt8>, strDictionary: String): ArrayL
     var ret: UInt32
     while (true) { 
         ret = inflate.inflate(Z_NO_FLUSH) 
-        match (ret) { 
-            case $Z_NEED_DICT => 
+        match { 
+            case ret == Z_NEED_DICT =>
                 if (inflate.setDictionary(strDictionary.toUtf8Array()) != Z_OK) { 
                     println("error uncompressSetDictionary() -> setDictionary(): ${inflate.message}") 
                 } 
-            case $Z_OK => 
+            case ret == Z_OK => 
                 if (inflate.isHaveOutData()) { 
-                    retbuf.addAll(outbuf[0..inflate.getOutDataLength()]) inflate.resetOutBuf() 
+                    retbuf.addAll(outbuf[0..inflate.getOutDataLength()]) 
+                    inflate.resetOutBuf() 
                 } 
-            case $Z_STREAM_END => 
+            case ret == Z_STREAM_END => 
                 if (inflate.isHaveOutData()) {
                     retbuf.addAll(outbuf[0..inflate.getOutDataLength()]) 
                     inflate.resetOutBuf() 
@@ -234,36 +238,36 @@ func uncompressSetDictionary(inbuf: Array<UInt8>, strDictionary: String): ArrayL
     return retbuf 
 }
 func readFile(path: String): Array<UInt8> { 
-    var data = Array<UInt8>() 
-    var fs = FileStream(path, ReadOnly) 
-    var readnum: Int64 = 0 
-    if (fs.openFile()) { 
-        var size = fs.seek(0, EndPos) 
-        fs.seek(0, BeginPos) 
-        data = Array<UInt8>(size, { i => 0 }) 
-        readnum = fs.read(data, 0, size) 
-        if (readnum != size) { 
-            println("read file failed: ${path}") 
-        } 
+    var data = Array<UInt8>()
+    var fs = FileStream(path, ReadOnly)
+    var readnum: Int64 = 0
+    if (fs.openFile()) {
+        var size = fs.seek(0, EndPos)
+        fs.seek(0, BeginPos)
+        data = Array<UInt8>(size, item: 0)
+        readnum = fs.read(data, 0, size)
+        if (readnum != size) {
+            println("read file failed: ${path}\n")
+        }
     }
-    return data 
-}
-func compareBuffer(input: Array<UInt8>, uncompr: ArrayList<UInt8>): Bool { 
-    if (input.size() != uncompr.size()) { 
-        return false 
+    return data
+}   
+func compareBuffer(input: Array<UInt8>, uncompr: ArrayList<UInt8>): Bool {
+    if (input.size() != uncompr.size()) {
+        return false
     }
-    for (i in 0..input.size()) { 
-        if (input[i] != uncompr[i]) { 
-            return false 
-        } 
+    for (i in 0..input.size()) {
+        if (input[i] != uncompr[i]) {
+            return false
+        }
     }
-    return true 
+    return true
 }
 func checkResult(input: Array<UInt8>, uncompr: ArrayList<UInt8>, desc: String): Unit {
-    if (compareBuffer(input, uncompr)) { 
-        println("successed: ${desc}") 
+    if (compareBuffer(input, uncompr)) {
+        print("successed: ${desc}\n")
     } else {
-        println("failed: ${desc}") 
+        print("failed: ${desc}\n")
     }
 }
 ```
