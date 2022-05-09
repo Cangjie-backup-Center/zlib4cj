@@ -12,64 +12,64 @@
 package zlib
 
 /* Some constants */
-internal let LENGTH_CODES: UInt32 = 29
-internal let LITERALS: UInt32 = 256
-internal let L_CODES: UInt32 = LITERALS + 1 + LENGTH_CODES
-internal let D_CODES: UInt32 = 30
-internal let BL_CODES: UInt32 = 19
-internal let HEAP_SIZE: UInt32 = 2 * L_CODES + 1
-internal let MAX_BITS: UInt32 = 15
-internal let BUF_SIZE: UInt32 = 16
-internal let TOO_FAR: UInt32 = 4096
+let LENGTH_CODES: UInt32 = 29
+let LITERALS: UInt32 = 256
+let L_CODES: UInt32 = LITERALS + 1 + LENGTH_CODES
+let D_CODES: UInt32 = 30
+let BL_CODES: UInt32 = 19
+let HEAP_SIZE: UInt32 = 2 * L_CODES + 1
+let MAX_BITS: UInt32 = 15
+let BUF_SIZE: UInt32 = 16
+let TOO_FAR: UInt32 = 4096
 
-internal let MIN_LOOKAHEAD: UInt32 = MAX_MATCH + MIN_MATCH + 1
-internal let MAX_STORED: UInt32 = 65535
+let MIN_LOOKAHEAD: UInt32 = MAX_MATCH + MIN_MATCH + 1
+let MAX_STORED: UInt32 = 65535
 
-internal let MAX_BL_BITS: UInt32 = 7
-internal let END_BLOCK: Int64 = 256
-internal let REP_3_6: Int64 = 16
-internal let REPZ_3_10: Int64 = 17
-internal let REPZ_11_138: Int64 = 18
+let MAX_BL_BITS: UInt32 = 7
+let END_BLOCK: Int64 = 256
+let REP_3_6: Int64 = 16
+let REPZ_3_10: Int64 = 17
+let REPZ_11_138: Int64 = 18
 
-internal let SMALLEST: Int64 = 1
+let SMALLEST: Int64 = 1
 
 /* Compressed state */
-internal let INIT_STATE: UInt32    = 101
-internal let GZIP_STATE: UInt32    = 102
-internal let EXTRA_STATE: UInt32   = 103
-internal let NAME_STATE: UInt32    = 104
-internal let COMMENT_STATE: UInt32 = 105
-internal let HCRC_STATE: UInt32    = 106
-internal let BUSY_STATE: UInt32    = 107
-internal let FINISH_STATE: UInt32  = 108
+let INIT_STATE: UInt32    = 101
+let GZIP_STATE: UInt32    = 102
+let EXTRA_STATE: UInt32   = 103
+let NAME_STATE: UInt32    = 104
+let COMMENT_STATE: UInt32 = 105
+let HCRC_STATE: UInt32    = 106
+let BUSY_STATE: UInt32    = 107
+let FINISH_STATE: UInt32  = 108
 
 /*
  * Compressed Block Status
  * return value of the deflateStored deflateFast deflateSlow function
  */
-internal let NEED_MORE: UInt32      = 201
-internal let BLOCK_DONE: UInt32     = 202
-internal let FINISH_STARTED: UInt32 = 203
-internal let FINISH_DONE: UInt32    = 204
+let NEED_MORE: UInt32      = 201
+let BLOCK_DONE: UInt32     = 202
+let FINISH_STARTED: UInt32 = 203
+let FINISH_DONE: UInt32    = 204
 
-internal class CTData {
+class CTData {
     CTData(var freq_code: UInt16, var dad_len: UInt16) {}
 }
 
-internal class StaticTreeDesc {
+class StaticTreeDesc {
     StaticTreeDesc(var static_tree: List<CTData>, var extra_bits: List<UInt8>, var extra_base: UInt32, var max_element: UInt32, var max_length: UInt32) {}
 }
 
-internal class TreeDescription {
+class TreeDescription {
     TreeDescription(var dyn_tree: Array<CTData>, var max_code: UInt32, var static_desc: StaticTreeDesc) {}
 }
 
-internal record Config {
+record Config {
     Config(var good_length: UInt32, var max_lazy: UInt32, var nice_length: UInt32, var max_chain: UInt32, var deflate_func: (UInt32) -> UInt32 ) {}
 }
 
 /* Static Huffman compression code table of literal length */
-internal let static_ltree: List<CTData> = [
+let static_ltree: List<CTData> = [
     CTData(12,8), CTData(140,8), CTData(76,8), CTData(204,8), CTData(44,8), CTData(172,8), CTData(108,8), CTData(236,8),
     CTData(28,8), CTData(156,8), CTData(92,8), CTData(220,8), CTData(60,8), CTData(188,8), CTData(124,8), CTData(252,8),
     CTData(2,8), CTData(130,8), CTData(66,8), CTData(194,8), CTData(34,8), CTData(162,8), CTData(98,8), CTData(226,8),
@@ -112,7 +112,7 @@ internal let static_ltree: List<CTData> = [
  * Compressed code table of the distance interval number in the static huffman policy
  * Fixed 5 bits indicate the range number from 0 to 29. The code value is in reverse order.
  */
-internal let static_dtree: List<CTData> = [
+let static_dtree: List<CTData> = [
     CTData(0,5), CTData(16,5), CTData(8,5), CTData(24,5), CTData(4,5),
     CTData(20,5), CTData(12,5), CTData(28,5), CTData(2,5), CTData(18,5),
     CTData(10,5), CTData(26,5), CTData(6,5), CTData(22,5), CTData(14,5),
@@ -122,7 +122,7 @@ internal let static_dtree: List<CTData> = [
 ]
 
 /* Mapping between distance values and ranges */
-internal let dist_code: List<UInt8> = [
+let dist_code: List<UInt8> = [
     0,  1,  2,  3,  4,  4,  5,  5,  6,  6,  6,  6,  7,  7,  7,  7,  8,  8,  8,  8,
     8,  8,  8,  8,  9,  9,  9,  9,  9,  9,  9,  9, 10, 10, 10, 10, 10, 10, 10, 10,
     10, 10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11,
@@ -152,7 +152,7 @@ internal let dist_code: List<UInt8> = [
 ]
 
 /* Mapping between literal length values and ranges */
-internal let length_code: List<UInt8> = [
+let length_code: List<UInt8> = [
     0,  1,  2,  3,  4,  5,  6,  7,  8,  8,  9,  9, 10, 10, 11, 11, 12, 12, 12, 12,
     13, 13, 13, 13, 14, 14, 14, 14, 15, 15, 15, 15, 16, 16, 16, 16, 16, 16, 16, 16,
     17, 17, 17, 17, 17, 17, 17, 17, 18, 18, 18, 18, 18, 18, 18, 18, 19, 19, 19, 19,
@@ -169,25 +169,25 @@ internal let length_code: List<UInt8> = [
 ]
 
 /* Mapping between literal length ranges and basic values */
-internal let base_length: List<UInt32> = [
+let base_length: List<UInt32> = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 0
 ]
 
 /* Mapping between distance range numbers and basic values */
-internal let base_dist: List<UInt32> = [
+let base_dist: List<UInt32> = [
     0,     1,     2,     3,     4,     6,     8,    12,    16,    24,
     32,    48,    64,    96,   128,   192,   256,   384,   512,   768,
     1024,  1536,  2048,  3072,  4096,  6144,  8192, 12288, 16384, 24576
 ]
 
 /* Mapping between the range number and the number of extended bits */
-internal let extra_lbits: List<UInt8> = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0]
-internal let extra_dbits: List<UInt8> = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13]
-internal let extra_blbits: List<UInt8> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 7]
+let extra_lbits: List<UInt8> = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0]
+let extra_dbits: List<UInt8> = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13]
+let extra_blbits: List<UInt8> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 7]
 
-internal let static_l_desc = StaticTreeDesc(static_ltree, extra_lbits,  LITERALS + UInt32(1), L_CODES,  MAX_BITS)
-internal let static_d_desc = StaticTreeDesc(static_dtree, extra_dbits,  0,                    D_CODES,  MAX_BITS)
-internal let static_bl_desc = StaticTreeDesc([],          extra_blbits, 0,                    BL_CODES, MAX_BL_BITS)
+let static_l_desc = StaticTreeDesc(static_ltree, extra_lbits,  LITERALS + UInt32(1), L_CODES,  MAX_BITS)
+let static_d_desc = StaticTreeDesc(static_dtree, extra_dbits,  0,                    D_CODES,  MAX_BITS)
+let static_bl_desc = StaticTreeDesc([],          extra_blbits, 0,                    BL_CODES, MAX_BL_BITS)
 
 /**
  * This class Deflate implements the compression function.
@@ -347,7 +347,7 @@ external class Deflate <: Stream {
     init() {}
 
     /**
-     * Bind the input and output buffers, initialize the compression parameters and status, and apply for memory for the internal buffer.
+     * Bind the input and output buffers, initialize the compression parameters and status, and apply for memory for the buffer.
      *
      * @param level Compression level, the default value is LEVEL_DEFAULT_COMPRESSION.
      * @param wrap Compressed data outer wrapper type, the default value is ZLIB.

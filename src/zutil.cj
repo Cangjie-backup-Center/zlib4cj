@@ -12,18 +12,18 @@ package zlib
 from std import collection.*
 
 /* Header data structure in gzip format */
-external class GzHeader {
+public class GzHeader {
     public var text: Int32 = 0
     public var time: Int32 = 0
     public var xflags: Int32 = 0
     public var os: Int32 = 0
-    public var extra: Buffer<UInt8> = Buffer<UInt8>()
-    public var name: Buffer<UInt8> = Buffer<UInt8>()
-    public var comment: Buffer<UInt8> = Buffer<UInt8>()
+    public var extra: ArrayList<UInt8> = ArrayList<UInt8>()
+    public var name: ArrayList<UInt8> = ArrayList<UInt8>()
+    public var comment: ArrayList<UInt8> = ArrayList<UInt8>()
     public var hcrc: Bool = false
     public var done: Int32 = 0
 
-    init () {}
+    public init () {}
 
     public func copy(header: GzHeader): Unit {
         text = header.text
@@ -39,93 +39,93 @@ external class GzHeader {
 }
 
 /* Compressed file format: gzip zlib deflate */
-external enum WrapType {
+public enum WrapType {
     | GZIP
     | ZLIB
     | DEFLATE
 }
 
 /* Return values of the deflate and inflate functions */
-external let Z_OK: UInt32            = 0
-external let Z_STREAM_END: UInt32    = 1
-external let Z_NEED_DICT: UInt32     = 2
-external let Z_ERRNO: UInt32         = 3
-external let Z_STREAM_ERROR: UInt32  = 4
-external let Z_DATA_ERROR: UInt32    = 5
-external let Z_MEM_ERROR: UInt32     = 6
-external let Z_BUF_ERROR: UInt32     = 7
-external let Z_FLUSH_ERROR: UInt32   = 8
+public let Z_OK: UInt32            = 0
+public let Z_STREAM_END: UInt32    = 1
+public let Z_NEED_DICT: UInt32     = 2
+public let Z_ERRNO: UInt32         = 3
+public let Z_STREAM_ERROR: UInt32  = 4
+public let Z_DATA_ERROR: UInt32    = 5
+public let Z_MEM_ERROR: UInt32     = 6
+public let Z_BUF_ERROR: UInt32     = 7
+public let Z_FLUSH_ERROR: UInt32   = 8
 
 /* Flush Type */
-external let Z_NO_FLUSH: UInt32      = 10
-external let Z_PARTIAL_FLUSH: UInt32 = 11
-external let Z_SYNC_FLUSH: UInt32    = 12
-external let Z_FULL_FLUSH: UInt32    = 13
-external let Z_FINISH: UInt32        = 14
-external let Z_BLOCK: UInt32         = 15
-external let Z_TREES: UInt32         = 16
-external let Z_UNKNOWN_FLUSH: UInt32 = 17
+public let Z_NO_FLUSH: UInt32      = 10
+public let Z_PARTIAL_FLUSH: UInt32 = 11
+public let Z_SYNC_FLUSH: UInt32    = 12
+public let Z_FULL_FLUSH: UInt32    = 13
+public let Z_FINISH: UInt32        = 14
+public let Z_BLOCK: UInt32         = 15
+public let Z_TREES: UInt32         = 16
+public let Z_UNKNOWN_FLUSH: UInt32 = 17
 
 
 /* Original File Data Type */
-external let Z_UNKNOWN: Int32 = 0
-external let Z_BINARY: Int32  = 1
-external let Z_TEXT: Int32    = 2
-external let Z_ASCII: Int32   = 3
+public let Z_UNKNOWN: Int32 = 0
+public let Z_BINARY: Int32  = 1
+public let Z_TEXT: Int32    = 2
+public let Z_ASCII: Int32   = 3
 
 /* Compression Policy */
-external let Z_DEFAULT_STRATEGY: UInt32 = 20
-external let Z_FILTERED: UInt32         = 21
-external let Z_HUFFMAN_ONLY: UInt32     = 22
-external let Z_RLE: UInt32              = 23
-external let Z_FIXED: UInt32            = 24
+public let Z_DEFAULT_STRATEGY: UInt32 = 20
+public let Z_FILTERED: UInt32         = 21
+public let Z_HUFFMAN_ONLY: UInt32     = 22
+public let Z_RLE: UInt32              = 23
+public let Z_FIXED: UInt32            = 24
 
 /* Compression level: 0-9 */
-external let LEVEL_NO_COMPRESSION: UInt32      = 0
-external let LEVEL_BEST_SPEED: UInt32          = 1
-external let LEVEL_DEFAULT_COMPRESSION: UInt32 = 6
-external let LEVEL_BEST_COMPRESSION: UInt32    = 9
+public let LEVEL_NO_COMPRESSION: UInt32      = 0
+public let LEVEL_BEST_SPEED: UInt32          = 1
+public let LEVEL_DEFAULT_COMPRESSION: UInt32 = 6
+public let LEVEL_BEST_COMPRESSION: UInt32    = 9
 /* Memory level: memlevel 1-9 */
-external let MIN_MEM_LEVEL: UInt32 = 1
-external let DEF_MEM_LEVEL: UInt32 = 9
-external let MAX_MEM_LEVEL: UInt32 = 9
+public let MIN_MEM_LEVEL: UInt32 = 1
+public let DEF_MEM_LEVEL: UInt32 = 8
+public let MAX_MEM_LEVEL: UInt32 = 9
 
 /* Number of Window Bits */
-external let MIN_WINDOW_BITS: UInt32 = 8
-external let DEF_WINDOW_BITS: UInt32 = 15
-external let MAX_WINDOW_BITS: UInt32 = 15
+public let MIN_WINDOW_BITS: UInt32 = 8
+public let DEF_WINDOW_BITS: UInt32 = 15
+public let MAX_WINDOW_BITS: UInt32 = 15
 
-/* compression algorithm for internal use: only deflate */
-internal let METHOD_DEFLATE: UInt32 = 8
+/* compression algorithm for use: only deflate */
+let METHOD_DEFLATE: UInt32 = 8
 
 /* operation system type, value of os in GzHeader */
-external let FAT_FILESYSTEM: Int32  = 0
-external let AMIGA: Int32           = 1
-external let VMS: Int32             = 2
-external let UNIX: Int32            = 3
-external let VM_CMS: Int32          = 4
-external let ATARI_TOS: Int32       = 5
-external let HPFS_FILESYSTEM: Int32 = 6
-external let MACINTOSH: Int32       = 7
-external let Z_SYSTEM: Int32        = 8
-external let CP_M: Int32            = 9
-external let TOPS_20: Int32         = 10
-external let NTFS_FILESYSTEM: Int32 = 11
-external let QDOS: Int32            = 12
-external let ACORN_RISCOS: Int32    = 13
-external let UNKNOWN_SYSTEM: Int32  = 255
+public let FAT_FILESYSTEM: Int32  = 0
+public let AMIGA: Int32           = 1
+public let VMS: Int32             = 2
+public let UNIX: Int32            = 3
+public let VM_CMS: Int32          = 4
+public let ATARI_TOS: Int32       = 5
+public let HPFS_FILESYSTEM: Int32 = 6
+public let MACINTOSH: Int32       = 7
+public let Z_SYSTEM: Int32        = 8
+public let CP_M: Int32            = 9
+public let TOPS_20: Int32         = 10
+public let NTFS_FILESYSTEM: Int32 = 11
+public let QDOS: Int32            = 12
+public let ACORN_RISCOS: Int32    = 13
+public let UNKNOWN_SYSTEM: Int32  = 255
 
 /* Decompressing/Compressing Common Constants */
-internal let STORED_BLOCK: UInt32 = 0
-internal let STATIC_TREES: UInt32 = 1
-internal let DYN_TREES: UInt32    = 2
+let STORED_BLOCK: UInt32 = 0
+let STATIC_TREES: UInt32 = 1
+let DYN_TREES: UInt32    = 2
 
-internal let MIN_MATCH: UInt32 = 3
-internal let MAX_MATCH: UInt32 = 258
+let MIN_MATCH: UInt32 = 3
+let MAX_MATCH: UInt32 = 258
 
-internal let PRESET_DICT: UInt32 = 0x20
+let PRESET_DICT: UInt32 = 0x20
 
-internal let error_msg: List<String> = [
+let error_msg: Array<String> = [
     "ok",
     "stream end",
     "need dictionary",
@@ -137,13 +137,13 @@ internal let error_msg: List<String> = [
     "flush type error"
 ]
 
-internal let bl_order: List<Int64> = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
+let bl_order: Array<Int64> = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
 
 /* adler32 Verification */
-internal let BASE: UInt32 = 65521
-internal let NMAX: Int64 = 5552
+let BASE: UInt32 = 65521
+let NMAX: Int64 = 5552
 
-internal func adler32(check: UInt32, buf: Array<UInt8>, start: Int64, length: Int64): UInt32 {
+public func adler32(check: UInt32, buf: Array<UInt8>, start: Int64, length: Int64): UInt32 {
     var sum2: UInt32 = (check >> 16) & 0xFFFF
     var adler: UInt32 = check & 0xFFFF
     var startpos: Int64 = start
@@ -211,7 +211,7 @@ internal func adler32(check: UInt32, buf: Array<UInt8>, start: Int64, length: In
 }
 
 /* crc32 Verification */
-internal let CRC_TABLE: List<UInt32> = [
+let CRC_TABLE: Array<UInt32> = [
     0x00000000, 0x77073096, 0xee0e612c, 0x990951ba, 0x076dc419,
     0x706af48f, 0xe963a535, 0x9e6495a3, 0x0edb8832, 0x79dcb8a4,
     0xe0d5e91e, 0x97d2d988, 0x09b64c2b, 0x7eb17cbd, 0xe7b82d07,
@@ -266,7 +266,7 @@ internal let CRC_TABLE: List<UInt32> = [
     0x2d02ef8d
 ]
 
-internal func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int64): UInt32 {
+public func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int64): UInt32 {
     if (length <= 0) {
         return UInt32(0)
     }

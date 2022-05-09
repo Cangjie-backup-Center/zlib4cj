@@ -14,7 +14,7 @@ package zlib
  *
  * @since 0.24.2
  */
-external open class Stream {
+public open class Stream {
 
     /* Input buffer */
     protected var next_in: Array<UInt8> = Array<UInt8>()
@@ -52,7 +52,7 @@ external open class Stream {
     /* Original data check value: adler32 check or crc32 check */
     protected var adler: UInt32 = 0
 
-    init() {}
+    public init() {}
 
     /*
      * Check whether the internal input buffer is empty.
@@ -69,30 +69,48 @@ external open class Stream {
         return pos_out > 0
     }
 
+    public func setInBuf(buf: Array<UInt8>): Int64 {
+        return setInBuf(buf, 0, buf.size())
+    }
+
+
+
     /*
      * Set input buffer
      */
-    public func setInBuf(buf: Array<UInt8>, start!: Int64 = 0, len!: Int64 = buf.size() - start) {
-        if (start + len > buf.size()) {
-            return Z_BUF_ERROR
+    public func setInBuf(buf: Array<UInt8>, start: Int64, len: Int64): Int64 {
+        var length: Int64 = len
+        if (length < 0 || start > buf.size()) {
+            return 0
+        }
+        if (start + length > buf.size()) {
+            length = buf.size() - start
         }
         next_in = buf
         pos_in = start
-        avail_in = len
-        return Z_OK
+        avail_in = length
+        return length
+    }
+
+    public func setOutBuf(buf: Array<UInt8>): Int64 {
+        return setOutBuf(buf, 0, buf.size())
     }
 
     /*
      * Set output buffer
      */
-    public func setOutBuf(buf: Array<UInt8>, start!: Int64 = 0, len!: Int64 = buf.size() - start) {
-        if (start + len > buf.size()) {
-            return Z_BUF_ERROR
+    public func setOutBuf(buf: Array<UInt8>, start: Int64, len: Int64): Int64 {
+        var length: Int64 = len
+        if (length < 0 || start > buf.size()) {
+            return 0
+        }
+        if (start + length > buf.size()) {
+            length = buf.size() - start
         }
         next_out = buf
         pos_out = start
-        avail_out = len
-        return Z_OK
+        avail_out = length
+        return length
     }
 
     /*

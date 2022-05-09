@@ -14,7 +14,7 @@ package zlib
  *
  * @since 0.24.2
  */
-external class Zlib {
+public class Zlib {
 
     /**
      * Compressing data
@@ -25,26 +25,26 @@ external class Zlib {
      *
      * @since 0.24.2
      */
-    public static func compress(inbuf: Array<UInt8>, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wrap!: WrapType = ZLIB): Buffer<UInt8> {        
+    public static func compress(inbuf: Array<UInt8>, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wrap!: WrapType = ZLIB): ArrayList<UInt8> {        
         var deflate: Deflate = Deflate()
         if (deflate.deflateInit(level:level, wrap:wrap) != Z_OK) {
-            return Buffer<UInt8>()
+            return ArrayList<UInt8>()
         }
 
         var outlen: Int64 = deflate.deflateBound(inbuf.size())
-        var outbuf: Array<UInt8> = Array<UInt8>(outlen, 0)
+        var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0)
         deflate.setInBuf(inbuf)
         deflate.setOutBuf(outbuf)
 
         if (deflate.deflate(Z_FINISH) != Z_STREAM_END) {
-            return Buffer<UInt8>()
+            return ArrayList<UInt8>()
         }
 
         if (deflate.deflateEnd() != Z_OK) {
-            return Buffer<UInt8>()
+            return ArrayList<UInt8>()
         }
         
-        var retBuf: Buffer<UInt8> = Buffer<UInt8>(outbuf[0..deflate.getOutDataLength()])
+        var retBuf: ArrayList<UInt8> = ArrayList<UInt8>(outbuf[0..deflate.getOutDataLength()])
         return retBuf
     }
 
@@ -56,40 +56,40 @@ external class Zlib {
      *
      * @since 0.24.2
      */
-    public static func uncompress(inbuf: Array<UInt8>, wrap!: WrapType = ZLIB): Buffer<UInt8> {
+    public static func uncompress(inbuf: Array<UInt8>, wrap!: WrapType = ZLIB): ArrayList<UInt8> {
         var inflate: Inflate = Inflate()
         if (inflate.inflateInit() != Z_OK) {
-            return Buffer<UInt8>()
+            return ArrayList<UInt8>()
         }
         
         var outlen: Int64 = inbuf.size()
-        var outBuf: Array<UInt8> = Array<UInt8>(outlen, 0)
+        var outBuf: Array<UInt8> = Array<UInt8>(outlen, item: 0)
         inflate.setInBuf(inbuf)
         inflate.setOutBuf(outBuf)
 
         var ret: UInt32
-        var retBuf: Buffer<UInt8> = Buffer<UInt8>()
+        var retBuf: ArrayList<UInt8> = ArrayList<UInt8>()
         while (true) {
             ret = inflate.inflate(Z_NO_FLUSH)
-            match (ret) {
-                case $Z_OK =>
+            match {
+                case ret == Z_OK =>
                     if (inflate.isHaveOutData()) {
                         retBuf.addAll(outBuf[0..inflate.getOutDataLength()])
                         inflate.resetOutBuf()
                     }
-                case $Z_STREAM_END =>
+                case ret == Z_STREAM_END =>
                     if (inflate.isHaveOutData()) {
                         retBuf.addAll(outBuf[0..inflate.getOutDataLength()])
                         inflate.resetOutBuf()
                     }
                     break
                 case _ =>
-                    return Buffer<UInt8>()
+                    return ArrayList<UInt8>()
             }
         }
 
         if (inflate.inflateEnd() != Z_OK) {
-            return Buffer<UInt8>()
+            return ArrayList<UInt8>()
         }
         return retBuf
     }
