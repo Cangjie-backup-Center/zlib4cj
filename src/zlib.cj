@@ -58,7 +58,7 @@ public class Zlib {
      */
     public static func uncompress(inbuf: Array<UInt8>, wrap!: WrapType = ZLIB): ArrayList<UInt8> {
         var inflate: Inflate = Inflate()
-        if (inflate.inflateInit() != Z_OK) {
+        if (inflate.inflateInit(wrap: wrap) != Z_OK) {
             return ArrayList<UInt8>()
         }
         
