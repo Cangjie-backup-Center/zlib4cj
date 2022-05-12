@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2021-2021. All rights reserved.
+ * Copyright (c) Huawei Technologies Co., Ltd. 2022-2022. All rights reserved.
  */
 
 /**
@@ -12,7 +12,7 @@ package zlib
 /**
  * This class Provides the overall decompression interface.
  *
- * @since 0.24.2
+ * @since 0.28.4
  */
 public class Zlib {
 
@@ -21,9 +21,10 @@ public class Zlib {
      *
      * @param inbuf Input compression datas, type is Array<UInt8>
      * @param level Compression level, the default value is LEVEL_DEFAULT_COMPRESSION
-     * @return Buffer Returns a value of the Buffer<UInt8> type.
+     * @param wrap Compression type, the default value is ZLIB
      *
-     * @since 0.24.2
+     * @return Buffer Returns a value of the ArrayList<UInt8> type.
+     * @since 0.28.4
      */
     public static func compress(inbuf: Array<UInt8>, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wrap!: WrapType = ZLIB): ArrayList<UInt8> {        
         var deflate: Deflate = Deflate()
@@ -52,9 +53,10 @@ public class Zlib {
      * Decompressing Data
      *
      * @param inbuf Input decompressing datas, type is Array<UInt8>
-     * @return Buffer Returns a value of the Buffer<UInt8> type.
+     * @param wrap Decompressing type, the default value is ZLIB
      *
-     * @since 0.24.2
+     * @return Buffer Returns a value of the ArrayList<UInt8> type.
+     * @since 0.28.4
      */
     public static func uncompress(inbuf: Array<UInt8>, wrap!: WrapType = ZLIB): ArrayList<UInt8> {
         var inflate: Inflate = Inflate()

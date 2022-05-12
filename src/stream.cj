@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2021-2021. All rights reserved.
+ * Copyright (c) Huawei Technologies Co., Ltd. 2022-2022. All rights reserved.
  */
 
 /**
@@ -12,7 +12,7 @@ package zlib
 /**
  * Streaming Compression/Decompression Base Class.
  *
- * @since 0.24.2
+ * @since 0.28.4
  */
 public open class Stream {
 
@@ -52,31 +52,55 @@ public open class Stream {
     /* Original data check value: adler32 check or crc32 check */
     protected var adler: UInt32 = 0
 
+    /**
+     * The Function is Stream init constructor
+     *
+     * @since 0.28.4
+     */
     public init() {}
 
-    /*
+    /**
      * Check whether the internal input buffer is empty.
      * If yes, set the input data before invoking the deflate/inflate interface.
+     *
+     * @return The return type of Bool
+     * @since 0.28.4
      */
     public func isInbufEmpty(): Bool {
         return avail_in == 0
     }
 
-    /*
+    /**
      * Check whether there is data in the output buffer.
+     *
+     * @return The return type of Bool
+     * @since 0.28.4
      */
     public func isHaveOutData(): Bool {
         return pos_out > 0
     }
 
+    /**
+     * The Function is setting input cache
+     *
+     * @param The parameter type is Array<UInt8>
+     *
+     * @return Int64 Returns the actual remaining space of the input buffer
+     * @since 0.28.4
+     */
     public func setInBuf(buf: Array<UInt8>): Int64 {
         return setInBuf(buf, 0, buf.size())
     }
 
-
-
-    /*
-     * Set input buffer
+    /**
+     * The Function is setting input cache
+     *
+     * @param buf Set buf as input buffer
+     * @param start Set start to the current cursor position of the input buffer
+     * @param len Set len to the space remaining in the input buffer
+     *
+     * @return Int64 Returns the actual remaining space of the input buffer
+     * @since 0.28.4
      */
     public func setInBuf(buf: Array<UInt8>, start: Int64, len: Int64): Int64 {
         var length: Int64 = len
@@ -92,12 +116,27 @@ public open class Stream {
         return length
     }
 
+    /**
+     * The Function is setting output cache
+     *
+     * @param buf Set buf as output buffer
+     *
+     * @return Int64 Returns the actual remaining space of the output buffer
+     * @since 0.28.4
+     */
     public func setOutBuf(buf: Array<UInt8>): Int64 {
         return setOutBuf(buf, 0, buf.size())
     }
 
-    /*
-     * Set output buffer
+    /**
+     * The Function is setting output cache
+     *
+     * @param buf Set buf as output buffer
+     * @param start Set start to the current cursor position of the output buffer
+     * @param len Set len to the space remaining in the output buffer
+     *
+     * @return Int64 Returns the actual remaining space of the output buffer
+     * @since 0.28.4
      */
     public func setOutBuf(buf: Array<UInt8>, start: Int64, len: Int64): Int64 {
         var length: Int64 = len
@@ -113,30 +152,42 @@ public open class Stream {
         return length
     }
 
-    /*
-     * Reset output buffer state
+    /**
+     * The Function is resetting output buffer state
+     *
+     * @return Unit The return type of Unit
+     * @since 0.28.4
      */
     public func resetOutBuf(): Unit {
         pos_out = 0
         avail_out = next_out.size()
     }
 
-    /*
-     * Returns the length of data in the output buffer
+    /**
+     * The Function is returnning the length of data in the output buffer
+     *
+     * @return Int64 Returns the length of data in the output buffer
+     * @since 0.28.4
      */
     public func getOutDataLength(): Int64 {
         return pos_out
     }
 
-    /*
-     * Returns the size of the output data that has been generated so far
+    /**
+     * The Function is returnning the size of the output data that has been generated so far
+     *
+     * @return Int64 Returns the total number of output data bytes
+     * @since 0.28.4
      */
     public func getTotalOut(): Int64 {
         return total_out
     }
 
-    /*
-     * Returns the size of the input data consumed so far
+    /**
+     * The Function is returnning the size of the input data consumed so far
+     *
+     * @return Int64 Returns the total number of bytes of input data
+     * @since 0.28.4
      */
     public func getTotalIn(): Int64 {
         return total_in
