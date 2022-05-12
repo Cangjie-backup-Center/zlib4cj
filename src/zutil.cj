@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2021-2021. All rights reserved.
+ * Copyright (c) Huawei Technologies Co., Ltd. 2022-2022. All rights reserved.
  */
 
 /**
@@ -299,5 +299,3 @@ public func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int64)
     }
     return crc ^ 0xFFFFFFFF
 }
-
-

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2021-2021. All rights reserved.
+ * Copyright (c) Huawei Technologies Co., Ltd. 2022-2022. All rights reserved.
  */
 
 /**
@@ -192,7 +192,7 @@ let static_bl_desc = StaticTreeDesc([],          extra_blbits, 0,               
 /**
  * This class Deflate implements the compression function.
  *
- * @since 0.24.2
+ * @since 0.28.4
  */
 public class Deflate <: Stream {
 
@@ -231,8 +231,8 @@ public class Deflate <: Stream {
     /* 1 << w_bits */
     private var w_size: UInt32 = 1 << w_bits
 
-            /* Mask = w_size - 1 */
-            private var w_mask: UInt32 = w_size - 1
+    /* Mask = w_size - 1 */
+    private var w_mask: UInt32 = w_size - 1
 
     /* Sliding window, compression table */
     private var window: Array<UInt8> = Array<UInt8>()
@@ -255,8 +255,8 @@ public class Deflate <: Stream {
     /* 1 << hash_bits */
     private var hash_size: UInt32 = 1 << hash_bits
 
-            /* hash_mask = hash_size - 1 */
-            private var hash_mask: UInt32 = hash_size - 1
+    /* hash_mask = hash_size - 1 */
+    private var hash_mask: UInt32 = hash_size - 1
 
     /* Number of left scrolling bits of the rolling hash */
     private var hash_shift: UInt32 = ((hash_bits + MIN_MATCH - 1) / MIN_MATCH)
@@ -344,26 +344,40 @@ public class Deflate <: Stream {
     private var stored_len: UInt32 = 0
     private var stored_state: UInt32 = 0
 
+    /**
+     * The Function is Deflate init constructor
+     *
+     * @since 0.28.4
+     */
     public init() {}
 
     /**
      * Bind the input and output buffers, initialize the compression parameters and status, and apply for memory for the buffer.
      *
-     * @param level Compression level, the default value is LEVEL_DEFAULT_COMPRESSION.
      * @param wrap Compressed data outer wrapper type, the default value is ZLIB.
+     *              Compressed file format: GZIP/ZLIB/DEFLATE
+     * @param level Compression level, the default value is LEVEL_DEFAULT_COMPRESSION.
+     *              Compression level：0-9, LEVEL_DEFAULT_COMPRESSION = 6
      * @param wbits Number of Window Bits, the default value is DEF_WINDOW_BITS.
+     *              Window Bits：8-15, DEF_WINDOW_BITS = 15
      * @param mlevel Memory Level, the default value is DEF_MEM_LEVEL.
+     *              Memory Level: 1-9, DEF_MEM_LEVEL = 8
      * @param strategy Compression Policy, the default value is Z_DEFAULT_STRATEGY.
-     * @return UInt32 Returns a value of the UInt32 type.
+     *              Z_DEFAULT_STRATEGY：20
+     *              Z_FILTERED：21
+     *              Z_HUFFMAN_ONLY：22
+     *              Z_RLE：23
+     *              Z_FIXED：24
      *
-     * @since 0.24.2
+     * @return UInt32 Returns a value of the UInt32 type.
+     * @since 0.28.4
      */
     public func deflateInit(wrap!: WrapType = ZLIB, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wbits!: UInt32 = DEF_WINDOW_BITS,
     mlevel!: UInt32 = DEF_MEM_LEVEL, strategy!: UInt32 = Z_DEFAULT_STRATEGY): UInt32 {
         if (level < LEVEL_NO_COMPRESSION || level > LEVEL_BEST_COMPRESSION ||
-                strategy < Z_DEFAULT_STRATEGY || strategy > Z_FIXED ||
-                mlevel < MIN_MEM_LEVEL || mlevel > MAX_MEM_LEVEL ||
-                wbits < MIN_WINDOW_BITS || wbits > MAX_WINDOW_BITS) {
+            strategy < Z_DEFAULT_STRATEGY || strategy > Z_FIXED ||
+            mlevel < MIN_MEM_LEVEL || mlevel > MAX_MEM_LEVEL ||
+            wbits < MIN_WINDOW_BITS || wbits > MAX_WINDOW_BITS) {
             message = error_msg[Int64(Z_STREAM_ERROR)]
             return Z_STREAM_ERROR
         }
@@ -377,10 +391,10 @@ public class Deflate <: Stream {
             w_bits = wbits
         }
         w_size = 1 << w_bits
-                w_mask = w_size - 1
+        w_mask = w_size - 1
         hash_bits = mlevel + 7
         hash_size = 1 << hash_bits
-                hash_mask = hash_size - 1
+        hash_mask = hash_size - 1
         hash_shift = ((hash_bits + MIN_MATCH - 1) / MIN_MATCH)
         window_size = w_size * 2
         lit_bufsize = 1 << (mlevel + 6)
@@ -427,18 +441,30 @@ public class Deflate <: Stream {
     /**
      * Compressing data.
      *
-     * @param flush Compressing data
-     * @return UInt32 Returns a value of the UInt32 type.
+     * @param flush Compressing data,flush type:
+     *      Z_NO_FLUSH: Calculate the amount of data that needs to be buffered before the output result,
+     *                  so as to maximize the compression rate.
+     *      Z_SYNC_FLUSH: All non output results will be flushed to the output buffer and will be single byte
+     *                  Align bits.
+     *      Z_PARTIAL_FLUSH: All non output results will be flushed into the output buffer, but the output
+     *                  Alignment is not done in bytes.
+     *      Z_BLOCK: A deflate block has been completed and released. The decompression program may need to wait for the next
+     *                  block to be ejected before decompression. This feature can be used to control the throughput of deflate blocks.
+     *      Z_FULL_FLUSH: All outputs will look like Z_ SYNC_ Flush is flushed out like flush, and the compression state
+     *                  will be reset, so that if the previously compressed data is damaged or has random access requirements,
+     *                  the decompression program can restart from this point.
+     *      Z_FINISH: All inputs are processed and all outputs are flushed out.
      *
-     * @since 0.24.2
+     * @return UInt32 Returns a value of the UInt32 type.
+     * @since 0.28.4
      */
     public func deflate(flush: UInt32): UInt32 {
         if (flush >= Z_TREES || flush < Z_NO_FLUSH) {
             return Z_STREAM_ERROR
         }
         if (avail_out == 0 ||
-                (avail_in != 0 && next_in.size() == 0) ||
-                (status == FINISH_STATE && flush != Z_FINISH)) {
+            (avail_in != 0 && next_in.size() == 0) ||
+            (status == FINISH_STATE && flush != Z_FINISH)) {
             message = error_msg[Int64(Z_STREAM_ERROR)]
             return Z_STREAM_ERROR
         }
@@ -447,7 +473,7 @@ public class Deflate <: Stream {
             return Z_BUF_ERROR
         }
         let old_flush: UInt32 = last_flush
-                last_flush = flush
+        last_flush = flush
         if (pending != 0) {
             flushPending()
             if (avail_out == 0) {
@@ -528,8 +554,7 @@ public class Deflate <: Stream {
      * This command is invoked after the compression is complete to check the compression status.
      *
      * @return UInt32 Returns a value of the UInt32 type.
-     *
-     * @since 0.24.2
+     * @since 0.28.4
      */
     public func deflateEnd(): UInt32 {
         if (status == BUSY_STATE) {
@@ -543,9 +568,9 @@ public class Deflate <: Stream {
      * Calculate the maximum size of compressed data based on the source data size.
      *
      * @param sourceLen Source data size
-     * @return Int64 Returns a value of the Int64 type.
      *
-     * @since 0.24.2
+     * @return Int64 Returns maximum size of compressed data of the Int64 type.
+     * @since 0.28.4
      */
     public func deflateBound(sourceLen: Int64): Int64 {
         var complen: Int64 = sourceLen + ((sourceLen + 7) >> 3) + ((sourceLen + 63) >> 6) + 5
@@ -573,9 +598,9 @@ public class Deflate <: Stream {
      * The zlib file format supports the dictionary.
      *
      * @param dict Set dictionary data
-     * @return UInt32 Returns a value of the UInt32 type.
      *
-     * @since 0.24.2
+     * @return UInt32 Returns a value of the UInt32 type.
+     * @since 0.28.4
      */
     public func setDictionary(dict: Array<UInt8>): UInt32 {
         if (status < INIT_STATE || status > FINISH_STATE || dict.size() == 0) {
@@ -654,9 +679,9 @@ public class Deflate <: Stream {
      * This command is used to set the header information in the gzip format when the compressed file is in the gzip format.
      *
      * @param gzhead Header information in gzip format
-     * @return UInt32 Returns a value of the UInt32 type.
      *
-     * @since 0.24.2
+     * @return UInt32 Returns a value of the UInt32 type.
+     * @since 0.28.4
      */
     public func setGzipHeader(gzhead: GzHeader): UInt32 {
         if (status < INIT_STATE || status > FINISH_STARTED) {

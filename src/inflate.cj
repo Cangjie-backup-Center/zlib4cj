@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2021-2021. All rights reserved.
+ * Copyright (c) Huawei Technologies Co., Ltd. 2022-2022. All rights reserved.
  */
 
 /**
@@ -189,6 +189,11 @@ class ReturnValue {
     }
 }
 
+/**
+ * This class Inflate implements the uncompression function
+ *
+ * @since 0.28.4
+ */
 public class Inflate <: Stream {
 
     /* Current Decompression Status */
@@ -237,17 +242,24 @@ public class Inflate <: Stream {
     private var flush: UInt32 = Z_NO_FLUSH
     private var initout: Int64 = 0
 
+    /**
+     * The Function is Inflate init constructor
+     *
+     * @since 0.28.4
+     */
     public init() {}
 
     /**
      * Bind the input and output buffers, initialize decompression parameters and status, and apply for memory for the buffer.
      *
      * @param wrap Compressed data outer wrapper type, the default value is ZLIB.
+     *      Compressed file format: GZIP/ZLIB/DEFLATE
      * @param wbits Number of Window Bits, the default value is DEF_WINDOW_BITS.
-     * @param ischeck Check the verification value.
-     * @return UInt32 Returns a value of the UInt32 type.
+     *      Window Bits：8-15, DEF_WINDOW_BITS = 15
+     * @param ischeck Check the inspection value of raw data and gzip header.
      *
-     * @since 0.24.2
+     * @return UInt32 Returns a value of the UInt32 type.
+     * @since 0.28.4
      */
     public func inflateInit(wrap!: WrapType = ZLIB, wbits!: UInt32 = DEF_WINDOW_BITS, ischeck!: Bool = true): UInt32 {
         if (wbits < MIN_WINDOW_BITS || wbits > MAX_WINDOW_BITS) {
@@ -297,10 +309,16 @@ public class Inflate <: Stream {
     /**
      * Decompressing Data.
      *
-     * @param flush Decompressing Data.
-     * @return UInt32 Returns a value of the UInt32 type.
+     * @param flush The operation of flushing stored data to a spectified area,the value is:
+     *      Z_SYNC_FLUSH: Require inflate() to flush as much output as possible into the output buffer.
+     *      Z_BLOCK: This parameter option is useful when merging deflate streams or adding content to existing streams.
+     *              It can be used to check the number of bits of data currently consumed.
+     *      Z_TREES: It can be used to check the length of the deflate block header for random access in the deflate block later.
+     *      Z_FINISH: All decompression operations need to be completed in one call, all inputs will be processed and all
+     *              outputs will be flushed out.
      *
-     * @since 0.24.2
+     * @return UInt32 Returns a value of the UInt32 type.
+     * @since 0.28.4
      */
     public func inflate(flush: UInt32): UInt32 {
         message = ""
@@ -367,10 +385,28 @@ public class Inflate <: Stream {
         return ret
     }
 
+    /**
+     * This command is invoked after the uncompression is complete to check the uncompression status
+     *
+     * @return The return type of UInt32
+     * @since 0.28.4
+     */
     public func inflateEnd(): UInt32 {
         return Z_OK
     }
 
+    /**
+     * Set dictionary
+     * When the wraptype type is DEFLATE, it is called after inflateinit and before inflate;
+     * When the wraptype type is ZLIB, Return Z in inflate_ NEED_ Called after dict (return value of function: z\need\dict = 2);
+     * When the wraptype type is GZIP, don't support it
+     * If a dictionary is set during compression, the same dictionary must be set before decompression
+     *
+     * @param dict Set the data in array dict as a dictionary
+     *
+     * @return UInt32 Returns a value of the UInt32 type.
+     * @since 0.28.4
+     */
     public func setDictionary(dict: Array<UInt8>): UInt32 {
         if (mode < HEAD || mode > SYNC) {
             message = error_msg[Int64(Z_STREAM_ERROR)]
@@ -398,6 +434,15 @@ public class Inflate <: Stream {
         return Z_OK
     }
 
+    /**
+     * Set the data in the array dict as a dictionary. After decompressing the gzip format file, use this function to
+     * obtain the header information of the gzip format file
+     *
+     * @param gzhead Header information in gzip format
+     *
+     * @return UInt32 Returns a value of the UInt32 type.
+     * @since 0.28.4
+     */
     public func getGzipHeader(gzhead: GzHeader): UInt32 {
         if (mode < HEAD || mode > SYNC) {
             return Z_STREAM_ERROR
@@ -412,6 +457,13 @@ public class Inflate <: Stream {
         return Z_OK
     }
 
+    /**
+     * Skip illegal compressed data during decompression and start decompression from the next full refresh point
+     * when flush is Z_FULL_FLUSH, Ccmpressed data with full refresh points is generated
+     *
+     * @return The return type of UInt32
+     * @since 0.28.4
+     */
     public func inflateSync(): UInt32 {
         var len: Int64
         var buf: Array<UInt8> = Array<UInt8>(4, item: 0)
