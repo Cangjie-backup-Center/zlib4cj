@@ -1925,7 +1925,7 @@ public class Deflate <: Stream {
         return false
     }
 
-    private func deflateStatusJudgment(): Bool*UInt32 {
+    private func deflateStatusJudgment(): (Bool, UInt32) {
         if (status == FINISH_STATE && avail_in != 0) {
             message = error_msg[Int64(Z_BUF_ERROR)]
             return (true, Z_BUF_ERROR)

@@ -1504,7 +1504,7 @@ public class Inflate <: Stream {
         return ReturnValue(rtype: RETURN, value: Int64(Z_STREAM_ERROR))
     }
 
-    private func findMaxCodeFunc(tabletype: UInt32, midcodelen: UInt32, count: Array<UInt16>, codetable: Array<Code>): UInt32*UInt32*Code*Bool {
+    private func findMaxCodeFunc(tabletype: UInt32, midcodelen: UInt32, count: Array<UInt16>, codetable: Array<Code>): (UInt32, UInt32, Code, Bool) {
         var max: UInt32 = UInt32(MAXBITS)
         var root: UInt32 = 0
         var here: Code = Code(0,0,0)
@@ -1529,7 +1529,7 @@ public class Inflate <: Stream {
         return (max, root, here, true)
     }
 
-    private func findMinCodeFunc(max: UInt32, root: UInt32, count: Array<UInt16>): UInt32*UInt32 {
+    private func findMinCodeFunc(max: UInt32, root: UInt32, count: Array<UInt16>): (UInt32, UInt32) {
         var min: UInt32 = 1
         var root: UInt32 = root
         while (min < max) {
@@ -1542,7 +1542,7 @@ public class Inflate <: Stream {
         return (min, root)
     }
 
-    private func checkCodeValidityFunc(tabletype: UInt32, max: UInt32, count: Array<UInt16>): Int32*Bool {
+    private func checkCodeValidityFunc(tabletype: UInt32, max: UInt32, count: Array<UInt16>): (Int32, Bool) {
         var left: Int32 = 1
         for (i in 1..=MAXBITS) {
             left <<= 1
@@ -1557,7 +1557,7 @@ public class Inflate <: Stream {
         return (left, false)
     }
     
-    private func matchTableTypeFunc(tabletype: UInt32, root: UInt32): UInt16*Array<UInt16>*Array<UInt16>*UInt32*Bool {
+    private func matchTableTypeFunc(tabletype: UInt32, root: UInt32): (UInt16, Array<UInt16>, Array<UInt16>, UInt32, Bool) {
         var matchsym: UInt16 = 0
         var base: Array<UInt16> = [0]
         var extra: Array<UInt16> = [0]

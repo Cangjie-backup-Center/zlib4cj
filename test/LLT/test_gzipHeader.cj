@@ -21,7 +21,7 @@ func testGzipHeader(data: Array<UInt8>) {
     checkGzipHead(gzheadD,gzheadI)
     checkResult(data, uncompr, desc)
 }
-func setDeflateGzipHeader(input: Array<UInt8>, wrap: WrapType, strategy: UInt32, level: UInt32, windowsBits: UInt32, memLevel: UInt32): Array<UInt8> * GzHeader {
+func setDeflateGzipHeader(input: Array<UInt8>, wrap: WrapType, strategy: UInt32, level: UInt32, windowsBits: UInt32, memLevel: UInt32): (Array<UInt8>, GzHeader) {
     var compr = Array<UInt8>()
     var deflate = Deflate()
     var gzhead: GzHeader = GzHeader()
@@ -57,7 +57,7 @@ func setDeflateGzipHeader(input: Array<UInt8>, wrap: WrapType, strategy: UInt32,
     }
     return (compr, gzhead)
 }
-func getInflateGzipHead(input: Array<UInt8>, wrap: WrapType): ArrayList<UInt8> * GzHeader {
+func getInflateGzipHead(input: Array<UInt8>, wrap: WrapType):( ArrayList<UInt8>, GzHeader) {
     var uncompr: ArrayList<UInt8> = ArrayList<UInt8>()
     var outbuf: Array<UInt8> = Array<UInt8>(input.size(), item: 0)
     var gzhead: GzHeader = GzHeader()
