@@ -7,7 +7,7 @@
 <p align="center">
 <img alt="" src="https://badg.now.sh/badge/release/v0.0.1?color=green" style="display: inline-block;" />
 <img alt="" src="https://badg.now.sh/badge/build/pass?color=green" style="display: inline-block;" />
-<img alt="" src="https://badg.now.sh/badge/cjc/v0.28.4?color=green" style="display: inline-block;" />
+<img alt="" src="https://badg.now.sh/badge/cjc/v0.29.3?color=green" style="display: inline-block;" />
 <img alt="" src="https://badg.now.sh/badge/cjcov/88%25?color=green" style="display: inline-block;" />
 
 <img alt="" src="https://badg.now.sh/badge/project/open?color=green" style="display: inline-block;" />
