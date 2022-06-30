@@ -10,7 +10,7 @@
  */
 
 package zlib
-
+from std import math.*
 /* Some constants */
 let LENGTH_CODES: UInt32 = 29
 let LITERALS: UInt32 = 256
@@ -64,7 +64,7 @@ class TreeDescription {
     public TreeDescription(var dyn_tree: Array<CTData>, var max_code: UInt32, var static_desc: StaticTreeDesc) {}
 }
 
-record Config {
+struct Config {
     public Config(var good_length: UInt32, var max_lazy: UInt32, var nice_length: UInt32, var max_chain: UInt32) {}
 }
 
