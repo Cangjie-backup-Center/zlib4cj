@@ -55,7 +55,7 @@ let BAD: UInt32      = 29
 let MEM: UInt32      = 30
 let SYNC: UInt32     = 31
 
-record Code {
+struct Code {
     public init() {
         option = 0
         bits = 0
@@ -876,7 +876,7 @@ public class Inflate <: Stream {
                 if (len == 0) {
                     break
                 }
-                head.name.add(UInt8(len & 0xFF))
+                head.name.append(UInt8(len & 0xFF))
                 if (copy >= avail_in) {
                     break
                 }
@@ -911,7 +911,7 @@ public class Inflate <: Stream {
                 if (len == 0) {
                     break
                 }
-                head.comment.add(UInt8(len & 0xFF))
+                head.comment.append(UInt8(len & 0xFF))
                 if (copy >= avail_in) {
                     break
                 }

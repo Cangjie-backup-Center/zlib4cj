@@ -59,12 +59,12 @@ func uncompressSetDictionary(inbuf: Array<UInt8>, strDictionary: String): ArrayL
                 } 
             case ret == Z_OK => 
                 if (inflate.isHaveOutData()) { 
-                    retbuf.addAll(outbuf[0..inflate.getOutDataLength()]) 
+                    retbuf.appendAll(outbuf[0..inflate.getOutDataLength()])
                     inflate.resetOutBuf() 
                 } 
             case ret == Z_STREAM_END => 
                 if (inflate.isHaveOutData()) {
-                    retbuf.addAll(outbuf[0..inflate.getOutDataLength()]) 
+                    retbuf.appendAll(outbuf[0..inflate.getOutDataLength()])
                     inflate.resetOutBuf() 
                 }
                 break 
