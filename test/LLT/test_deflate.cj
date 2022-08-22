@@ -1,7 +1,7 @@
 // EXEC: cjc %import-path %L %l %f
 // EXEC: ./main
 
-from test import zlib.*
+from zlib4cj import zlib.*
 from std import collection.* 
 from std import io.*
 
@@ -28,7 +28,8 @@ main() {
     for(i in 0..arrWbits.size()) {
         ret = ret.concat(deflate.deflateInit(wbits: arrWbits[i]).toString())
     }
-    if(ret != "0000000") {
-        println("error")
+    if(ret == "0000000") {
+        return -1
     }
+    return 0
 }

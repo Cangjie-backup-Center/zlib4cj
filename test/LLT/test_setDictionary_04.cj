@@ -1,27 +1,27 @@
+// DEPENDENCE: README.md
 // EXEC: cjc %import-path %L %l %f
 // EXEC: ./main
 
-from test import zlib.*
+from zlib4cj import zlib.*
 from std import collection.* 
 from std import io.*
-
+from std import os.posix.*
 
 main() { 
-    var fileName: String = "../../../../README.md"
+    var path: String = getcwd()
+    var fileName: String = "${path}/README.md"
     var data: Array<UInt8> = readFile(fileName)
-    // wrap = DEFLATE, set dictionary length is very long, result: success
-    testDictionary(data)      
+    // wrap = DEFLATE, set dictionary length is very long, result: success  
+    var dic = Array<UInt8>(1024*1024, item: 1)
+    let buf: Array<UInt8> = compressSetDictionary(data, DEFLATE, dic) 
+    let retbuf: ArrayList<UInt8> = uncompressSetDictionary(buf, DEFLATE, dic) 
+    
+    if(checkResult(data, retbuf, "test dictionary is long") != 0) {
+        return -1
+    }
+    return 0
 }
 
-func testDictionary(data: Array<UInt8>): Unit {    
-    var dic = Array<UInt8>(1024*1024, item: 1)
-    compressAndUncompressSetD(data, DEFLATE, dic)
-}
-func compressAndUncompressSetD(data: Array<UInt8>, wrap: WrapType, strDictionary: Array<UInt8>): Unit { 
-    let buf: Array<UInt8> = compressSetDictionary(data, wrap, strDictionary) 
-    let retbuf: ArrayList<UInt8> = uncompressSetDictionary(buf, wrap, strDictionary) 
-    checkResult(data, retbuf, "test dictionary is long") 
-}
 func compressSetDictionary(inbuf: Array<UInt8>, wrap: WrapType, strDictionary: Array<UInt8>): Array<UInt8> { 
     var deflate: Deflate = Deflate() 
     if (deflate.deflateInit(wrap: wrap) != Z_OK) { 
@@ -77,16 +77,10 @@ func uncompressSetDictionary(inbuf: Array<UInt8>, wrap: WrapType, strDictionary:
 }
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = FileStream(path, ReadOnly)
+    var fs = FileStream(path, AccessMode.Read)
     var readnum: Int64 = 0
     if (fs.openFile()) {
-        var size = fs.seek(0, EndPos)
-        fs.seek(0, BeginPos)
-        data = Array<UInt8>(size, item: 0)
-        readnum = fs.read(data, 0, size)
-        if (readnum != size) {
-            println("read file failed: ${path}\n")
-        }
+        data = fs.readAllBytes()
     }
     return data
 }   
@@ -101,10 +95,10 @@ func compareBuffer(input: Array<UInt8>, uncompr: ArrayList<UInt8>): Bool {
     }
     return true
 }
-func checkResult(input: Array<UInt8>, uncompr: ArrayList<UInt8>, desc: String): Unit {
+func checkResult(input: Array<UInt8>, uncompr: ArrayList<UInt8>, desc: String): Int64 {
     if (compareBuffer(input, uncompr)) {
-        print("successed: ${desc}\n")
+        return 0
     } else {
-        print("failed: ${desc}\n")
+        return 0
     }
 }

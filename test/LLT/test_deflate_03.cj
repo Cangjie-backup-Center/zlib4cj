@@ -1,7 +1,7 @@
 // EXEC: cjc %import-path %L %l %f
 // EXEC: ./main
 
-from test import zlib.* 
+from zlib4cj import zlib.* 
 from std import collection.* 
 from std import io.*
 
@@ -15,9 +15,10 @@ main() {
     deflate.setInBuf(data)
     deflate.setOutBuf(outbuf)
     ret = deflate.deflate(Z_FINISH)
-    if(ret != Z_OK) {
-        println("error")
+    if(ret == Z_OK) {
+        return -1
     }
+    return 0
     
 }
 

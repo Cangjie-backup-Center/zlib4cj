@@ -1,22 +1,23 @@
 // EXEC: cjc %import-path %L %l %f
 // EXEC: ./main
 
-from test import zlib.*
+from zlib4cj import zlib.*
 from std import collection.* 
 from std import io.*
 
 main() { 
     var data: Array<UInt8> = Array<UInt8>(3, item: 1)
     // The data was small, inflateSync result: failed
-    testInflateSync(data)  
-}
-
-func testInflateSync(data: Array<UInt8>): Unit {
     var compr: Array<UInt8> = deflateWithFullFlush(data)
     if(compr.size() > 0) {
         compr[2] += 1
     }
     var uncompr: Array<UInt8> = inflateWithSync(compr, data.size())
+
+    if(uncompr.size() != 0) {
+        return -1
+    }
+    return 0
 }
 
 func deflateWithFullFlush(data: Array<UInt8>): Array<UInt8> {
@@ -59,7 +60,6 @@ func inflateWithSync(comprData: Array<UInt8>, sourceDataLen: Int64): Array<UInt8
             case _ =>
                 ret = inflate.inflateSync()
                 if(ret != Z_OK) {
-                    println("error inflateSync")
                     return Array<UInt8>()
                 }
         }
@@ -78,7 +78,7 @@ func checkSyncResult(sourceData: Array<UInt8>, uncomprData: Array<UInt8>): Unit 
             sIndex--
             uIndex--
         }
-         println("success: test inflateSync")
+        println("success: test inflateSync")
     } else {
         println("failed: test inflateSync")
     }
