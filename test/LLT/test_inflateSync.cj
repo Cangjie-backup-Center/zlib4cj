@@ -1,24 +1,27 @@
+// DEPENDENCE: README.md
 // EXEC: cjc %import-path %L %l %f
 // EXEC: ./main
 
-from test import zlib.*
+from zlib4cj import zlib.*
 from std import collection.* 
 from std import io.*
-
+from std import os.posix.*
 main() { 
-    var fileName: String = "../../../../README.md"
+    var path: String = getcwd()
+    var fileName: String = "${path}/README.md"
     var data: Array<UInt8> = readFile(fileName) 
     // Normal data test inflateSync, result: success
-    testInflateSync(data)  
-}
-
-func testInflateSync(data: Array<UInt8>): Unit {
     var compr: Array<UInt8> = deflateWithFullFlush(data)
     if(compr.size() > 0) {
         compr[2] += 1
     }
     var uncompr: Array<UInt8> = inflateWithSync(compr, data.size())
     checkSyncResult(data, uncompr)
+
+    if(checkSyncResult(data, uncompr) != 0) {
+        return -1
+    }
+    return 0
 }
 
 func deflateWithFullFlush(data: Array<UInt8>): Array<UInt8> {
@@ -68,35 +71,29 @@ func inflateWithSync(comprData: Array<UInt8>, sourceDataLen: Int64): Array<UInt8
     }
     return uncompr[0..inflate.getTotalOut()]
 } 
-func checkSyncResult(sourceData: Array<UInt8>, uncomprData: Array<UInt8>): Unit {
+func checkSyncResult(sourceData: Array<UInt8>, uncomprData: Array<UInt8>): Int64 {
     if(uncomprData.size() > 0) {
         var sIndex: Int64 = sourceData.size() - 1
         var uIndex: Int64 = uncomprData.size() -1
         while (sIndex >= 0 && uIndex >= 0) {
             if(sourceData[sIndex] != uncomprData[uIndex]) {
                 println("failed: test inflateSync")
-                return
+                return -1
             }
             sIndex--
             uIndex--
         }
-         println("success: test inflateSync")
+        return 0
     } else {
-        println("failed: test inflateSync")
+        return -1
     }
 }
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = FileStream(path, ReadOnly)
+    var fs = FileStream(path, AccessMode.Read)
     var readnum: Int64 = 0
     if (fs.openFile()) {
-        var size = fs.seek(0, EndPos)
-        fs.seek(0, BeginPos)
-        data = Array<UInt8>(size, item: 0)
-        readnum = fs.read(data, 0, size)
-        if (readnum != size) {
-            println("read file failed: ${path}\n")
-        }
+        data = fs.readAllBytes()
     }
     return data
 }

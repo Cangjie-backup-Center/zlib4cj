@@ -1,25 +1,29 @@
+// DEPENDENCE: README.md
 // EXEC: cjc %import-path %L %l %f
 // EXEC: ./main
 
-from test import zlib.*
+from zlib4cj import zlib.*
 from std import collection.* 
 from std import io.*
-
+from std import os.posix.*
 
 main() { 
-    var fileName: String = "../../../../README.md" 
+    var path: String = getcwd()
+    var fileName: String = "${path}/README.md"
     var data: Array<UInt8> = readFile(fileName)
     // data is large, wrap = DEFLATE, set dictionary, the distance too far, result: error
-    testDictionary(data)      
+   
+    let buf: Array<UInt8> = compressSetDictionary(data, DEFLATE, "this is dictionary") 
+    let retbuf: ArrayList<UInt8> = uncompressSetDictionary(buf, DEFLATE, "this is dictionary") 
+
+    if(retbuf.size() != 0) {
+        return -1
+    }
+    return 0
+
 }
 
-func testDictionary(data: Array<UInt8>): Unit { 
-    compressAndUncompressSetD(data, DEFLATE, "this is dictionary")
-}
-func compressAndUncompressSetD(data: Array<UInt8>, wrap: WrapType, strDictionary: String): Unit { 
-    let buf: Array<UInt8> = compressSetDictionary(data, wrap, strDictionary) 
-    let retbuf: ArrayList<UInt8> = uncompressSetDictionary(buf, wrap, strDictionary)
-}
+
 func compressSetDictionary(inbuf: Array<UInt8>, wrap: WrapType, strDictionary: String): Array<UInt8> { 
     var deflate: Deflate = Deflate() 
     if (deflate.deflateInit(wrap: wrap) != Z_OK) { 
@@ -68,6 +72,7 @@ func uncompressSetDictionary(inbuf: Array<UInt8>, wrap: WrapType, strDictionary:
                 break 
             case _ => 
                 println("error uncompressSetDictionary() -> inflate(): ${inflate.message}") 
+                retbuf = ArrayList<UInt8>()
                 break 
         } 
     }
@@ -75,16 +80,10 @@ func uncompressSetDictionary(inbuf: Array<UInt8>, wrap: WrapType, strDictionary:
 }
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = FileStream(path, ReadOnly)
+    var fs = FileStream(path, AccessMode.Read)
     var readnum: Int64 = 0
     if (fs.openFile()) {
-        var size = fs.seek(0, EndPos)
-        fs.seek(0, BeginPos)
-        data = Array<UInt8>(size, item: 0)
-        readnum = fs.read(data, 0, size)
-        if (readnum != size) {
-            println("read file failed: ${path}\n")
-        }
+        data = fs.readAllBytes()
     }
     return data
 }

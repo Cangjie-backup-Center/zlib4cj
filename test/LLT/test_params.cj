@@ -1,32 +1,38 @@
+// DEPENDENCE: README.md
 // EXEC: cjc %import-path %L %l %f
 // EXEC: ./main
 
-from test import zlib.*
+from zlib4cj import zlib.*
 from std import collection.* 
 from std import io.*
 from std import format.*
-
+from std import os.posix.*
 main() { 
-    var fileName: String = "../../../../README.md"
+    var path: String = getcwd()
+    var fileName: String = "${path}/README.md"
     var data: Array<UInt8> = readFile(fileName) 
-    testParams(data)     
+
+    if(testParams(data) != 0){
+        return -1
+    }
+    return 0
 }
-func testParams(data: Array<UInt8>): Unit {
+func testParams(data: Array<UInt8>): Int64 {
     testWrap(data)
 }
-func testWrap(data: Array<UInt8>): Unit {
+func testWrap(data: Array<UInt8>): Int64 {
     testStrategy(data, ZLIB)
     testStrategy(data, GZIP)
     testStrategy(data, DEFLATE)
 }
-func testStrategy(data: Array<UInt8>, wrap: WrapType): Unit {
+func testStrategy(data: Array<UInt8>, wrap: WrapType): Int64 {
     testLevel(data, wrap, Z_DEFAULT_STRATEGY)
     testLevel(data, wrap, Z_FILTERED)
     testLevel(data, wrap, Z_HUFFMAN_ONLY)
     testLevel(data, wrap, Z_RLE)
     testLevel(data, wrap, Z_FIXED)
 }
-func testLevel(data: Array<UInt8>, wrap: WrapType, strategy: UInt32): Unit {
+func testLevel(data: Array<UInt8>, wrap: WrapType, strategy: UInt32): Int64 {
     if(strategy == Z_DEFAULT_STRATEGY || strategy == Z_FILTERED || strategy == Z_FIXED) {
         testWindowBits(data, wrap, strategy, LEVEL_NO_COMPRESSION)
         testWindowBits(data, wrap, strategy, LEVEL_BEST_SPEED)
@@ -36,15 +42,15 @@ func testLevel(data: Array<UInt8>, wrap: WrapType, strategy: UInt32): Unit {
         testWindowBits(data, wrap, strategy, LEVEL_DEFAULT_COMPRESSION)
     }
 }
-func testWindowBits(data: Array<UInt8>, wrap: WrapType, strategy: UInt32, level: UInt32): Unit {
+func testWindowBits(data: Array<UInt8>, wrap: WrapType, strategy: UInt32, level: UInt32): Int64 {
     testMemoryLevel(data, wrap, strategy, level, MIN_WINDOW_BITS)
     testMemoryLevel(data, wrap, strategy, level, MAX_WINDOW_BITS)
 }
-func testMemoryLevel(data: Array<UInt8>, wrap: WrapType, strategy: UInt32, level: UInt32, windowBits: UInt32): Unit {
+func testMemoryLevel(data: Array<UInt8>, wrap: WrapType, strategy: UInt32, level: UInt32, windowBits: UInt32): Int64 {
     testBuffer(data, wrap, strategy, level, windowBits, MIN_MEM_LEVEL)
     testBuffer(data, wrap, strategy, level, windowBits, MAX_MEM_LEVEL)
 }
-func testBuffer(data: Array<UInt8>, wrap: WrapType, strategy: UInt32, level: UInt32, windowBits: UInt32, memLevel: UInt32): Unit {
+func testBuffer(data: Array<UInt8>, wrap: WrapType, strategy: UInt32, level: UInt32, windowBits: UInt32, memLevel: UInt32): Int64 {
     var strWrap: String
     match (wrap){
         case GZIP => strWrap = "GZIP"
@@ -233,16 +239,10 @@ func testInflateLargeBuffer(buf: ArrayList<UInt8>, wrap: WrapType): ArrayList<UI
 }
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = FileStream(path, ReadOnly)
+    var fs = FileStream(path, AccessMode.Read)
     var readnum: Int64 = 0
     if (fs.openFile()) {
-        var size = fs.seek(0, EndPos)
-        fs.seek(0, BeginPos)
-        data = Array<UInt8>(size, item: 0)
-        readnum = fs.read(data, 0, size)
-        if (readnum != size) {
-            println("read file failed: ${path}\n")
-        }
+        data = fs.readAllBytes()
     }
     return data
 }   
@@ -257,10 +257,10 @@ func compareBuffer(input: Array<UInt8>, uncompr: ArrayList<UInt8>): Bool {
     }
     return true
 }
-func checkResult(input: Array<UInt8>, uncompr: ArrayList<UInt8>, desc: String): Unit {
+func checkResult(input: Array<UInt8>, uncompr: ArrayList<UInt8>, desc: String): Int64 {
     if (compareBuffer(input, uncompr)) {
-        print("successed: ${desc}\n")
+        return 0
     } else {
-        print("failed: ${desc}\n")
+        return -1
     }
 }
