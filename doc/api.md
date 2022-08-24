@@ -89,6 +89,8 @@ public open class Stream {
 
 此类提供一个整体的压缩和解压缩接口，用于压缩和解压缩整个数据。
 
+注意：若整体压缩或解压同时使用时，wrap 设置需一致。
+
 ```cangjie
 public class Zlib { 
     /*
