@@ -12,7 +12,7 @@
 
 ## <img alt="" src="./doc/assets/readme-icon-introduction.png" style="display: inline-block;" width=3%/>简介
 
-本仓库是使用仓颉语言重写 zlib 库，参考 https://github.com/madler/zlib
+本仓库是使用仓颉语言重写 zlib 库，参考 https://github.com/madler/zlib。
 
 ### 特性
 
@@ -245,6 +245,23 @@ func checkResult(input: Array<UInt8>, uncompr: ArrayList<UInt8>, desc: String): 
 ```cangjie
 successed: testDeflateStored: this is dictionary
 ```
+
+### 版权声明
+
+(C) 1995-2022 Jean-loup Gailly 和 Mark Adler
+
+本软件按“原样”提供，没有任何明示或暗示保修单。在任何情况下，作者均不对任何因使用本软件而产生的损害负责。
+
+允许任何人使用此软件，包括商业应用程序，并有对其进行更改和重新分发的自由，但是受以下限制：
+
+1、不得歪曲本软件的出处。您不能声称您编写了原始软件。 如果你在产品中使用这个软件，产品文档中的确认将是赞赏但不是必需的。<br>
+2、更改的源版本必须清楚地标明，并且不得被误认为是原始软件。<br>
+3、不得从任何源分发中删除或更改此通知。
+
+Jean-loup Gailly<br>
+Mark Adler<br>
+jloup@gzip.org
+madler@alumni.caltech.edu
 
 ## <img alt="" src="./doc/assets/readme-icon-contribute.png" style="display: inline-block;" width=3%/>参与贡献
 
