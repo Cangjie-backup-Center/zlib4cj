@@ -374,42 +374,8 @@ public class Deflate <: Stream {
      */
     public func deflateInit(wrap!: WrapType = ZLIB, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wbits!: UInt32 = DEF_WINDOW_BITS,
     mlevel!: UInt32 = DEF_MEM_LEVEL, strategy!: UInt32 = Z_DEFAULT_STRATEGY): UInt32 {
-        if (level < LEVEL_NO_COMPRESSION || level > LEVEL_BEST_COMPRESSION ||
-            strategy < Z_DEFAULT_STRATEGY || strategy > Z_FIXED ||
-            mlevel < MIN_MEM_LEVEL || mlevel > MAX_MEM_LEVEL ||
-            wbits < MIN_WINDOW_BITS || wbits > MAX_WINDOW_BITS) {
-            message = error_msg[Int64(Z_STREAM_ERROR)]
-            return Z_STREAM_ERROR
-        }
-        initMatchWrap(wrap)
-        this.level = level
-        this.strategy = strategy
-        this.wrap = wrap
-        if (wbits == 8) {
-            w_bits = 9
-        } else {
-            w_bits = wbits
-        }
-        w_size = 1 << w_bits
-        w_mask = w_size - 1
-        hash_bits = mlevel + 7
-        hash_size = 1 << hash_bits
-        hash_mask = hash_size - 1
-        hash_shift = ((hash_bits + MIN_MATCH - 1) / MIN_MATCH)
-        window_size = w_size * 2
-        lit_bufsize = 1 << (mlevel + 6)
-        sym_next = lit_bufsize
-        sym_end = (lit_bufsize - 1) * 3 + lit_bufsize
-        pending_start = 0
-        pending = 0
-        pending_buf_size = lit_bufsize * 4
-        max_dist = w_size - MIN_LOOKAHEAD
-        block_start = 0
-        match_start = 0
-        prev_start = 0
-        strstart = 0
-        lookahead = 0
-        insert = 0
+        if (deflateValInit(wrap: wrap, level: level, wbits: wbits, mlevel: mlevel, strategy: strategy) == -1) { return Z_STREAM_ERROR }
+        deflateInitMemVal(mlevel: mlevel)
         match_length = MIN_MATCH - 1
         prev_length = MIN_MATCH - 1
         match_available = false
@@ -438,6 +404,50 @@ public class Deflate <: Stream {
         return Z_OK
     }
 
+    private func deflateInitMemVal(mlevel!: UInt32 = DEF_MEM_LEVEL): Unit {
+        w_size = 1 << w_bits
+        w_mask = w_size - 1
+        hash_bits = mlevel + 7
+        hash_size = 1 << hash_bits
+        hash_mask = hash_size - 1
+        hash_shift = ((hash_bits + MIN_MATCH - 1) / MIN_MATCH)
+        window_size = w_size * 2
+        lit_bufsize = 1 << (mlevel + 6)
+        sym_next = lit_bufsize
+        sym_end = (lit_bufsize - 1) * 3 + lit_bufsize
+        pending_start = 0
+        pending = 0
+        pending_buf_size = lit_bufsize * 4
+        max_dist = w_size - MIN_LOOKAHEAD
+        block_start = 0
+        match_start = 0
+        prev_start = 0
+        strstart = 0
+        lookahead = 0
+        insert = 0
+    }
+
+    private func deflateValInit(wrap!: WrapType = ZLIB, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wbits!: UInt32 = DEF_WINDOW_BITS,
+    mlevel!: UInt32 = DEF_MEM_LEVEL, strategy!: UInt32 = Z_DEFAULT_STRATEGY) : Int64 {
+         if (level < LEVEL_NO_COMPRESSION || level > LEVEL_BEST_COMPRESSION ||
+             strategy < Z_DEFAULT_STRATEGY || strategy > Z_FIXED ||
+             mlevel < MIN_MEM_LEVEL || mlevel > MAX_MEM_LEVEL ||
+             wbits < MIN_WINDOW_BITS || wbits > MAX_WINDOW_BITS) {
+             message = error_msg[Int64(Z_STREAM_ERROR)]
+             return -1
+         }
+         initMatchWrap(wrap)
+         this.level = level
+         this.strategy = strategy
+         this.wrap = wrap
+         if (wbits == 8) {
+             w_bits = 9
+         } else {
+             w_bits = wbits
+         }
+         return 0
+    }
+
     /**
      * Compressing data.
      *
@@ -462,9 +472,7 @@ public class Deflate <: Stream {
         if (flush >= Z_TREES || flush < Z_NO_FLUSH) {
             return Z_STREAM_ERROR
         }
-        if (avail_out == 0 ||
-            (avail_in != 0 && next_in.size() == 0) ||
-            (status == FINISH_STATE && flush != Z_FINISH)) {
+        if (avail_out == 0 || (avail_in != 0 && next_in.size() == 0) || (status == FINISH_STATE && flush != Z_FINISH)) {
             message = error_msg[Int64(Z_STREAM_ERROR)]
             return Z_STREAM_ERROR
         }
@@ -488,6 +496,22 @@ public class Deflate <: Stream {
         if (flag) {
             return ret
         }
+        var checkRes = deflateCheck(flush)
+        if (checkRes[0] == -1){ return checkRes[1]}
+        if (flush != Z_FINISH) { return Z_OK }
+        if (writedtail) {
+            message = error_msg[Int64(Z_STREAM_END)]
+            return Z_STREAM_END
+        }
+        if (deflateMatchWrap()) { return Z_STREAM_END }
+        writedtail = true
+        flushPending()
+        if (pending != 0) { return Z_OK }
+        message = error_msg[Int64(Z_STREAM_END)]
+        return Z_STREAM_END
+    }
+
+    private func deflateCheck(flush: UInt32): (Int32, UInt32) {
         if (avail_in != 0 || lookahead != 0 || (flush != Z_NO_FLUSH && status != FINISH_STATE)) {
             var bstate: UInt32
             if (level == 0) {
@@ -499,14 +523,12 @@ public class Deflate <: Stream {
             } else {
                 bstate = deflateByLevel(flush)
             }
-            if (bstate == FINISH_STARTED || bstate == FINISH_DONE) {
-                status = FINISH_STATE
-            }
+            if (bstate == FINISH_STARTED || bstate == FINISH_DONE) { status = FINISH_STATE }
             if (bstate == NEED_MORE || bstate == FINISH_STARTED) {
                 if (avail_out == 0) {
                     last_flush = Z_UNKNOWN_FLUSH
                 }
-                return Z_OK
+                return (-1, Z_OK)
             }
             if (bstate == BLOCK_DONE) {
                 if (flush == Z_PARTIAL_FLUSH) {
@@ -527,27 +549,11 @@ public class Deflate <: Stream {
                 flushPending()
                 if (avail_out == 0) {
                     last_flush = Z_UNKNOWN_FLUSH
-                    return Z_OK
+                    return (-1, Z_OK)
                 }
             }
         }
-        if (flush != Z_FINISH) {
-            return Z_OK
-        }
-        if (writedtail) {
-            message = error_msg[Int64(Z_STREAM_END)]
-            return Z_STREAM_END
-        }
-        if (deflateMatchWrap()) {
-            return Z_STREAM_END
-        }
-        writedtail = true
-        flushPending()
-        if (pending != 0) {
-            return Z_OK
-        }
-        message = error_msg[Int64(Z_STREAM_END)]
-        return Z_STREAM_END
+        return (0, Z_OK)
     }
 
     /**
@@ -634,10 +640,8 @@ public class Deflate <: Stream {
             }
             start = dict.size() - Int64(w_size)
         }
-
         var tmpwrap: WrapType = wrap
         wrap = DEFLATE
-
         var avail: Int64 = avail_in
         var posin: Int64 = pos_in
         var next: Array<UInt8> = next_in
@@ -645,6 +649,15 @@ public class Deflate <: Stream {
         pos_in = start
         next_in = dict
         fillWindow()
+        setDictionaryVal()
+        next_in = next
+        avail_in = avail
+        pos_in = posin
+        wrap = tmpwrap
+        return Z_OK
+    }
+
+    private func setDictionaryVal() {
         var str: UInt32
         var n: UInt32
         while (lookahead >= MIN_MATCH) {
@@ -668,11 +681,6 @@ public class Deflate <: Stream {
         match_length = MIN_MATCH - 1
         prev_length = MIN_MATCH - 1
         match_available = false
-        next_in = next
-        avail_in = avail
-        pos_in = posin
-        wrap = tmpwrap
-        return Z_OK
     }
 
     /**
@@ -889,13 +897,18 @@ public class Deflate <: Stream {
         if (left >= min_block || ((left != 0 || flush == Z_FINISH) && flush != Z_NO_FLUSH && avail_in == 0 && left <= have)) {
             len = UInt32(min(Int64(left), Int64(have)))
             if (flush == Z_FINISH && avail_in == 0 && len == left){ last = 1 } else { last = 0}
-            storedBlock(UInt32(block_start), len, last != 0)
-            block_start += Int64(len)
-            flushPending()
+            deflateStoredBlock(last, len)
         }
         if (last != 0) { return FINISH_STARTED }
         return NEED_MORE
     }
+
+    private func deflateStoredBlock(last: UInt32, len: UInt32) {
+        storedBlock(UInt32(block_start), len, last != 0)
+        block_start += Int64(len)
+        flushPending()
+    }
+
 
     private func putWindowInDeflateStored(w_size: UInt32): Unit{
         block_start -= Int64(w_size)
@@ -1008,6 +1021,32 @@ public class Deflate <: Stream {
     }
 
     private func deflateRLE(flush: UInt32): UInt32 {
+        var res = deflateRLEGetStart(flush)
+        if (res[0] == -1){ return UInt32(res[1]) }
+        block_start = res[1]
+        strstart = res[2]
+        insert = 0
+        if (flush == Z_FINISH) {
+            flushBlock(block_start, Int64(strstart) - block_start, true)
+            block_start = Int64(strstart)
+            flushPending()
+            if (avail_out == 0) {
+                return FINISH_STARTED
+            }
+            return FINISH_DONE
+        }
+        if (sym_next > lit_bufsize) {
+            flushBlock(block_start, Int64(strstart) - block_start, false)
+            block_start = Int64(strstart)
+            flushPending()
+            if (avail_out == 0) {
+                return NEED_MORE
+            }
+        }
+        return BLOCK_DONE
+    }
+
+    private func deflateRLEGetStart(flush: UInt32): (Int64, Int64, UInt32) {
         var bflush: Bool
         var prev: UInt8
         var scanPos: Int64
@@ -1016,11 +1055,9 @@ public class Deflate <: Stream {
             if (lookahead <= MAX_MATCH) {
                 fillWindow()
                 if (lookahead <= MAX_MATCH && flush == Z_NO_FLUSH) {
-                    return NEED_MORE
+                    return (-1, Int64(NEED_MORE), 0)
                 }
-                if (lookahead == 0) {
-                    break
-                }
+                if (lookahead == 0) { break }
             }
             match_length = 0
             if (lookahead >= MIN_MATCH && strstart > 0) {
@@ -1053,12 +1090,22 @@ public class Deflate <: Stream {
                 flushBlock(block_start, Int64(strstart) - block_start, false)
                 block_start = Int64(strstart)
                 flushPending()
-                if (avail_out == 0) {
-                    return NEED_MORE
-                }
+                if (avail_out == 0) { return (-1, Int64(NEED_MORE), 0) }
             }
         }
-        insert = 0
+        return (0, block_start, strstart)
+    }
+
+    private func deflateQuick(): UInt32 {
+        return FINISH_DONE
+    }
+
+    private func deflateFast(flush: UInt32): UInt32 {
+        var res = deflateFastGetStart(flush)
+        if (res[0] == -1){ return UInt32(res[1]) }
+        block_start = res[1]
+        strstart = res[2]
+        insert = if (strstart < MIN_MATCH - 1) { strstart } else { MIN_MATCH - 1 }
         if (flush == Z_FINISH) {
             flushBlock(block_start, Int64(strstart) - block_start, true)
             block_start = Int64(strstart)
@@ -1079,22 +1126,18 @@ public class Deflate <: Stream {
         return BLOCK_DONE
     }
 
-    private func deflateQuick(): UInt32 {
+    private func deflateMedium(): UInt32 {
         return FINISH_DONE
     }
 
-    private func deflateFast(flush: UInt32): UInt32 {
+    private func deflateFastGetStart(flush: UInt32): (Int64, Int64, UInt32) {
         var hash_head: UInt32 = 0
         var bflush: Bool
         while (true) {
             if (lookahead < MIN_LOOKAHEAD) {
                 fillWindow()
-                if (lookahead < MIN_LOOKAHEAD && flush == Z_NO_FLUSH) {
-                    return NEED_MORE
-                }
-                if (lookahead == 0) {
-                    break
-                }
+                if (lookahead < MIN_LOOKAHEAD && flush == Z_NO_FLUSH) { return (-1, Int64(NEED_MORE), 0) }
+                if (lookahead == 0) { break }
             }
             hash_head = 0
             if (lookahead >= MIN_MATCH) {
@@ -1129,34 +1172,56 @@ public class Deflate <: Stream {
                 flushBlock(block_start, Int64(strstart) - block_start, false)
                 block_start = Int64(strstart)
                 flushPending()
-                if (avail_out == 0) {
-                    return NEED_MORE
-                }
+                if (avail_out == 0) { return (-1, Int64(NEED_MORE), 0) }
             }
         }
-        insert = if (strstart < MIN_MATCH - 1) { strstart } else { MIN_MATCH - 1 }
-        if (flush == Z_FINISH) {
-            flushBlock(block_start, Int64(strstart) - block_start, true)
-            block_start = Int64(strstart)
-            flushPending()
-            if (avail_out == 0) {
-                return FINISH_STARTED
-            }
-            return FINISH_DONE
-        }
-        if (sym_next > lit_bufsize) {
-            flushBlock(block_start, Int64(strstart) - block_start, false)
-            block_start = Int64(strstart)
-            flushPending()
-            if (avail_out == 0) {
-                return NEED_MORE
-            }
-        }
-        return BLOCK_DONE
+        return (0, block_start, strstart)
     }
 
-    private func deflateMedium(): UInt32 {
-        return FINISH_DONE
+    private func deflateSlowMinMatch(bflushs: Bool): (Int64, UInt32, Bool) {
+        var bflush: Bool = bflushs
+        if (prev_length >= MIN_MATCH && match_length <= prev_length) {
+            var max_insert: UInt32 = strstart + lookahead - MIN_MATCH
+            bflush = tallyDistance(UInt32(Int64(strstart) - 1 - prev_start), prev_length - MIN_MATCH)
+            lookahead -= prev_length - 1
+            do {
+                strstart++
+                if (strstart <= max_insert) {
+                    updateHash(ins_h, window[Int64(strstart) + 2])
+                    prev[Int64(strstart & w_mask)] = head[Int64(ins_h)]
+                    head[Int64(ins_h)] = UInt16(strstart)
+                }
+                prev_length--
+            } while (prev_length > 2)
+            match_available = false
+            match_length = MIN_MATCH - 1
+            strstart++
+            if (bflush) {
+                flushBlock(block_start, Int64(strstart) - block_start, false)
+                block_start = Int64(strstart)
+                flushPending()
+                if (avail_out == 0) {
+                    return (-1, NEED_MORE, false)
+                }
+            }
+        } else if (match_available) {
+            bflush = tallyLiteral(window[Int64(strstart) - 1])
+            if (bflush) {
+                flushBlock(block_start, Int64(strstart) - block_start, false)
+                block_start = Int64(strstart)
+                flushPending()
+            }
+            strstart++
+            lookahead--
+            if (avail_out == 0) {
+                return (-1, NEED_MORE, false)
+            }
+        } else {
+            match_available = true
+            strstart++
+            lookahead--
+        }
+        return (0, 0, bflush)
     }
 
     private func deflateSlow(flush: UInt32): UInt32 {
@@ -1165,17 +1230,11 @@ public class Deflate <: Stream {
         while (true) {
             if (lookahead < MIN_LOOKAHEAD) {
                 fillWindow()
-                if (lookahead < MIN_LOOKAHEAD && flush == Z_NO_FLUSH) {
-                    return NEED_MORE
-                }
-                if (lookahead == 0) {
-                    break
-                }
+                if (lookahead < MIN_LOOKAHEAD && flush == Z_NO_FLUSH) { return NEED_MORE }
+                if (lookahead == 0) { break }
             }
             hash_head = 0
-            if (lookahead >= MIN_MATCH) {
-                hash_head = insertString(strstart)
-            }
+            if (lookahead >= MIN_MATCH) { hash_head = insertString(strstart) }
             prev_length = match_length
             prev_start = match_start
             match_length = MIN_MATCH - 1
@@ -1187,47 +1246,9 @@ public class Deflate <: Stream {
                     match_length = MIN_MATCH - 1
                 }
             }
-            if (prev_length >= MIN_MATCH && match_length <= prev_length) {
-                var max_insert: UInt32 = strstart + lookahead - MIN_MATCH
-                bflush = tallyDistance(UInt32(Int64(strstart) - 1 - prev_start), prev_length - MIN_MATCH)
-                lookahead -= prev_length - 1
-                do {
-                    strstart++
-                    if (strstart <= max_insert) {
-                        updateHash(ins_h, window[Int64(strstart) + 2])
-                        prev[Int64(strstart & w_mask)] = head[Int64(ins_h)]
-                        head[Int64(ins_h)] = UInt16(strstart)
-                    }
-                    prev_length--
-                } while (prev_length > 2)
-                match_available = false
-                match_length = MIN_MATCH - 1
-                strstart++
-                if (bflush) {
-                    flushBlock(block_start, Int64(strstart) - block_start, false)
-                    block_start = Int64(strstart)
-                    flushPending()
-                    if (avail_out == 0) {
-                        return NEED_MORE
-                    }
-                }
-            } else if (match_available) {
-                bflush = tallyLiteral(window[Int64(strstart) - 1])
-                if (bflush) {
-                    flushBlock(block_start, Int64(strstart) - block_start, false)
-                    block_start = Int64(strstart)
-                    flushPending()
-                }
-                strstart++
-                lookahead--
-                if (avail_out == 0) {
-                    return NEED_MORE
-                }
-            } else {
-                match_available = true
-                strstart++
-                lookahead--
-            }
+            var res = deflateSlowMinMatch(bflush)
+            if (res[0] == -1) { return res[1] }
+            bflush = res[2]
         }
         if (match_available) {
             bflush = tallyLiteral(window[Int64(strstart) - 1])
@@ -1238,18 +1259,14 @@ public class Deflate <: Stream {
             flushBlock(block_start, Int64(strstart) - block_start, true)
             block_start = Int64(strstart)
             flushPending()
-            if (avail_out == 0) {
-                return FINISH_STARTED
-            }
+            if (avail_out == 0) { return FINISH_STARTED }
             return FINISH_DONE
         }
         if (sym_next > lit_bufsize) {
             flushBlock(block_start, Int64(strstart) - block_start, false)
             block_start = Int64(strstart)
             flushPending()
-            if (avail_out == 0) {
-                return NEED_MORE
-            }
+            if (avail_out == 0) { return NEED_MORE }
         }
         return BLOCK_DONE
     }
@@ -1554,13 +1571,11 @@ public class Deflate <: Stream {
         var extra: Array<UInt8> = desc.static_desc.extra_bits
         var base: Int64 = Int64(desc.static_desc.extra_base)
         var max_length: Int64 = Int64(desc.static_desc.max_length)
-        for (i in 0..=Int64(MAX_BITS)) {
-            bl_count[i] = 0
-        }
+        for (i in 0..=Int64(MAX_BITS)) { bl_count[i] = 0 }
         tree[Int64(heap[heap_max])].dad_len = 0
         var n: Int64
         var m: Int64
-        var bits: Int64
+        var bits: Int64 = 0
         var xbits: UInt32
         var overflow: Int32 = 0
         var freq: UInt16
@@ -1573,24 +1588,45 @@ public class Deflate <: Stream {
                 overflow++
             }
             tree[n].dad_len = UInt16(bits)
-
-            if (n > max_code) {
-                continue
-            }
+            if (n > max_code) { continue }
             bl_count[bits]++
             xbits = 0
-            if (n >= base) {
-                xbits = UInt32(extra[n - base])
-            }
+            if (n >= base) { xbits = UInt32(extra[n - base]) }
             freq = tree[n].freq_code
             opt_len += Int64(freq) * (bits + Int64(xbits))
-            if (stree.size() > 0) {
-                static_len += Int64(freq) * (Int64(stree[n].dad_len) + Int64(xbits))
+            if (stree.size() > 0) { static_len += Int64(freq) * (Int64(stree[n].dad_len) + Int64(xbits)) }
+        }
+        if (overflow == 0) { return }
+        bits = getOverflow(overflow,bits,max_length)
+        var h: Int64 = Int64(HEAP_SIZE)
+        while (bits != 0) {
+            n = Int64(bl_count[bits])
+            while (n != 0) {
+                h--
+                m = Int64(heap[h])
+                if (m > max_code) { continue }
+                if (tree[m].dad_len != UInt16(bits)) {
+                    getOpt(opt_len,bits, tree, m)
+                    tree[m].dad_len = UInt16(bits)
+                }
+                n--
             }
+            bits--
         }
-        if (overflow == 0) {
-            return
+    }
+
+    private func getOpt (opt_lens: Int64, bits: Int64, tree: Array<CTData>, m: Int64): Unit {
+        var opt_len: Int64 = opt_lens
+        if (UInt32(bits) >= UInt32(tree[m].dad_len)) {
+            opt_len += (bits - Int64(tree[m].dad_len)) * Int64(tree[m].freq_code)
+        } else {
+            opt_len += (Int64(tree[m].dad_len) - bits) * Int64(tree[m].freq_code)
         }
+    }
+
+    private func getOverflow (overflows: Int32, bit: Int64, max_length: Int64 ): Int64 {
+        var bits: Int64 = bit
+        var overflow: Int32 = overflows
         do {
             bits = max_length - 1
             while (bl_count[bits] == 0) {
@@ -1601,28 +1637,8 @@ public class Deflate <: Stream {
             bl_count[max_length]--
             overflow -= 2
         } while (overflow > 0)
-        var h: Int64 = Int64(HEAP_SIZE)
         bits = max_length
-        while (bits != 0) {
-            n = Int64(bl_count[bits])
-            while (n != 0) {
-                h--
-                m = Int64(heap[h])
-                if (m > max_code) {
-                    continue
-                }
-                if (tree[m].dad_len != UInt16(bits)) {
-                    if (UInt32(bits) >= UInt32(tree[m].dad_len)) {
-                        opt_len += (bits - Int64(tree[m].dad_len)) * Int64(tree[m].freq_code)
-                    } else {
-                        opt_len += (Int64(tree[m].dad_len) - bits) * Int64(tree[m].freq_code)
-                    }
-                    tree[m].dad_len = UInt16(bits)
-                }
-                n--
-            }
-            bits--
-        }
+        return bits
     }
 
     private func genCodes(tree: Array<CTData>, max_code: UInt32, bl_count: Array<UInt16>): Unit {
@@ -1684,8 +1700,19 @@ public class Deflate <: Stream {
             downHeap(tree, i)
         }
         node = element
+        var res = buildGetTree(node, heap_max, tree)
+        heap_max = res[0]
+        tree = res[1]
+        heap[heap_max] = heap[SMALLEST]
+        genBitLength(desc)
+        genCodes(tree, UInt32(max_code), bl_count)
+    }
+
+    private func buildGetTree(nodes: Int64, heap_maxs: Int64, tree: Array<CTData>): (Int64, Array<CTData>) {
         var top1: Int64
         var top2: Int64
+        var node: Int64 = nodes
+        var heap_max: Int64 = heap_maxs
         do {
             top1 = Int64(heap[SMALLEST])
             heap[SMALLEST] = heap[Int64(heap_len)]
@@ -1705,9 +1732,7 @@ public class Deflate <: Stream {
             downHeap(tree, SMALLEST)
         } while (heap_len >= 2)
         heap_max--
-        heap[heap_max] = heap[SMALLEST]
-        genBitLength(desc)
-        genCodes(tree, UInt32(max_code), bl_count)
+        return (heap_max, tree)
     }
 
     private func scanTree(tree: Array<CTData>, max_code: UInt32): Unit {
@@ -1925,17 +1950,22 @@ public class Deflate <: Stream {
         return false
     }
 
-    private func deflateStatusJudgment(): (Bool, UInt32) {
+    private func deflateStatusJudgmentStatusFinish(): (Int64, Bool, UInt32){
         if (status == FINISH_STATE && avail_in != 0) {
             message = error_msg[Int64(Z_BUF_ERROR)]
-            return (true, Z_BUF_ERROR)
+            return (-1, true, Z_BUF_ERROR)
         }
-        if (status == INIT_STATE) {
-            match (wrap) {
-                case DEFLATE => status = BUSY_STATE
-                        case _ => ()
-            }
+        return (0, false, 0)
+    }
+
+    private func getWrap(wrap: WrapType, status: UInt32): UInt32 {
+        match (wrap) {
+            case DEFLATE => return BUSY_STATE
+            case _ => return status
         }
+    }
+
+    private func deflateStatusJudgmentStatusInit(): (Int64, Bool, UInt32){
         if (status == INIT_STATE) {
             writeZlibHead()
             adler = adler32(0, Array<UInt8>(), 0, 0)
@@ -1943,7 +1973,7 @@ public class Deflate <: Stream {
             flushPending()
             if (pending != 0) {
                 last_flush = Z_UNKNOWN_FLUSH
-                return (true, Z_OK)
+                return (-1 ,true, Z_OK)
             }
         }
         if (status == GZIP_STATE) {
@@ -1954,7 +1984,7 @@ public class Deflate <: Stream {
                 flushPending()
                 if (pending != 0){
                     last_flush = Z_UNKNOWN_FLUSH
-                    return (true, Z_OK)
+                    return (-1, true, Z_OK)
                 }
             } else {
                 writeGzipHead()
@@ -1965,6 +1995,10 @@ public class Deflate <: Stream {
                 status = EXTRA_STATE
             }
         }
+        return (0, false, 0)
+    }
+
+    private func deflateStatusJudgmentStatusExtra(): (Int64, Bool, UInt32){
         if (status == EXTRA_STATE) {
             if (gzhead.extra.size() > 0) {
                 var beging: Int64 = pending_start + pending
@@ -1982,7 +2016,7 @@ public class Deflate <: Stream {
                     flushPending()
                     if (pending != 0) {
                         last_flush = Z_UNKNOWN_FLUSH
-                        return (true, Z_OK)
+                        return (-1, true, Z_OK)
                     }
                     beging = 0
                     left -= copy
@@ -1999,6 +2033,10 @@ public class Deflate <: Stream {
             }
             status = NAME_STATE
         }
+        return (0, false, 0)
+    }
+
+    private func deflateStatusJudgmentStatusName(): (Int64, Bool, UInt32){
         if (status == NAME_STATE) {
             if (gzhead.name.size() > 0) {
                 var begin: Int64 = pending_start + pending
@@ -2012,7 +2050,7 @@ public class Deflate <: Stream {
                         flushPending()
                         if (pending != 0){
                             last_flush = Z_UNKNOWN_FLUSH
-                            return (true, Z_OK)
+                            return (-1, true, Z_OK)
                         }
                         begin = 0
                     }
@@ -2028,6 +2066,10 @@ public class Deflate <: Stream {
             }
             status = COMMENT_STATE
         }
+        return (0, false, 0)
+    }
+
+    private func deflateStatusJudgmentStatusComment(): (Int64, Bool, UInt32){
         if (status == COMMENT_STATE) {
             if (gzhead.comment.size() > 0) {
                 var begin: Int64 = pending_start + pending
@@ -2041,7 +2083,7 @@ public class Deflate <: Stream {
                         flushPending()
                         if (pending != 0) {
                             last_flush = Z_UNKNOWN_FLUSH
-                            return (true, Z_OK)
+                            return (-1, true, Z_OK)
                         }
                         begin = 0
                     }
@@ -2057,6 +2099,23 @@ public class Deflate <: Stream {
             }
             status = HCRC_STATE
         }
+        return (0, false, 0)
+    }
+
+    private func deflateStatusJudgment(): (Bool, UInt32) {
+        var res1 = deflateStatusJudgmentStatusFinish()
+        if (res1[0] == -1) { return (res1[1], res1[2])}
+        if (status == INIT_STATE) {
+            status = getWrap(wrap, status)
+        }
+        var res2 = deflateStatusJudgmentStatusInit()
+        if (res2[0] == -1){ return (res2[1], res2[2]) }
+        var res3 = deflateStatusJudgmentStatusExtra()
+        if (res3[0] == -1){ return (res3[1], res3[2])}
+        var res4 = deflateStatusJudgmentStatusName()
+        if (res4[0] == -1){ return (res4[1], res4[2])}
+        var res5 = deflateStatusJudgmentStatusComment()
+        if (res5[0] == -1){ return (res5[1], res5[2])}
         if (status == HCRC_STATE) {
             if (gzhead.hcrc) {
                 if (pending_start + pending + 2 > pending_buf_size) {
