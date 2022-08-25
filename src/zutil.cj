@@ -143,36 +143,52 @@ let bl_order: Array<Int64> = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13
 let BASE: UInt32 = 65521
 let NMAX: Int64 = 5552
 
+
+public func doWhenLen1(sum2:UInt32,adler:UInt32,buf: Array<UInt8>,startpos:Int64):UInt32{
+    var sum22 = sum2
+    var adler2 = adler
+
+    adler2 += UInt32(buf[startpos])
+    if (adler2 >= BASE) {
+        adler2 -= BASE
+    }
+    sum22 += adler2
+    if (sum22 >= BASE) {
+        sum22 -= BASE
+    }
+    return adler2 | (sum22 << 16)
+}
+
+public func doWhenLenLess16(sum2:UInt32,len:Int64,adler:UInt32,buf: Array<UInt8>,startpos:Int64):UInt32{
+    var sum22 = sum2
+    var startpos2 = startpos
+    var adler2 = adler
+
+     for (i in 0..Int64(len)) {
+            adler2 += UInt32(buf[startpos2])
+            sum22 += adler2
+            startpos2++
+        }
+         if (adler2 >= BASE) {
+            adler2 -= BASE
+        }
+         sum22 %= BASE
+         return adler2 | (sum22 << 16)
+}
+
 public func adler32(check: UInt32, buf: Array<UInt8>, start: Int64, length: Int64): UInt32 {
     var sum2: UInt32 = (check >> 16) & 0xFFFF
     var adler: UInt32 = check & 0xFFFF
     var startpos: Int64 = start
     var len: Int64 = length
     if (len == 1) {
-        adler += UInt32(buf[startpos])
-        if (adler >= BASE) {
-            adler -= BASE
-        }
-        sum2 += adler
-        if (sum2 >= BASE) {
-            sum2 -= BASE
-        }
-        return adler | (sum2 << 16)
+        return doWhenLen1(sum2,adler,buf,startpos)
     }
     if (len == 0) {
         return UInt32(1)
     }
     if (len < 16) {
-        for (i in 0..Int64(len)) {
-            adler += UInt32(buf[startpos])
-            sum2 += adler
-            startpos++
-        }
-        if (adler >= BASE) {
-            adler -= BASE
-        }
-        sum2 %= BASE
-        return adler | (sum2 << 16)
+        return doWhenLenLess16(sum2,len,adler,buf,startpos)
     }
     var n: Int64
     while (len >= NMAX) {
