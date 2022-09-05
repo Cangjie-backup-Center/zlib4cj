@@ -11,7 +11,7 @@ main() {
     var deflate = Deflate()
     var ret: UInt32
     ret = deflate.deflateInit()
-    var outBufSize = deflate.deflateBound(data.size())
+    var outBufSize = deflate.deflateBound(data.size)
     var outbuf = Array<UInt8>(outBufSize, item: 0)
     deflate.setInBuf(data)
     deflate.setOutBuf(outbuf)

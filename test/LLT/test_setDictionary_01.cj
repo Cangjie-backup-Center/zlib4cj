@@ -27,7 +27,7 @@ func compressSetDictionary(inbuf: Array<UInt8>, wrap: WrapType, strDictionary: S
     if (ret != Z_OK) { 
         return -1
     }
-    var outlen: Int64 = deflate.deflateBound(inbuf.size()) 
+    var outlen: Int64 = deflate.deflateBound(inbuf.size)
     var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0) 
     deflate.setInBuf(inbuf) 
     deflate.setOutBuf(outbuf) 
@@ -39,10 +39,10 @@ func compressSetDictionary(inbuf: Array<UInt8>, wrap: WrapType, strDictionary: S
 }
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = FileStream(path, AccessMode.Read)
+    var fs = File(path, Read,Open)
     var readnum: Int64 = 0
-    if (fs.openFile()) {
-        data = fs.readAllBytes()
+    if (fs.canRead()) {
+        data = fs.readToEnd()
     }
     return data
 }

@@ -418,13 +418,13 @@ public class Inflate <: Stream {
         }
         if (mode == DICT) {
             var dictid: UInt32 = adler32(0, Array<UInt8>(), 0, 0)
-            dictid = adler32(dictid, dict, 0, dict.size())
+            dictid = adler32(dictid, dict, 0, dict.size)
             if (dictid != check) {
                 message = "dictionary data error"
                 return Z_DATA_ERROR
             }
         }
-        updateWindow(dict, 0, dict.size())
+        updateWindow(dict, 0, dict.size)
         havedict =true
         message = ""
         return Z_OK
@@ -558,7 +558,7 @@ public class Inflate <: Stream {
         /* Counts the number of occurrences of each code length, which is stored in the count array. */
         var count: Array<UInt16> = Array<UInt16>(MAXBITS + 1, item: 0)
         for (i in lstart..lstart + Int64(symnums)) {
-            count[Int64(lens[i])]++
+            count.set(Int64(lens[i]),count[Int64(lens[i])] + 1)
         }
         /* The maximum code length whose frequency is greater than 0 is found. */
         var (maxM, rootM, hereM, flagM) = findMaxCodeFunc(tabletype, midcodelen, count, codetable)
@@ -585,7 +585,7 @@ public class Inflate <: Stream {
         for (i in lstart..lstart + Int64(symnums)){
             if (lens[i] != 0) {
                 work[Int64(offs[Int64(lens[i])])] = UInt16(i - lstart)
-                offs[Int64(lens[i])]++
+                offs.set(Int64(lens[i]),offs[Int64(lens[i])] + 1)
             }
         }
 
@@ -845,7 +845,7 @@ public class Inflate <: Stream {
                 copy = avail_in
             }
             if (copy != 0) {
-                len = UInt32(head.extra.size()) - length
+                len = UInt32(head.extra.size) - length
                 for (i in 0..copy) {
                     head.extra[Int64(len) + i] = next_in[pos_in]
                     pos_in++
@@ -1688,7 +1688,7 @@ public class Inflate <: Stream {
              * Complete the construction of a character code table.
              * The number of characters corresponding to the current code length decreases by one.
              */
-            count[Int64(len)]--
+            count.set(Int64(len),count[Int64(len)] - 1)
             if (count[Int64(len)] == 0) {
                 /* End. Encoding information of all characters that appear has been saved to the code table. */
                 if (len == max) { break }

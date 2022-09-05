@@ -89,7 +89,7 @@ public open class Stream {
      * @since 0.28.4
      */
     public func setInBuf(buf: Array<UInt8>): Int64 {
-        return setInBuf(buf, 0, buf.size())
+        return setInBuf(buf, 0, buf.size)
     }
 
     /**
@@ -104,11 +104,11 @@ public open class Stream {
      */
     public func setInBuf(buf: Array<UInt8>, start: Int64, len: Int64): Int64 {
         var length: Int64 = len
-        if (length < 0 || start > buf.size()) {
+        if (length < 0 || start > buf.size) {
             return 0
         }
-        if (start + length > buf.size()) {
-            length = buf.size() - start
+        if (start + length > buf.size) {
+            length = buf.size - start
         }
         next_in = buf
         pos_in = start
@@ -125,7 +125,7 @@ public open class Stream {
      * @since 0.28.4
      */
     public func setOutBuf(buf: Array<UInt8>): Int64 {
-        return setOutBuf(buf, 0, buf.size())
+        return setOutBuf(buf, 0, buf.size)
     }
 
     /**
@@ -140,11 +140,11 @@ public open class Stream {
      */
     public func setOutBuf(buf: Array<UInt8>, start: Int64, len: Int64): Int64 {
         var length: Int64 = len
-        if (length < 0 || start > buf.size()) {
+        if (length < 0 || start > buf.size) {
             return 0
         }
-        if (start + length > buf.size()) {
-            length = buf.size() - start
+        if (start + length > buf.size) {
+            length = buf.size - start
         }
         next_out = buf
         pos_out = start
@@ -160,7 +160,7 @@ public open class Stream {
      */
     public func resetOutBuf(): Unit {
         pos_out = 0
-        avail_out = next_out.size()
+        avail_out = next_out.size
     }
 
     /**

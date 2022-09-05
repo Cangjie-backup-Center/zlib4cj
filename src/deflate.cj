@@ -472,7 +472,7 @@ public class Deflate <: Stream {
         if (flush >= Z_TREES || flush < Z_NO_FLUSH) {
             return Z_STREAM_ERROR
         }
-        if (avail_out == 0 || (avail_in != 0 && next_in.size() == 0) || (status == FINISH_STATE && flush != Z_FINISH)) {
+        if (avail_out == 0 || (avail_in != 0 && next_in.size == 0) || (status == FINISH_STATE && flush != Z_FINISH)) {
             message = error_msg[Int64(Z_STREAM_ERROR)]
             return Z_STREAM_ERROR
         }
@@ -536,7 +536,7 @@ public class Deflate <: Stream {
                 } else if (flush != Z_BLOCK) {
                     storedBlock(0, 0, false)
                     if (flush == Z_FULL_FLUSH) {
-                        for (i in 0..head.size()) {
+                        for (i in 0..head.size) {
                             head[i] = 0
                         }
                         if (lookahead == 0) {
@@ -586,9 +586,9 @@ public class Deflate <: Stream {
             case ZLIB    => wraplen = 6 + if (strstart > 0) { 4 } else { 0 }
             case GZIP    =>
             wraplen = 18
-            wraplen += gzhead.extra.size()
-            wraplen += gzhead.name.size()
-            wraplen += gzhead.comment.size()
+            wraplen += gzhead.extra.size
+            wraplen += gzhead.name.size
+            wraplen += gzhead.comment.size
             if (gzhead.hcrc) {
                 wraplen += 2
             }
@@ -609,7 +609,7 @@ public class Deflate <: Stream {
      * @since 0.28.4
      */
     public func setDictionary(dict: Array<UInt8>): UInt32 {
-        if (status < INIT_STATE || status > FINISH_STATE || dict.size() == 0) {
+        if (status < INIT_STATE || status > FINISH_STATE || dict.size == 0) {
             return Z_STREAM_ERROR
         }
         match (wrap) {
@@ -619,7 +619,7 @@ public class Deflate <: Stream {
             if (status != INIT_STATE || lookahead > 0) {
                 return Z_STREAM_ERROR
             }
-            adler = adler32(adler, dict, 0, dict.size())
+            adler = adler32(adler, dict, 0, dict.size)
             case DEFLATE =>
             if (lookahead > 0) {
                 return Z_STREAM_ERROR
@@ -627,10 +627,10 @@ public class Deflate <: Stream {
         }
 
         var start: Int64 = 0
-        if (dict.size() >= Int64(w_size)) {
+        if (dict.size >= Int64(w_size)) {
             match (wrap) {
                 case DEFLATE =>
-                for (i in 0..head.size()) {
+                for (i in 0..head.size) {
                     head[i] = 0
                 }
                 strstart = 0
@@ -638,14 +638,14 @@ public class Deflate <: Stream {
                 insert = 0
                 case _ => ()
             }
-            start = dict.size() - Int64(w_size)
+            start = dict.size - Int64(w_size)
         }
         var tmpwrap: WrapType = wrap
         wrap = DEFLATE
         var avail: Int64 = avail_in
         var posin: Int64 = pos_in
         var next: Array<UInt8> = next_in
-        avail_in = dict.size() - start
+        avail_in = dict.size - start
         pos_in = start
         next_in = dict
         fillWindow()
@@ -786,18 +786,18 @@ public class Deflate <: Stream {
         putByte(8)
         putByte(if (gzhead.text != 0) { 1 } else { 0 } +
                 if (gzhead.hcrc) { 2 } else { 0 } +
-                if (gzhead.extra.size() == 0)   { 0 } else { 4 } +
-                if (gzhead.name.size() == 0)    { 0 } else { 8 } +
-                if (gzhead.comment.size() == 0) { 0 } else { 16 })
+                if (gzhead.extra.size == 0)   { 0 } else { 4 } +
+                if (gzhead.name.size == 0)    { 0 } else { 8 } +
+                if (gzhead.comment.size == 0) { 0 } else { 16 })
         putByte(UInt8(gzhead.time & 0xFF))
         putByte(UInt8((gzhead.time >> 8) & 0xFF))
         putByte(UInt8((gzhead.time >> 16) & 0xFF))
         putByte(UInt8((gzhead.time >> 24) & 0xFF))
         putByte(if (level == 9) { 2 } else if (strategy != Z_FILTERED || level < 2) { 4 } else { 0 })
         putByte(UInt8(gzhead.os & 0xFF))
-        if (gzhead.extra.size() > 0) {
-            putByte(UInt8(gzhead.extra.size() & 0xFF))
-            putByte(UInt8((gzhead.extra.size() >> 8) & 0xFF))
+        if (gzhead.extra.size > 0) {
+            putByte(UInt8(gzhead.extra.size & 0xFF))
+            putByte(UInt8((gzhead.extra.size >> 8) & 0xFF))
         }
     }
 
@@ -1315,10 +1315,10 @@ public class Deflate <: Stream {
     }
 
     private func slideHash(offset: UInt16): Unit {
-        for (i in 0..head.size()) {
+        for (i in 0..head.size) {
             head[i] = if (head[i] > offset) { head[i] - offset } else { 0 }
         }
-        for (i in 0..prev.size()) {
+        for (i in 0..prev.size) {
             prev[i] = if (prev[i] > offset) { prev[i] - offset } else { 0 }
         }
     }
@@ -1589,12 +1589,12 @@ public class Deflate <: Stream {
             }
             tree[n].dad_len = UInt16(bits)
             if (n > max_code) { continue }
-            bl_count[bits]++
+            bl_count.set(bits,bl_count[bits] + 1)
             xbits = 0
             if (n >= base) { xbits = UInt32(extra[n - base]) }
             freq = tree[n].freq_code
             opt_len += Int64(freq) * (bits + Int64(xbits))
-            if (stree.size() > 0) { static_len += Int64(freq) * (Int64(stree[n].dad_len) + Int64(xbits)) }
+            if (stree.size > 0) { static_len += Int64(freq) * (Int64(stree[n].dad_len) + Int64(xbits)) }
         }
         if (overflow == 0) { return }
         bits = getOverflow(overflow,bits,max_length)
@@ -1632,9 +1632,9 @@ public class Deflate <: Stream {
             while (bl_count[bits] == 0) {
                 bits--
             }
-            bl_count[bits]--
+            bl_count.set(bits,bl_count[bits] - 1)
             bl_count[bits + 1] = bl_count[bits + 1] + 2
-            bl_count[max_length]--
+            bl_count.set(max_length,bl_count[max_length] - 1)
             overflow -= 2
         } while (overflow > 0)
         bits = max_length
@@ -1691,7 +1691,7 @@ public class Deflate <: Stream {
             tree[node].freq_code = 1
             depth[node] = 0
             opt_len--
-            if (stree.size() > 0) {
+            if (stree.size > 0) {
                 static_len -= Int64(stree[node].dad_len)
             }
         }
@@ -2000,9 +2000,9 @@ public class Deflate <: Stream {
 
     private func deflateStatusJudgmentStatusExtra(): (Int64, Bool, UInt32){
         if (status == EXTRA_STATE) {
-            if (gzhead.extra.size() > 0) {
+            if (gzhead.extra.size > 0) {
                 var beging: Int64 = pending_start + pending
-                var left: Int64 = (gzhead.extra.size()& 0xFFFF) - gzindex
+                var left: Int64 = (gzhead.extra.size& 0xFFFF) - gzindex
                 while (pending_start + pending + left > pending_buf_size) {
                     var copy: Int64 = pending_buf_size - pending
                     for (i in 0..copy){
@@ -2038,7 +2038,7 @@ public class Deflate <: Stream {
 
     private func deflateStatusJudgmentStatusName(): (Int64, Bool, UInt32){
         if (status == NAME_STATE) {
-            if (gzhead.name.size() > 0) {
+            if (gzhead.name.size > 0) {
                 var begin: Int64 = pending_start + pending
                 var pos: Int64
                 do {
@@ -2056,7 +2056,7 @@ public class Deflate <: Stream {
                     }
                     putByte(gzhead.name[Int64(gzindex)])
                     gzindex++
-                } while (gzindex < gzhead.name.size())
+                } while (gzindex < gzhead.name.size)
                 putByte(0)
                 gzindex =0
                 pos = pending_start + pending
@@ -2071,7 +2071,7 @@ public class Deflate <: Stream {
 
     private func deflateStatusJudgmentStatusComment(): (Int64, Bool, UInt32){
         if (status == COMMENT_STATE) {
-            if (gzhead.comment.size() > 0) {
+            if (gzhead.comment.size > 0) {
                 var begin: Int64 = pending_start + pending
                 var pos: Int64
                 do {
@@ -2089,7 +2089,7 @@ public class Deflate <: Stream {
                     }
                     putByte(gzhead.comment[Int64(gzindex)])
                     gzindex++
-                } while (gzindex < gzhead.comment.size())
+                } while (gzindex < gzhead.comment.size)
                 putByte(0)
                 gzindex = 0
                 pos = pending_start + pending

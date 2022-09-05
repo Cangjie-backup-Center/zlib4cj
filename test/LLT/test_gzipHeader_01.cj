@@ -48,7 +48,7 @@ func setDeflateGzipHeader(input: Array<UInt8>, wrap: WrapType, strategy: UInt32,
 }
 func getInflateGzipHead(input: Array<UInt8>, wrap: WrapType): Int64 {
     var uncompr: ArrayList<UInt8> = ArrayList<UInt8>()
-    var outbuf: Array<UInt8> = Array<UInt8>(input.size(), item: 0)
+    var outbuf: Array<UInt8> = Array<UInt8>(input.size, item: 0)
     var gzhead: GzHeader = GzHeader()
     var inflate = Inflate()
     inflate.setInBuf(input)
@@ -67,10 +67,10 @@ func getInflateGzipHead(input: Array<UInt8>, wrap: WrapType): Int64 {
 }
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = FileStream(path, AccessMode.Read)
+    var fs = File(path, Read,Open)
     var readnum: Int64 = 0
-    if (fs.openFile()) {
-        data = fs.readAllBytes()
+    if (fs.canRead()) {
+        data = fs.readToEnd()
     }
     return data
 }   

@@ -32,7 +32,7 @@ public class Zlib {
             return ArrayList<UInt8>()
         }
 
-        var outlen: Int64 = deflate.deflateBound(inbuf.size())
+        var outlen: Int64 = deflate.deflateBound(inbuf.size)
         var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0)
         deflate.setInBuf(inbuf)
         deflate.setOutBuf(outbuf)
@@ -64,7 +64,7 @@ public class Zlib {
             return ArrayList<UInt8>()
         }
         
-        var outlen: Int64 = inbuf.size()
+        var outlen: Int64 = inbuf.size
         var outBuf: Array<UInt8> = Array<UInt8>(outlen, item: 0)
         inflate.setInBuf(inbuf)
         inflate.setOutBuf(outBuf)

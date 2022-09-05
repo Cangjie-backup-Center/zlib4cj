@@ -13,7 +13,7 @@ main() {
     // level: 0-9 success
     for(j in 0..9) {
         let buf: ArrayList<UInt8> = Zlib.compress(data, level: UInt32(j))
-        let arr: Array<UInt8> = Array<UInt8>(buf.size(), { i => buf[i] })
+        let arr: Array<UInt8> = Array<UInt8>(buf.size, { i => buf[i] })
         let result: ArrayList<UInt8> = Zlib.uncompress(arr)
         
         if(checkResult(data, result, "testCompressAndUncompress") != 0) {
@@ -26,18 +26,18 @@ main() {
 
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = FileStream(path, AccessMode.Read)
+    var fs = File(path, Read,Open)
     var readnum: Int64 = 0
-    if (fs.openFile()) {
-        data = fs.readAllBytes()
+    if (fs.canRead()) {
+        data = fs.readToEnd()
     }
     return data
 }   
 func compareBuffer(input: Array<UInt8>, uncompr: ArrayList<UInt8>): Bool {
-    if (input.size() != uncompr.size()) {
+    if (input.size != uncompr.size) {
         return false
     }
-    for (i in 0..input.size()) {
+    for (i in 0..input.size) {
         if (input[i] != uncompr[i]) {
             return false
         }

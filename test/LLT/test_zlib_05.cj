@@ -9,7 +9,7 @@ main() {
     var data: Array<UInt8> = Array<UInt8>(100,item: 1)
     // compress:wrap:GZIP / uncompress:wrap:ZLIB, failed: testCompressAndUncompress
     let buf: ArrayList<UInt8> = Zlib.compress(data, wrap: GZIP)
-    let arr: Array<UInt8> = Array<UInt8>(buf.size(), { i => buf[i] })
+    let arr: Array<UInt8> = Array<UInt8>(buf.size, { i => buf[i] })
     let result: ArrayList<UInt8> = Zlib.uncompress(arr, wrap: ZLIB)
     
     if(checkResult(data, result, "testCompressAndUncompress") != -1) {
@@ -23,18 +23,18 @@ func testCompressAndUncompress(data: Array<UInt8>): Unit {
 }
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = FileStream(path, AccessMode.Read)
+    var fs = File(path, Read,Open)
     var readnum: Int64 = 0
-    if (fs.openFile()) {
-        data = fs.readAllBytes()
+    if (fs.canRead()) {
+        data = fs.readToEnd()
     }
     return data
 }   
 func compareBuffer(input: Array<UInt8>, uncompr: ArrayList<UInt8>): Bool {
-    if (input.size() != uncompr.size()) {
+    if (input.size != uncompr.size) {
         return false
     }
-    for (i in 0..input.size()) {
+    for (i in 0..input.size) {
         if (input[i] != uncompr[i]) {
             return false
         }
