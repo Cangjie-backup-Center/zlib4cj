@@ -16,7 +16,7 @@ main() {
     let buf: Array<UInt8> = compressSetDictionary(data, DEFLATE, "this is dictionary") 
     let retbuf: ArrayList<UInt8> = uncompressSetDictionary(buf, DEFLATE, "this is dictionary") 
 
-    if(retbuf.size() != 0) {
+    if(retbuf.size != 0) {
         return -1
     }
     return 0
@@ -29,7 +29,7 @@ func compressSetDictionary(inbuf: Array<UInt8>, wrap: WrapType, strDictionary: S
     if (deflate.deflateInit(wrap: wrap) != Z_OK) { 
         println("error compressSetDictionary() -> deflateInit(): ${deflate.message}") 
     }
-    var outlen: Int64 = deflate.deflateBound(inbuf.size()) 
+    var outlen: Int64 = deflate.deflateBound(inbuf.size)
     var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0) 
     deflate.setInBuf(inbuf) 
     deflate.setOutBuf(outbuf) 
@@ -44,7 +44,7 @@ func compressSetDictionary(inbuf: Array<UInt8>, wrap: WrapType, strDictionary: S
 }
 func uncompressSetDictionary(inbuf: Array<UInt8>, wrap: WrapType, strDictionary: String): ArrayList<UInt8> { 
     var retbuf: ArrayList<UInt8> = ArrayList<UInt8>() 
-    var outbuf: Array<UInt8> = Array<UInt8>(inbuf.size(), item: 0) 
+    var outbuf: Array<UInt8> = Array<UInt8>(inbuf.size, item: 0)
     var inflate: Inflate = Inflate() 
     inflate.setInBuf(inbuf) 
     inflate.setOutBuf(outbuf) 
@@ -80,10 +80,10 @@ func uncompressSetDictionary(inbuf: Array<UInt8>, wrap: WrapType, strDictionary:
 }
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = FileStream(path, AccessMode.Read)
+    var fs = File(path, Read,Open)
     var readnum: Int64 = 0
-    if (fs.openFile()) {
-        data = fs.readAllBytes()
+    if (fs.canRead()) {
+        data = fs.readToEnd()
     }
     return data
 }

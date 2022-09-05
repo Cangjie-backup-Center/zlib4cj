@@ -12,12 +12,12 @@ main() {
     var data: Array<UInt8> = readFile(fileName) 
     // inflateSync inflate.setOutBuf is empty, return Z_BUF_ERROR, result: failed
     var compr: Array<UInt8> = deflateWithFullFlush(data)
-    if(compr.size() > 0) {
+    if(compr.size > 0) {
         compr[2] += 1
     }
-    var uncompr: Array<UInt8> = inflateWithSync(compr, data.size())
+    var uncompr: Array<UInt8> = inflateWithSync(compr, data.size)
 
-    if(uncompr.size() != 0) {
+    if(uncompr.size != 0) {
         return -1
     }
 
@@ -34,7 +34,7 @@ func deflateWithFullFlush(data: Array<UInt8>): Array<UInt8> {
         return Array<UInt8>()
     }
 
-    var comprLen: Int64 = deflate.deflateBound(data.size())
+    var comprLen: Int64 = deflate.deflateBound(data.size)
     var compr = Array<UInt8>(comprLen, item: 0)
     deflate.setInBuf(data, 0, 2)
     deflate.setOutBuf(compr)
@@ -42,7 +42,7 @@ func deflateWithFullFlush(data: Array<UInt8>): Array<UInt8> {
         println("error compressFullFlush() -> deflate(Z_FULL_FLUSH): ${deflate.message}")
         return Array<UInt8>()
     }
-    deflate.setInBuf(data, 2, data.size() - 2)
+    deflate.setInBuf(data, 2, data.size - 2)
     if(deflate.deflate(Z_FINISH) != Z_STREAM_END) {
         println("error compressFullFlush() -> deflate(Z_FINISH): ${deflate.message}")
         return Array<UInt8>()
@@ -75,10 +75,10 @@ func inflateWithSync(comprData: Array<UInt8>, sourceDataLen: Int64): Array<UInt8
 } 
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = FileStream(path, AccessMode.Read)
+    var fs = File(path, Read,Open)
     var readnum: Int64 = 0
-    if (fs.openFile()) {
-        data = fs.readAllBytes()
+    if (fs.canRead()) {
+        data = fs.readToEnd()
     }
     return data
 }

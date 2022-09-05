@@ -99,8 +99,8 @@ func testDeflateSmallBuffer(input: Array<UInt8>, bufSize: Int64, wrap: WrapType,
     var outbuf = Array<UInt8>(bufSize, item: 0)
     var start: Int64 = 0
     var len: Int64 = bufSize
-    if(bufSize >= (input.size() - start)) {
-        len = input.size() - start
+    if(bufSize >= (input.size - start)) {
+        len = input.size - start
     }
     start += deflate.setInBuf(input, start, len)
     deflate.setOutBuf(outbuf)
@@ -109,8 +109,8 @@ func testDeflateSmallBuffer(input: Array<UInt8>, bufSize: Int64, wrap: WrapType,
         match { 
             case ret == Z_OK => 
                 if (deflate.isInbufEmpty()) { 
-                    if(len >= (input.size() - start)) {
-                        len = input.size() - start
+                    if(len >= (input.size - start)) {
+                        len = input.size - start
                         flush = Z_FINISH
                     }
                     start += deflate.setInBuf(input, start, len)
@@ -144,8 +144,8 @@ func testInflateSmallBuffer(buf: ArrayList<UInt8>, bufSize: Int64, wrap: WrapTyp
     var outbuf = Array<UInt8>(bufSize, item: 0)
     var start: Int64 = 0
     var len: Int64 = bufSize
-    if(bufSize >= (input.size() - start)) {
-        len = input.size() - start
+    if(bufSize >= (input.size - start)) {
+        len = input.size - start
     }
     start += inflate.setInBuf(input, start, len)
     inflate.setOutBuf(outbuf)
@@ -155,8 +155,8 @@ func testInflateSmallBuffer(buf: ArrayList<UInt8>, bufSize: Int64, wrap: WrapTyp
         match { 
             case ret == Z_OK => 
                 if (inflate.isInbufEmpty()) { 
-                    if(len >= (input.size() - start)) {
-                        len = input.size() - start
+                    if(len >= (input.size - start)) {
+                        len = input.size - start
                     }
                     start += inflate.setInBuf(input, start, len)
                 } 
@@ -186,7 +186,7 @@ func testDeflateLargeBuffer(input: Array<UInt8>, bufSize: Int64, wrap: WrapType,
         return compr
     }
     
-    var outBufSize = deflate.deflateBound(input.size())
+    var outBufSize = deflate.deflateBound(input.size)
     var outbuf = Array<UInt8>(outBufSize, item: 0)
     deflate.setInBuf(input)
     deflate.setOutBuf(outbuf)
@@ -211,7 +211,7 @@ func testInflateLargeBuffer(buf: ArrayList<UInt8>, wrap: WrapType): ArrayList<UI
         println("error testInflateLargeBuffer() -> inflateInit(): ${inflate.message}")
         return uncompr
     }
-    var outbuf = Array<UInt8>(input.size(), item: 0)
+    var outbuf = Array<UInt8>(input.size, item: 0)
     inflate.setInBuf(input)
     inflate.setOutBuf(outbuf)
 
@@ -239,18 +239,18 @@ func testInflateLargeBuffer(buf: ArrayList<UInt8>, wrap: WrapType): ArrayList<UI
 }
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = FileStream(path, AccessMode.Read)
+    var fs = File(path, Read,Open)
     var readnum: Int64 = 0
-    if (fs.openFile()) {
-        data = fs.readAllBytes()
+    if (fs.canRead()) {
+        data = fs.readToEnd()
     }
     return data
 }   
 func compareBuffer(input: Array<UInt8>, uncompr: ArrayList<UInt8>): Bool {
-    if (input.size() != uncompr.size()) {
+    if (input.size != uncompr.size) {
         return false
     }
-    for (i in 0..input.size()) {
+    for (i in 0..input.size) {
         if (input[i] != uncompr[i]) {
             return false
         }

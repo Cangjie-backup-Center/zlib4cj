@@ -16,16 +16,16 @@ main() {
     var arrStrategy: Array<UInt32> = [9, 25]
     var arrWbits: Array<UInt32> = [7, 16]
 
-    for(i in 0..arrLevel.size()) {
+    for(i in 0..arrLevel.size) {
         ret = deflate.deflateInit(level: arrLevel[i]).toString()
     }
-    for(i in 0..arrStrategy.size()) {
+    for(i in 0..arrStrategy.size) {
         ret = ret.concat(deflate.deflateInit(strategy: arrStrategy[i]).toString())
     }
-    for(i in 0..arrmLevel.size()) {
+    for(i in 0..arrmLevel.size) {
         ret = ret.concat(deflate.deflateInit(mlevel: arrmLevel[i]).toString())
     }
-    for(i in 0..arrWbits.size()) {
+    for(i in 0..arrWbits.size) {
         ret = ret.concat(deflate.deflateInit(wbits: arrWbits[i]).toString())
     }
     if(ret == "0000000") {

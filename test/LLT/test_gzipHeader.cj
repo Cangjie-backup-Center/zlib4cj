@@ -42,7 +42,7 @@ func setDeflateGzipHeader(input: Array<UInt8>, wrap: WrapType, strategy: UInt32,
         println("error setDeflateGzipHead() -> setDeflateGzipHead(): ${deflate.message}")
         return (compr, gzhead)
     }
-    var outbuflen = deflate.deflateBound(input.size())
+    var outbuflen = deflate.deflateBound(input.size)
     var outbuf = Array<UInt8>(outbuflen, item: 0)
     deflate.setInBuf(input)
     deflate.setOutBuf(outbuf)
@@ -61,7 +61,7 @@ func setDeflateGzipHeader(input: Array<UInt8>, wrap: WrapType, strategy: UInt32,
 }
 func getInflateGzipHead(input: Array<UInt8>, wrap: WrapType):( ArrayList<UInt8>, GzHeader) {
     var uncompr: ArrayList<UInt8> = ArrayList<UInt8>()
-    var outbuf: Array<UInt8> = Array<UInt8>(input.size(), item: 0)
+    var outbuf: Array<UInt8> = Array<UInt8>(input.size, item: 0)
     var gzhead: GzHeader = GzHeader()
     var inflate = Inflate()
     inflate.setInBuf(input)
@@ -111,18 +111,18 @@ func checkGzipHead(gzheadD: GzHeader, gzheadI: GzHeader): Int64 {
 }
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = FileStream(path, AccessMode.Read)
+    var fs = File(path, Read,Open)
     var readnum: Int64 = 0
-    if (fs.openFile()) {
-        data = fs.readAllBytes()
+    if (fs.canRead()) {
+        data = fs.readToEnd()
     }
     return data
 }   
 func compareBuffer(input: Array<UInt8>, uncompr: ArrayList<UInt8>): Bool {
-    if (input.size() != uncompr.size()) {
+    if (input.size != uncompr.size) {
         return false
     }
-    for (i in 0..input.size()) {
+    for (i in 0..input.size) {
         if (input[i] != uncompr[i]) {
             return false
         }
