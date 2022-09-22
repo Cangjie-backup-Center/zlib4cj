@@ -12,7 +12,7 @@
 
 ## <img alt="" src="./doc/assets/readme-icon-introduction.png" style="display: inline-block;" width=3%/>简介
 
-本仓库是使用仓颉语言重写 zlib 库，参考 https://github.com/madler/zlib。
+本仓库是使用仓颉语言重写 zlib 库，参考 https://github.com/madler/zlib，目前标准库已经提供了相关功能，停止维护。
 
 ### 特性
 
