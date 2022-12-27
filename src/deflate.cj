@@ -1795,9 +1795,9 @@ public class Deflate <: Stream {
         return max_bindex
     }
 
-    private func storedBlock(start: UInt32, len: UInt32, last: Bool): Unit {
-        var start = Int64(start)
-        var len = UInt16(len)
+    private func storedBlock(startNum: UInt32, length: UInt32, last: Bool): Unit {
+        var start = Int64(startNum)
+        var len = UInt16(length)
         var last_val: UInt32 = if (last) { 1 } else { 0 }
         sendBits((STORED_BLOCK << 1) + last_val, 3)
         bitsFlushAlign()

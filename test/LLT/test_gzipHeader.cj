@@ -8,6 +8,8 @@ from std import io.*
 from std import os.*
 from std import time.*
 from std import os.posix.*
+from std import fs.*
+
 main() { 
     var path: String = getcwd()
     var fileName: String = "${path}/README.md"
@@ -111,7 +113,7 @@ func checkGzipHead(gzheadD: GzHeader, gzheadI: GzHeader): Int64 {
 }
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = File(path, Read,Open)
+    var fs = File(path, OpenOption.Open(true, false) )
     var readnum: Int64 = 0
     if (fs.canRead()) {
         data = fs.readToEnd()

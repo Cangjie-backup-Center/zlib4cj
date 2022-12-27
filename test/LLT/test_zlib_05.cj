@@ -4,6 +4,7 @@
 from zlib4cj import zlib.*
 from std import collection.* 
 from std import io.*
+from std import fs.*
 
 main() { 
     var data: Array<UInt8> = Array<UInt8>(100,item: 1)
@@ -23,7 +24,7 @@ func testCompressAndUncompress(data: Array<UInt8>): Unit {
 }
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = File(path, Read,Open)
+    var fs = File(path, OpenOption.Open(true, false) )
     var readnum: Int64 = 0
     if (fs.canRead()) {
         data = fs.readToEnd()

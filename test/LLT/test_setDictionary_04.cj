@@ -6,6 +6,7 @@ from zlib4cj import zlib.*
 from std import collection.* 
 from std import io.*
 from std import os.posix.*
+from std import fs.*
 
 main() { 
     var path: String = getcwd()
@@ -77,7 +78,7 @@ func uncompressSetDictionary(inbuf: Array<UInt8>, wrap: WrapType, strDictionary:
 }
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = File(path, Read,Open)
+    var fs = File(path, OpenOption.Open(true, false) )
     var readnum: Int64 = 0
     if (fs.canRead()) {
         data = fs.readToEnd()
