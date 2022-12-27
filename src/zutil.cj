@@ -11,40 +11,6 @@ package zlib
 
 from std import collection.*
 
-/* Header data structure in gzip format */
-public class GzHeader {
-    public var text: Int32 = 0
-    public var time: Int32 = 0
-    public var xflags: Int32 = 0
-    public var os: Int32 = 0
-    public var extra: ArrayList<UInt8> = ArrayList<UInt8>()
-    public var name: ArrayList<UInt8> = ArrayList<UInt8>()
-    public var comment: ArrayList<UInt8> = ArrayList<UInt8>()
-    public var hcrc: Bool = false
-    public var done: Int32 = 0
-
-    public init () {}
-
-    public func copy(header: GzHeader): Unit {
-        text = header.text
-        time = header.time
-        xflags = header.xflags
-        os = header.os
-        extra = header.extra
-        name = header.name
-        comment = header.comment
-        hcrc = header.hcrc
-        done = header.done
-    }
-}
-
-/* Compressed file format: gzip zlib deflate */
-public enum WrapType {
-    | GZIP
-    | ZLIB
-    | DEFLATE
-}
-
 /* Return values of the deflate and inflate functions */
 public let Z_OK: UInt32            = 0
 public let Z_STREAM_END: UInt32    = 1
@@ -314,4 +280,38 @@ public func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int64)
         startpos++
     }
     return crc ^ 0xFFFFFFFF
+}
+
+/* Header data structure in gzip format */
+public class GzHeader {
+    public var text: Int32 = 0
+    public var time: Int32 = 0
+    public var xflags: Int32 = 0
+    public var os: Int32 = 0
+    public var extra: ArrayList<UInt8> = ArrayList<UInt8>()
+    public var name: ArrayList<UInt8> = ArrayList<UInt8>()
+    public var comment: ArrayList<UInt8> = ArrayList<UInt8>()
+    public var hcrc: Bool = false
+    public var done: Int32 = 0
+
+    public init () {}
+
+    public func copy(header: GzHeader): Unit {
+        text = header.text
+        time = header.time
+        xflags = header.xflags
+        os = header.os
+        extra = header.extra
+        name = header.name
+        comment = header.comment
+        hcrc = header.hcrc
+        done = header.done
+    }
+}
+
+/* Compressed file format: gzip zlib deflate */
+public enum WrapType {
+    | GZIP
+    | ZLIB
+    | DEFLATE
 }

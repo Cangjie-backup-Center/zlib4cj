@@ -6,6 +6,8 @@ from zlib4cj import zlib.*
 from std import collection.* 
 from std import io.*
 from std import os.posix.*
+from std import fs.*
+
 main() { 
     var path: String = getcwd()
     var fileName: String = "${path}/README.md"
@@ -90,7 +92,7 @@ func checkSyncResult(sourceData: Array<UInt8>, uncomprData: Array<UInt8>): Int64
 }
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
-    var fs = File(path, Read,Open)
+    var fs = File(path, OpenOption.Open(true, false) )
     var readnum: Int64 = 0
     if (fs.canRead()) {
         data = fs.readToEnd()

@@ -1581,9 +1581,9 @@ public class Inflate <: Stream {
         return (max, root, here, true)
     }
 
-    private func findMinCodeFunc(max: UInt32, root: UInt32, count: Array<UInt16>): (UInt32, UInt32) {
+    private func findMinCodeFunc(max: UInt32, rootNum: UInt32, count: Array<UInt16>): (UInt32, UInt32) {
         var min: UInt32 = 1
-        var root: UInt32 = root
+        var root: UInt32 = rootNum
         while (min < max) {
             if (count[Int64(min)] != 0) { break }
             min++
@@ -1636,16 +1636,16 @@ public class Inflate <: Stream {
         return (matchsym, base, extra, used, false)
     }
 
-        private func inflateTableMainFunc(tabletype: UInt32, codetable: Array<Code>, lens: Array<UInt16>, extra: Array<UInt16>, min: UInt32, max: UInt32, root: UInt32, used: UInt32, here: Code, matchsym: UInt16, base: Array<UInt16>, count: Array<UInt16>, lstart: Int64, left: Int32): Bool {
-        var codetable: Array<Code> = codetable
+    private func inflateTableMainFunc(tabletype: UInt32, codetable_Array: Array<Code>, lens: Array<UInt16>, extra: Array<UInt16>, minNum: UInt32, max: UInt32, root: UInt32, usedNum: UInt32, here_Code: Code, matchsym: UInt16, base: Array<UInt16>, count: Array<UInt16>, lstart: Int64, leftNum: Int32): Bool {
+        var codetable: Array<Code> = codetable_Array
         /*
          * When a level-1 table is created, the value is 0.
          * When a level-2 table is created, the value is the maximum code length (threshold code length) of the level-1 table.
          */
-        var here: Code = here
-        var used: UInt32 = used
-        var left: Int32 = left
-        var min: UInt32 = min
+        var here: Code = here_Code
+        var used: UInt32 = usedNum
+        var left: Int32 = leftNum
+        var min: UInt32 = minNum
         var (huff,drop,incr,fill,low,len,mask,curr,pos,start,sym): (UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,Int64,Int64,Int64) = (0,0,0,0,0xFFFFFFFF,min,used - 1,root,0,0,0)
         while (true) {
             here.bits = UInt8((len - drop) & 0xFF)
@@ -1723,9 +1723,9 @@ public class Inflate <: Stream {
         return false
     }
 
-    private func getTable(huff: UInt32, here: Code, len: UInt32, drop: UInt32, codetable: Array<Code>): Unit {
-        var here: Code= here
-        var codetable: Array<Code>= codetable
+    private func getTable(huff: UInt32, hereCode: Code, len: UInt32, drop: UInt32, codetable_Array: Array<Code>): Unit {
+        var here: Code = hereCode
+        var codetable: Array<Code>= codetable_Array
         if (huff != 0) {
             here.option = 64
             here.bits = UInt8((len - drop) & 0xFF)
@@ -1733,9 +1733,9 @@ public class Inflate <: Stream {
             codetable[Int64(huff)] = here
         }
     }
-    private func getMatchSym(sym: Int64, matchsym: UInt16, here: Code, pos: Int64, extra: Array<UInt16>, base: Array<UInt16>): (Code,Int64) {
-        var here: Code = here
-        var pos: Int64 = pos
+    private func getMatchSym(sym: Int64, matchsym: UInt16, hereCode: Code, posNum: Int64, extra: Array<UInt16>, base: Array<UInt16>): (Code,Int64) {
+        var here: Code = hereCode
+        var pos: Int64 = posNum
         if (work[sym] + 1 < matchsym) {
             here.option = 0
             here.value = work[sym]
@@ -1804,8 +1804,8 @@ public class Inflate <: Stream {
         }
     }
 
-    private func inflateFastBitsFunc(here: Code): Code {
-            var here: Code = here
+    private func inflateFastBitsFunc(hereCode: Code): Code {
+            var here: Code = hereCode
             if (here.option != 0 && (here.option & 0xF0) == 0) {
                 here = lencodes[Int64(here.value) + Int64(hold & ((1 << UInt32(here.option)) - 1))]
                 hold >>= UInt32(here.bits)
@@ -1931,83 +1931,83 @@ public class Inflate <: Stream {
     }
 
 
-        private func wnextMoreExtra(mExtra:UInt32,mLen:UInt32,copyfrom:UInt32):(UInt32,UInt32){
-            var len: UInt32 = mLen
-            var extra: UInt32 = mExtra
-            if (extra < len) {
-                len -= extra
-            } else {
-                extra = len
-                len = 0
-            }
-            for (i in Int64(copyfrom)..Int64(copyfrom + extra)) {
-                next_out[pos_out] = window[i]
-                pos_out++
-                avail_out--
-            }
-            return (extra,len)
+    private func wnextMoreExtra(mExtra:UInt32,mLen:UInt32,copyfrom:UInt32):(UInt32,UInt32){
+        var len: UInt32 = mLen
+        var extra: UInt32 = mExtra
+        if (extra < len) {
+            len -= extra
+        } else {
+            extra = len
+            len = 0
         }
-
-        private func doFor(copyfrom:UInt32,len:UInt32){
-            for (i in Int64(copyfrom)..Int64(copyfrom + len)) {
-                next_out[pos_out] = next_out[i]
-                pos_out++
-                avail_out--
-            }
+        for (i in Int64(copyfrom)..Int64(copyfrom + extra)) {
+            next_out[pos_out] = window[i]
+            pos_out++
+            avail_out--
         }
+        return (extra,len)
+    }
+
+    private func doFor(copyfrom:UInt32,len:UInt32){
+        for (i in Int64(copyfrom)..Int64(copyfrom + len)) {
+            next_out[pos_out] = next_out[i]
+            pos_out++
+            avail_out--
+        }
+    }
 
 
-        private func chouTwice(mHere:Code,mLen:UInt32,mDist: UInt32,mExtra: UInt32,mStopError:Int64,mCopyfrom: UInt32):(Code,UInt32,UInt32,UInt32,Int64,UInt32,Int64){
-            var here:Code = mHere
-            var len: UInt32 = mLen
-            var dist: UInt32 = mDist
-            var extra: UInt32 = mExtra
-            var stopError: Int64 = mStopError
-            var copyfrom: UInt32 = mCopyfrom
-             if (dist > dmax) {
-                makeModeAndMessage(BAD,"invalid distance too far back")
-                return (here,len,dist,extra,stopError,copyfrom,1)//表示return true
-            }
-                    hold >>= extra
-                    bits -= extra
-                    if (dist > UInt32(pos_out)) {
-                        extra = dist - UInt32(pos_out)
-                        if (extra > whave) {
-                            makeModeAndMessage(BAD,"invalid distance too far back")
-                            return (here,len,dist,extra,stopError,copyfrom,1)//表示return true
-                        }
-                        if (wnext == 0) {
-                            copyfrom = wsize - extra
-                            let res1 = wnextEqual0(extra,len,copyfrom)
-                            extra = res1[0]
-                            len = res1[1]
-                        } else if (wnext < extra) {
-                            let res2 = wnextlessExtra(extra,len,copyfrom)
-                            extra = res2[0]
-                            len = res2[1]
-                            copyfrom = res2[2]
-                        } else {
-                            copyfrom = wnext - extra
-                            let res3 = wnextMoreExtra(extra,len,copyfrom)
-                            extra = res3[0]
-                            len = res3[1]
-                        }
-                        if (len > 0) {
-                            copyfrom = 0
-                            doFor(copyfrom,len)
-                        }
-                    } else {
-                        copyfrom = UInt32(pos_out) - dist
-                        doFor(copyfrom,len)
-                        stopError = 0
+    private func chouTwice(mHere:Code,mLen:UInt32,mDist: UInt32,mExtra: UInt32,mStopError:Int64,mCopyfrom: UInt32):(Code,UInt32,UInt32,UInt32,Int64,UInt32,Int64){
+        var here:Code = mHere
+        var len: UInt32 = mLen
+        var dist: UInt32 = mDist
+        var extra: UInt32 = mExtra
+        var stopError: Int64 = mStopError
+        var copyfrom: UInt32 = mCopyfrom
+         if (dist > dmax) {
+            makeModeAndMessage(BAD,"invalid distance too far back")
+            return (here,len,dist,extra,stopError,copyfrom,1)//表示return true
+        }
+                hold >>= extra
+                bits -= extra
+                if (dist > UInt32(pos_out)) {
+                    extra = dist - UInt32(pos_out)
+                    if (extra > whave) {
+                        makeModeAndMessage(BAD,"invalid distance too far back")
+                        return (here,len,dist,extra,stopError,copyfrom,1)//表示return true
                     }
-                    return (here,len,dist,extra,stopError,copyfrom,0)//表示return true
-        }
+                    if (wnext == 0) {
+                        copyfrom = wsize - extra
+                        let res1 = wnextEqual0(extra,len,copyfrom)
+                        extra = res1[0]
+                        len = res1[1]
+                    } else if (wnext < extra) {
+                        let res2 = wnextlessExtra(extra,len,copyfrom)
+                        extra = res2[0]
+                        len = res2[1]
+                        copyfrom = res2[2]
+                    } else {
+                        copyfrom = wnext - extra
+                        let res3 = wnextMoreExtra(extra,len,copyfrom)
+                        extra = res3[0]
+                        len = res3[1]
+                    }
+                    if (len > 0) {
+                        copyfrom = 0
+                        doFor(copyfrom,len)
+                    }
+                } else {
+                    copyfrom = UInt32(pos_out) - dist
+                    doFor(copyfrom,len)
+                    stopError = 0
+                }
+                return (here,len,dist,extra,stopError,copyfrom,0)//表示return true
+    }
 
 
 
-    private func inflateFastHereFunc(here: Code): Bool {
-            var here: Code = here
+    private func inflateFastHereFunc(hereCode: Code): Bool {
+            var here: Code = hereCode
             var dmask: UInt32 = (1 << distbits) - 1
             var len: UInt32 = 0
             var dist: UInt32 = 0
