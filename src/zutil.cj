@@ -129,17 +129,18 @@ public func doWhenLenLess16(sum2:UInt32,len:Int64,adler:UInt32,buf: Array<UInt8>
     var sum22 = sum2
     var startpos2 = startpos
     var adler2 = adler
-
-     for (i in 0..Int64(len)) {
-            adler2 += UInt32(buf[startpos2])
-            sum22 += adler2
-            startpos2++
-        }
-         if (adler2 >= BASE) {
-            adler2 -= BASE
-        }
-         sum22 %= BASE
-         return adler2 | (sum22 << 16)
+    var i: Int64 = 0
+    while(i < Int64(len)) {
+        adler2 += UInt32(buf[startpos2])
+        sum22 += adler2
+        startpos2++
+        i++
+    }
+    if (adler2 >= BASE) {
+        adler2 -= BASE
+    }
+    sum22 %= BASE
+    return adler2 | (sum22 << 16)
 }
 
 public func adler32(check: UInt32, buf: Array<UInt8>, start: Int64, length: Int64): UInt32 {
@@ -161,10 +162,12 @@ public func adler32(check: UInt32, buf: Array<UInt8>, start: Int64, length: Int6
         len -= NMAX
         n = NMAX / 16
         do {
-            for (i in 0..16) {
+            var i: Int64 = 0
+            while(i < 16) {
                 adler += UInt32(buf[startpos])
                 sum2 += adler
                 startpos++
+                i++
             }
             n--
         } while (n > 0)
@@ -174,10 +177,12 @@ public func adler32(check: UInt32, buf: Array<UInt8>, start: Int64, length: Int6
     if (len > 0) {
         while (len >= 16) {
             len -= 16
-            for (i in 0..16) {
+            var j: Int64 = 0
+            while(j < 16) {
                 adler += UInt32(buf[startpos])
                 sum2 += adler
                 startpos++
+                j++
             }
         }
         while (len > 0) {

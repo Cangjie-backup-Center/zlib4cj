@@ -536,8 +536,10 @@ public class Deflate <: Stream {
                 } else if (flush != Z_BLOCK) {
                     storedBlock(0, 0, false)
                     if (flush == Z_FULL_FLUSH) {
-                        for (i in 0..head.size) {
+                        var i: Int64 = 0
+                        while(i < head.size) {
                             head[i] = 0
+                            i++
                         }
                         if (lookahead == 0) {
                             strstart = 0
@@ -630,8 +632,10 @@ public class Deflate <: Stream {
         if (dict.size >= Int64(w_size)) {
             match (wrap) {
                 case DEFLATE =>
-                for (i in 0..head.size) {
+                var i: Int64 = 0
+                while(i < head.size) {
                     head[i] = 0
+                    i++
                 }
                 strstart = 0
                 block_start = 0
@@ -810,10 +814,12 @@ public class Deflate <: Stream {
         if (len == 0) {
             return
         }
-        for (i in 0..len) {
+        var i: Int64 = 0
+        while(i < len) {
             next_out[pos_out] = pending_buf[pending_start]
             pos_out++
             pending_start++
+            i++
         }
         avail_out -= len
         total_out += len
@@ -913,8 +919,10 @@ public class Deflate <: Stream {
     private func putWindowInDeflateStored(w_size: UInt32): Unit{
         block_start -= Int64(w_size)
         strstart -= w_size
-        for (i in 0.. Int64(strstart)) {
+        var i: Int64 = 0
+        while(i < Int64(strstart)) {
             window[i] = window[i + Int64(w_size)]
+            i++
         }
     }
 
@@ -925,21 +933,27 @@ public class Deflate <: Stream {
 
     private func handleUsedNumInDeflateStored(used: UInt32) : Unit {
         if (used != 0 && used >= w_size) {
-            for (i in 0 .. Int64(w_size)) {
+            var i: Int64 = 0
+            while(i < Int64(w_size)) {
                 window[i] = next_in[pos_in - Int64(w_size)]
+                i++
                 pos_in++
             }
             strstart = w_size
         }
         if (used != 0 && used < w_size && window_size - strstart <= used) {
             strstart -= w_size
-            for (i in 0..Int64(strstart)) {
-                window[i] = window[i + Int64(w_size)]
+            var j: Int64 = 0
+            while(j < Int64(strstart)) {
+                window[j] = window[j + Int64(w_size)]
+                j++
             }
         }
         if (used != 0 && used < w_size) {
-            for (i in 0 .. Int64(used)) {
-                window[i + Int64(strstart)] = next_in[pos_in - Int64(used)]
+            var k: Int64 = 0
+            while(k < Int64(used)) {
+                window[k + Int64(strstart)] = next_in[pos_in - Int64(used)]
+                k++
                 pos_in++
             }
             strstart += used
@@ -958,8 +972,10 @@ public class Deflate <: Stream {
     }
 
     private func putWindowToOutBuf(left: Int64): Unit {
-        for (i in 0.. left) {
+        var i: Int64 = 0
+        while(i < left) {
             next_out[pos_out + i] = window[block_start + i]
+            i++
         }
         pos_out += left
         avail_out -= left
@@ -1279,8 +1295,10 @@ public class Deflate <: Stream {
             more = window_size - lookahead - strstart
             if (strstart >= window_size - MIN_LOOKAHEAD) {
                 offset = w_size - more
-                for (i in 0..Int64(offset)) {
+                var i: Int64 = 0
+                while(i < Int64(offset)) {
                     window[i] = window[i + Int64(w_size)]
+                    i++
                 }
                 match_start -= Int64(w_size)
                 strstart -= w_size
@@ -1315,11 +1333,15 @@ public class Deflate <: Stream {
     }
 
     private func slideHash(offset: UInt16): Unit {
-        for (i in 0..head.size) {
+        var i: Int64 = 0
+        var j: Int64 = 0
+        while(i < head.size) {
             head[i] = if (head[i] > offset) { head[i] - offset } else { 0 }
+            i++
         }
-        for (i in 0..prev.size) {
-            prev[i] = if (prev[i] > offset) { prev[i] - offset } else { 0 }
+        while(j < prev.size) {
+            prev[j] = if (prev[j] > offset) { prev[j] - offset } else { 0 }
+            j++
         }
     }
 
@@ -1344,9 +1366,11 @@ public class Deflate <: Stream {
             return 0
         }
         avail_in -= len
-        for (i in 0..len) {
+        var i: Int64 = 0
+        while(i < len) {
             buf[Int64(start) + i] = next_in[pos_in]
             pos_in++
+            i++
         }
         match (wrap) {
             case GZIP => adler = crc32(adler, buf, Int64(start), len)
@@ -1426,14 +1450,20 @@ public class Deflate <: Stream {
     private func initStaticTree() {}
 
     private func initBlock(): Unit {
-        for (i in 0..Int64(L_CODES)) {
+        var i: Int64 = 0
+        var j: Int64 = 0
+        var k: Int64 = 0
+        while(i < Int64(L_CODES)) {
             dyn_ltree[i].freq_code = 0
+            i++
         }
-        for (i in 0..Int64(D_CODES)) {
-            dyn_dtree[i].freq_code = 0
+        while(j < Int64(D_CODES)) {
+            dyn_dtree[j].freq_code = 0
+            j++
         }
-        for (i in 0..Int64(BL_CODES)) {
-            bl_tree[i].freq_code = 0
+        while(k < Int64(BL_CODES)) {
+            bl_tree[k].freq_code = 0
+            k++
         }
         dyn_ltree[END_BLOCK].freq_code = 1
         opt_len = 0
@@ -1522,18 +1552,22 @@ public class Deflate <: Stream {
 
     private func detectDataType(): Int32 {
         var black_mask: UInt32 = 0xF3FFC07F
-        for (i in 0..=31) {
+        var i: Int64 = 0
+        var j: Int64 = 32
+        while(i <= 31) {
             if ((black_mask & 1) != 0 && dyn_ltree[i].freq_code != 0) {
-            return Z_BINARY
-        }
+                return Z_BINARY
+            }
+            i++
         }
         if (dyn_ltree[9].freq_code != 0 || dyn_ltree[10].freq_code != 0 || dyn_ltree[13].freq_code != 0) {
             return Z_TEXT
         }
-        for (i in 32..Int64(LITERALS)) {
-            if (dyn_ltree[i].freq_code != 0) {
+        while(j < Int64(LITERALS)) {
+            if (dyn_ltree[j].freq_code != 0) {
                 return Z_TEXT
             }
+            j++
         }
         return Z_BINARY
     }
@@ -1571,7 +1605,11 @@ public class Deflate <: Stream {
         var extra: Array<UInt8> = desc.static_desc.extra_bits
         var base: Int64 = Int64(desc.static_desc.extra_base)
         var max_length: Int64 = Int64(desc.static_desc.max_length)
-        for (i in 0..=Int64(MAX_BITS)) { bl_count[i] = 0 }
+        var j: Int64 = 0
+        while(j <= Int64(MAX_BITS)) {
+            bl_count[j] = 0
+            j++ 
+        }
         tree[Int64(heap[heap_max])].dad_len = 0
         var n: Int64
         var m: Int64
@@ -1580,8 +1618,10 @@ public class Deflate <: Stream {
         var overflow: Int32 = 0
         var freq: UInt16
         var start: Int64 = heap_max + 1
-        for (i in start..Int64(HEAP_SIZE)) {
+        var i: Int64 = start
+        while(i < Int64(HEAP_SIZE)) {
             n = Int64(heap[i])
+            i++
             bits = Int64(tree[Int64(tree[n].dad_len)].dad_len + 1)
             if (bits > max_length) {
                 bits = max_length
@@ -1645,18 +1685,23 @@ public class Deflate <: Stream {
         var code: UInt32 = 0
         var max_bits: Int64 = Int64(MAX_BITS)
         var next_code: Array<UInt16> = Array<UInt16>(max_bits + 1, item: 0)
-        for (i in 1..=max_bits) {
+        var i: Int64 = 1
+        while(i <= max_bits) {
             code = (code + UInt32(bl_count[i - 1])) << 1
             next_code[i] = UInt16(code)
+            i++
         }
         var len: UInt16
-        for (i in 0..=Int64(max_code)) {
-            len = tree[i].dad_len
+        var j: Int64 = 0
+        while(j <= Int64(max_code)) {
+            len = tree[j].dad_len
             if (len == 0) {
+                j++
                 continue
             }
-            tree[i].freq_code = UInt16(bitsReverse(UInt32(next_code[Int64(len)]), Int32(len)))
+            tree[j].freq_code = UInt16(bitsReverse(UInt32(next_code[Int64(len)]), Int32(len)))
             next_code[Int64(len)] = next_code[Int64(len)] + 1
+            j++
         }
     }
 
@@ -1668,7 +1713,8 @@ public class Deflate <: Stream {
         var node: Int64
         heap_len = 0
         heap_max = Int64(HEAP_SIZE)
-        for (i in 0..element) {
+        var i: Int64 = 0
+        while(i < element) {
             if (tree[i].freq_code != 0) {
                 heap_len++
                 heap[Int64(heap_len)] = UInt32(i)
@@ -1677,6 +1723,7 @@ public class Deflate <: Stream {
             } else {
                 tree[i].dad_len = 0
             }
+            i++
         }
         while (heap_len < 2) {
             heap_len++
@@ -1696,8 +1743,10 @@ public class Deflate <: Stream {
             }
         }
         desc.max_code = UInt32(max_code)
-        for (i in Int64(heap_len/2)..=1:-1) {
-            downHeap(tree, i)
+        var j: Int64 = Int64(heap_len/2)
+        while(j > 1) {
+            downHeap(tree, j)
+            j--
         }
         node = element
         var res = buildGetTree(node, heap_max, tree)
@@ -1747,9 +1796,11 @@ public class Deflate <: Stream {
             min_count = 3
         }
         tree[Int64(max_code) + 1].dad_len = UInt16(0xFFFF)
-        for (n in 0..=Int64(max_code)) {
+        var n: Int64 = 0
+        while(n <= Int64(max_code)) {
             curlen = nextlen
             nextlen = Int32(tree[n + 1].dad_len)
+            n++
             count++
             if (count < max_count && curlen == nextlen) {
                 continue
@@ -1804,10 +1855,12 @@ public class Deflate <: Stream {
         putShort(len & 0xFFFF)
         putShort((len ^ 0xFFFF) & 0xFFFF)
         if (len > 0) {
-            for (i in 0..len) {
+            var i: Int64 = 0
+            while(i < Int64(len)) {
                 pending_buf[Int64(pending_start + pending)] = window[start]
                 pending++
                 start++
+                i++
             }
         }
     }
@@ -1867,9 +1920,11 @@ public class Deflate <: Stream {
             max_count = 138
             min_count = 3
         }
-        for (n in 0..=Int64(max_code)) {
+        var n: Int64 = 0
+        while(n <= Int64(max_code)) {
             curlen = nextlen
             nextlen = Int64(tree[n + 1].dad_len)
+            n++
             count++
             if (count < max_count && curlen == nextlen) {
                 continue
@@ -1911,8 +1966,10 @@ public class Deflate <: Stream {
         sendBits(lcodes - 257, 5)
         sendBits(dcodes - 1, 5)
         sendBits(blcodes - 4, 4)
-        for (i in 0..Int64(blcodes)) {
+        var i: Int64 = 0
+        while(i < Int64(blcodes)) {
             sendBits(UInt32(bl_tree[bl_order[i]].dad_len), 3)
+            i++
         }
         sendTree(dyn_ltree, lcodes - 1)
         sendTree(dyn_dtree, dcodes - 1)
@@ -2005,10 +2062,12 @@ public class Deflate <: Stream {
                 var left: Int64 = (gzhead.extra.size& 0xFFFF) - gzindex
                 while (pending_start + pending + left > pending_buf_size) {
                     var copy: Int64 = pending_buf_size - pending
-                    for (i in 0..copy){
+                    var i: Int64 = 0
+                    while(i < copy) {
                         pending_buf[pending_start + pending] = gzhead.extra[gzindex]
                         gzindex++
                         pending++
+                        i++
                     }
                     if (gzhead.hcrc && pending_start + pending > beging) {
                         adler = crc32(adler, pending_buf, beging, pending_start + pending - beging)
@@ -2021,10 +2080,12 @@ public class Deflate <: Stream {
                     beging = 0
                     left -= copy
                 }
-                for (i in 0.. left){
+                var j: Int64 = 0
+                while(j < left) {
                     pending_buf[pending_start + pending] = gzhead.extra[gzindex]
                     pending++
                     gzindex++
+                    j++
                 }
                 if (gzhead.hcrc && pending > beging) {
                     adler = crc32(adler, pending_buf, beging, pending_start + pending - beging)
