@@ -1,0 +1,8 @@
+.git/
+.gitee/
+.vscode/
+*.gcda
+*.gcno
+build/
+ci_test/
+module-resolve.json
