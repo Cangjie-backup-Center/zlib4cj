@@ -557,8 +557,10 @@ public class Inflate <: Stream {
         }
         /* Counts the number of occurrences of each code length, which is stored in the count array. */
         var count: Array<UInt16> = Array<UInt16>(MAXBITS + 1, item: 0)
-        for (i in lstart..lstart + Int64(symnums)) {
+        var i: Int64 = lstart
+        while(i< (lstart + Int64(symnums))) {
             count.set(Int64(lens[i]),count[Int64(lens[i])] + 1)
+            i++
         }
         /* The maximum code length whose frequency is greater than 0 is found. */
         var (maxM, rootM, hereM, flagM) = findMaxCodeFunc(tabletype, midcodelen, count, codetable)
@@ -578,15 +580,19 @@ public class Inflate <: Stream {
         if(flag) { return true}
 
         var offs = Array<UInt16>(MAXBITS + 1, item: 0)
-        for (i in 1..MAXBITS) {
+        i = 1
+        while(i < MAXBITS) {
             offs[i + 1] = offs[i] + count[i]
+            i++
         }
 
-        for (i in lstart..lstart + Int64(symnums)){
+        i = lstart
+        while( i < (lstart + Int64(symnums))) {
             if (lens[i] != 0) {
                 work[Int64(offs[Int64(lens[i])])] = UInt16(i - lstart)
                 offs.set(Int64(lens[i]),offs[Int64(lens[i])] + 1)
             }
+            i++
         }
 
         var extra: Array<UInt16>
@@ -616,10 +622,12 @@ public class Inflate <: Stream {
 
     private func updateWindow(buf: Array<UInt8>, start: Int64, length: Int64): Unit {
         /* 1. If the amount of data to be updated is greater than wsize, copy the data at the end of wsize to the cyclic array window. */
+        var i: Int64 = 0
         if (length > Int64(wsize)) {
             let pos: Int64 = start + length - Int64(wsize)
-            for (i in 0..Int64(wsize)) {
+            while(i < Int64(wsize)) {
                 window[i] = buf[pos + i]
+                i++
             }
             wnext = 0
             whave = wsize
@@ -630,16 +638,20 @@ public class Inflate <: Stream {
             if (Int64(dist) > length) {
                 dist = UInt32(length)
             }
-            for (i in Int64(wnext)..Int64(wnext + dist)) {
+            i = Int64(wnext)
+            while(i < Int64(wnext + dist)) {
                 window[i] = buf[pos]
                 pos++
+                i++
             }
             /* 2.2 The [wnext, wsize) range is insufficient. The remaining data is copied to [0,remain). */
             var remain: Int64 = length - Int64(dist)
             if (remain > 0) {
-                for (i in 0..remain) {
+                i = 0
+                while( i < remain) {
                     window[i] = buf[pos]
                     pos++
+                    i++
                 }
                 wnext = UInt32(remain)
                 whave = wsize
@@ -846,9 +858,11 @@ public class Inflate <: Stream {
             }
             if (copy != 0) {
                 len = UInt32(head.extra.size) - length
-                for (i in 0..copy) {
+                var i: Int64 = 0
+                while(i < copy) {
                     head.extra[Int64(len) + i] = next_in[pos_in]
                     pos_in++
+                    i++
                 }
                 if (ischeck && (flags & 0x0200) != 0) {
                     check = crc32(check, next_in, pos_in - copy, copy)
@@ -1051,10 +1065,12 @@ public class Inflate <: Stream {
             if (copy == 0) {
                 return ReturnValue(rtype: BREAK)
             }
-            for (i in 0..copy) {
+            var i: Int64 = 0
+            while(i < copy) {
                 next_out[pos_out] = next_in[pos_in]
                 pos_out++
                 pos_in++
+                i++
             }
             avail_in -= copy
             avail_out -= copy
@@ -1461,10 +1477,12 @@ public class Inflate <: Stream {
         }
         avail_out -= copy
         length -= UInt32(copy)
-        for (i in copyfrom..copyfrom + copy) {
+        var i: Int64 = copyfrom
+        while(i < (copyfrom + copy)) {
             next_out[pos_out] = copybuf[i]
             pos_out++
-        }
+            i++
+        }   
         if (length == 0) {
             mode = LEN
         }
@@ -1596,12 +1614,14 @@ public class Inflate <: Stream {
 
     private func checkCodeValidityFunc(tabletype: UInt32, max: UInt32, count: Array<UInt16>): (Int32, Bool) {
         var left: Int32 = 1
-        for (i in 1..=MAXBITS) {
+        var i: Int64 = 1
+        while(i <= MAXBITS) {
             left <<= 1
             left -= Int32(count[i])
             if (left < 0) {
                 return (left, true)
             }
+            i++
         }
         if (left > 0 && (tabletype == TYPE_CODES || max != 1)) {
             return (left, true)
@@ -1878,56 +1898,62 @@ public class Inflate <: Stream {
     }
 
     private func wnextEqual0(mExtra:UInt32,mLen:UInt32,copyfrom:UInt32):(UInt32,UInt32){
-         var len: UInt32 = mLen
-         var extra: UInt32 = mExtra
-          if (len > extra) {
+        var len: UInt32 = mLen
+        var extra: UInt32 = mExtra
+        if (len > extra) {
             len -= extra
-          } else {
+        } else {
             extra = len
             len = 0
-          }
-          for (i in Int64(copyfrom)..Int64(copyfrom + extra)) {
+        }
+        var i: Int64 = Int64(copyfrom)
+        while( i < Int64(copyfrom + extra)) {
             next_out[pos_out] = window[i]
             pos_out++
             avail_out--
-         }
-         return (extra,len)
+            i++
+        }
+        return (extra,len)
     }
 
 
     private func wnextlessExtra(mExtra:UInt32,mLen:UInt32,mCopyfrom:UInt32):(UInt32,UInt32,UInt32){
         var len: UInt32 = mLen
-         var extra: UInt32 = mExtra
-          var copyfrom: UInt32 = mCopyfrom
-           copyfrom = wsize + wnext - extra
-                            extra -= wnext
-                            if (extra < len) {
-                                len -= extra
-                            } else {
-                                extra = len
-                                len = 0
-                            }
-                            for (i in Int64(copyfrom)..Int64(copyfrom + extra)) {
-                                next_out[pos_out] = window[i]
-                                pos_out++
-                                avail_out--
-                            }
-                            if (len > 0) {
-                                copyfrom = 0
-                                if (len > wnext) {
-                                    extra = wnext
-                                    len -= wnext
-                                } else {
-                                    extra = len
-                                    len = 0
-                                }
-                                for (i in Int64(copyfrom)..Int64(copyfrom + extra)) {
-                                    next_out[pos_out] = window[i]
-                                    pos_out++
-                                    avail_out--
-                                }
-                            }
-                            return (extra,len,copyfrom)
+        var extra: UInt32 = mExtra
+        var copyfrom: UInt32 = mCopyfrom
+        copyfrom = wsize + wnext - extra
+        extra -= wnext
+        if (extra < len) {
+            len -= extra
+        } else {
+            extra = len
+            len = 0
+        }
+        var i: Int64 = Int64(copyfrom)
+        while(i < Int64(copyfrom + extra)) {
+            next_out[pos_out] = window[i]
+            pos_out++
+            avail_out--
+            i++
+        }
+        if (len > 0) {
+            copyfrom = 0
+            if (len > wnext) {
+                extra = wnext
+                len -= wnext
+            } else {
+                extra = len
+                len = 0
+            }
+            i = Int64(copyfrom)
+            while( i < Int64(copyfrom + extra)) {
+                next_out[pos_out] = window[i]
+                pos_out++
+                avail_out--
+                i++
+            }
+        }
+        return (extra,len,copyfrom)
     }
 
 
@@ -1940,19 +1966,23 @@ public class Inflate <: Stream {
             extra = len
             len = 0
         }
-        for (i in Int64(copyfrom)..Int64(copyfrom + extra)) {
+        var i: Int64 = Int64(copyfrom)
+        while(i < Int64(copyfrom + extra)) {
             next_out[pos_out] = window[i]
             pos_out++
             avail_out--
+            i++
         }
         return (extra,len)
     }
 
     private func doFor(copyfrom:UInt32,len:UInt32){
-        for (i in Int64(copyfrom)..Int64(copyfrom + len)) {
+        var i: Int64 = Int64(copyfrom)
+        while(i < Int64(copyfrom + len)) {
             next_out[pos_out] = next_out[i]
             pos_out++
             avail_out--
+            i++
         }
     }
 
