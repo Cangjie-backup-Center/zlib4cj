@@ -427,8 +427,7 @@ public class Deflate <: Stream {
         insert = 0
     }
 
-    private func deflateValInit(wrap!: WrapType = ZLIB, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wbits!: UInt32 = DEF_WINDOW_BITS,
-    mlevel!: UInt32 = DEF_MEM_LEVEL, strategy!: UInt32 = Z_DEFAULT_STRATEGY) : Int64 {
+    private func deflateValInit(wrap!: WrapType = ZLIB, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wbits!: UInt32 = DEF_WINDOW_BITS, mlevel!: UInt32 = DEF_MEM_LEVEL, strategy!: UInt32 = Z_DEFAULT_STRATEGY) : Int64 {
          if (level < LEVEL_NO_COMPRESSION || level > LEVEL_BEST_COMPRESSION ||
              strategy < Z_DEFAULT_STRATEGY || strategy > Z_FIXED ||
              mlevel < MIN_MEM_LEVEL || mlevel > MAX_MEM_LEVEL ||
@@ -475,10 +474,6 @@ public class Deflate <: Stream {
         if (avail_out == 0 || (avail_in != 0 && next_in.size == 0) || (status == FINISH_STATE && flush != Z_FINISH)) {
             message = error_msg[Int64(Z_STREAM_ERROR)]
             return Z_STREAM_ERROR
-        }
-        if (avail_out == 0) {
-            message = error_msg[Int64(Z_BUF_ERROR)]
-            return Z_BUF_ERROR
         }
         let old_flush: UInt32 = last_flush
         last_flush = flush
