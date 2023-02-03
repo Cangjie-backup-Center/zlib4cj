@@ -56,12 +56,6 @@ let MEM: UInt32      = 30
 let SYNC: UInt32     = 31
 
 struct Code {
-    public init() {
-        option = 0
-        bits = 0
-        value = 0
-    }
-
     /*
      * Option value description:
      * 00000000 - Original characters from 0 - 255
@@ -2007,12 +2001,12 @@ public class Inflate <: Stream {
                         return (here,len,dist,extra,stopError,copyfrom,1)//表示return true
                     }
                     if (wnext == 0) {
-                        copyfrom = wsize - extra
+                       copyfrom = wsize - extra
                         let res1 = wnextEqual0(extra,len,copyfrom)
                         extra = res1[0]
                         len = res1[1]
                     } else if (wnext < extra) {
-                        let res2 = wnextlessExtra(extra,len,copyfrom)
+                       let res2 = wnextlessExtra(extra,len,copyfrom)
                         extra = res2[0]
                         len = res2[1]
                         copyfrom = res2[2]
