@@ -54,17 +54,16 @@
 
 详情见 [API](./doc/api.md)
 
-## <img alt="" src="./doc/assets/readme-icon-compile.png" style="display: inline-block;" width=3%/>编译运行
+## <img alt="" src="./doc/assets/readme-icon-compile.png" style="display: inline-block;" width=3%/> 使用说明
 
 ### 编译
 
 ```shell
 cpm build
 ```
+### 功能示例
 
-### 示例1
-
-zlib 使用示例
+#### zlib 使用示例
 
 ```cangjie
 // DEPENDENCE: README.md
@@ -125,9 +124,8 @@ func checkResult(input: Array<UInt8>, uncompr: ArrayList<UInt8>, desc: String): 
 successed: testCompressAndUncompress
 ```
 
-### 示例2
+#### Deflate 和 Inflate 使用示例
 
-Deflate 和 Inflate 使用示例
 
 ```cangjie
 // DEPENDENCE: README.md
@@ -265,4 +263,4 @@ madler@alumni.caltech.edu
 
 ## <img alt="" src="./doc/assets/readme-icon-contribute.png" style="display: inline-block;" width=3%/>参与贡献
 
-[@chinesebear](https://gitee.com/chinesebear)
+欢迎给我们提交 PR，欢迎给我们提交 issue，欢迎参与任何形式的贡献。
