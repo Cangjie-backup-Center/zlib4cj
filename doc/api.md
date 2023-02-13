@@ -115,7 +115,7 @@ public class Zlib {
      * 返回值 ArrayList<UInt8> - 解压后的数据封装成 ArrayList<UInt8> 格式返回 
      */ 
     public static func uncompress(inbuf: Array<UInt8>, wrap!: WrapType = ZLIB): ArrayList<UInt8>
-
+}
 ```
 
 #### class GzHeader
