@@ -52,23 +52,29 @@
 
 ### 类和接口说明：
 
-详情见 [API](./doc/api.md)
+详情见 [API](./doc/feature_api.md)
 
 ## <img alt="" src="./doc/assets/readme-icon-compile.png" style="display: inline-block;" width=3%/> 使用说明
 
 ### 编译
 
 ```shell
+git clone https://gitee.com/HW-PLLab/zlib4cj.git;
+git clone https://gitee.com/HW-PLLab/testJekins.git;
+cd zlib4cj;
+cp -r ../testJekins/src/ci_test .;
+
+python3 ci_test/main.py build   ---> 编译
+python3 ci_test/main.py test;   ---> 执行 test/LLT 用例 
 cpm build
 ```
+test/LLT 用例书写参考：https://gitee.com/HW-PLLab/cangjie-library-pages/wikis 的门禁测试脚本使用方式
+
 ### 功能示例
 
 #### zlib 使用示例
 
 ```cangjie
-// DEPENDENCE: README.md
-// EXEC: cjc %import-path %L %l %f
-// EXEC: ./main
 
 from zlib4cj import zlib.*
 from std import collection.* 
@@ -128,9 +134,6 @@ successed: testCompressAndUncompress
 
 
 ```cangjie
-// DEPENDENCE: README.md
-// EXEC: cjc %import-path %L %l %f
-// EXEC: ./main
 
 from zlib4cj import zlib.* 
 from std import collection.* 
