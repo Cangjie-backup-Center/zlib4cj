@@ -17,14 +17,13 @@ main() {
     if(testCompressAndUncompress(data) != 0) {
         return -1
     } 
-
     return 0
 }
 
 func testCompressAndUncompress(data: Array<UInt8>): Int64 {
-    let buf: ArrayList<UInt8> = Zlib.compress(data)
+    let buf: ArrayList<UInt8> = Zlib.compress(data, wrap: ZLIB)
     let arr: Array<UInt8> = Array<UInt8>(buf.size, { i => buf[i] })
-    let result: ArrayList<UInt8> = Zlib.uncompress(arr)
+    let result: ArrayList<UInt8> = Zlib.uncompress(arr, wrap: ZLIB)
     return checkResult(data, result, "testCompressAndUncompress")     
 }
 func readFile(path: String): Array<UInt8> { 
