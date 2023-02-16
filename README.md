@@ -77,7 +77,6 @@ test/LLT 用例书写参考：https://gitee.com/HW-PLLab/cangjie-library-pages/w
 #### zlib 使用示例
 
 ```cangjie
-
 from zlib4cj import zlib.*
 from std import collection.* 
 from std import io.*
@@ -86,22 +85,22 @@ from std import fs.*
 
 main() { 
     var path: String = getcwd()
-    var fileName: String = "${path}/zlib_01_test.md"
+    var fileName: String = "${path}/README.md"
     var data: Array<UInt8> = readFile(fileName) 
-    // level: 0-9 success
-    for(j in 0..9) {
-        let buf: ArrayList<UInt8> = Zlib.compress(data, level: UInt32(j))
-        let arr: Array<UInt8> = Array<UInt8>(buf.size, { i => buf[i] })
-        let result: ArrayList<UInt8> = Zlib.uncompress(arr)
-        
-        if(checkResult(data, result, "testCompressAndUncompress") != 0) {
-            return -1
-        }
-        return 0
-    }  
+
+    // wrap: ZLIB success
+    if(testCompressAndUncompress(data) != 0) {
+        return -1
+    } 
     return 0
 }
 
+func testCompressAndUncompress(data: Array<UInt8>): Int64 {
+    let buf: ArrayList<UInt8> = Zlib.compress(data, wrap: ZLIB)
+    let arr: Array<UInt8> = Array<UInt8>(buf.size, { i => buf[i] })
+    let result: ArrayList<UInt8> = Zlib.uncompress(arr, wrap: ZLIB)
+    return checkResult(data, result, "testCompressAndUncompress")     
+}
 func readFile(path: String): Array<UInt8> { 
     var data = Array<UInt8>()
     var fs = File(path, OpenOption.Open(true, false) )
@@ -134,8 +133,9 @@ func checkResult(input: Array<UInt8>, uncompr: ArrayList<UInt8>, desc: String): 
 运行结果如下：
 
 ```cangjie
-successed: testCompressAndUncompress
+0
 ```
+
 
 ## <img alt="" src="./doc/assets/readme-icon-contribute.png" style="display: inline-block;" width=3%/>参与贡献
 
