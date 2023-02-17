@@ -6,7 +6,7 @@
  * @file
  *
  * This is a class library that implements the function of decompressing data.
- * Provides stream decompression interfaces such as inflateInit, inflate, inflateEnd, getGzipHeader, and setDictionary.
+ * Provides stream decompression interfaces such as inflateInit, inflate, inflateEnd,  and setDictionary.
  */
 
 package zlib
@@ -196,7 +196,7 @@ public class Inflate <: Stream {
     /* Last compressed block flag */
     private var last: Bool = false
 
-    /* Data wrapper type: ZLIB, GZIP, or DEFLATE (without wrapper) */
+    /* Data wrapper type: ZLIB, or DEFLATE (without wrapper) */
     private var wrap: WrapType = ZLIB
 
     /* Whether a dictionary is required */
@@ -208,7 +208,6 @@ public class Inflate <: Stream {
     /* Check the verification value */
     private var ischeck: Bool = false
     private var total: Int64 = 0
-    private var head: GzHeader = GzHeader()
     private var wbits: UInt32 = 0
     private var wsize: UInt32 = 0
     private var whave: UInt32 = 0
@@ -247,7 +246,7 @@ public class Inflate <: Stream {
      * Bind the input and output buffers, initialize decompression parameters and status, and apply for memory for the buffer.
      *
      * @param wrap Compressed data outer wrapper type, the default value is ZLIB.
-     *      Compressed file format: GZIP/ZLIB/DEFLATE
+     *      Compressed file format: ZLIB/DEFLATE
      * @param wbits Number of Window Bits, the default value is DEF_WINDOW_BITS.
      *      Window Bits：8-15, DEF_WINDOW_BITS = 15
      * @param ischeck Check the inspection value of raw data and gzip header.
@@ -269,7 +268,6 @@ public class Inflate <: Stream {
         check = 0
         this.ischeck = ischeck
         total = 0
-        head = GzHeader()
         this.wbits = wbits
         wsize = 1 << wbits
         whave = 0
@@ -389,7 +387,6 @@ public class Inflate <: Stream {
      * Set dictionary
      * When the wraptype type is DEFLATE, it is called after inflateinit and before inflate;
      * When the wraptype type is ZLIB, Return Z in inflate_ NEED_ Called after dict (return value of function: z\need\dict = 2);
-     * When the wraptype type is GZIP, don't support it
      * If a dictionary is set during compression, the same dictionary must be set before decompression
      *
      * @param dict Set the data in array dict as a dictionary
@@ -421,29 +418,6 @@ public class Inflate <: Stream {
         updateWindow(dict, 0, dict.size)
         havedict =true
         message = ""
-        return Z_OK
-    }
-
-    /**
-     * Set the data in the array dict as a dictionary. After decompressing the gzip format file, use this function to
-     * obtain the header information of the gzip format file
-     *
-     * @param gzhead Header information in gzip format
-     *
-     * @return UInt32 Returns a value of the UInt32 type.
-     * @since 0.28.4
-     */
-    public func getGzipHeader(gzhead: GzHeader): UInt32 {
-        if (mode < HEAD || mode > SYNC) {
-            return Z_STREAM_ERROR
-        }
-        match (wrap) {
-            case GZIP =>
-                head.done = 0
-                gzhead.copy(head)
-            case _ =>
-                return Z_STREAM_ERROR
-        }
         return Z_OK
     }
 
@@ -695,7 +669,6 @@ public class Inflate <: Stream {
         last = false
         havedict = false
         dmax = 32768
-        head = GzHeader()
         hold = 0
         bits = 0
         lencodes = Array<Code>()
@@ -709,23 +682,6 @@ public class Inflate <: Stream {
         var len: UInt32 = 0
         match (wrap) {
             case DEFLATE => mode = TYPEDO
-            case GZIP =>
-                if (needBits(16)) {
-                    return ReturnValue(rtype: BREAK)
-                }
-                if (hold == 0x8B1F) {
-                    if (wbits == 0) {
-                        wbits = 15
-                    }
-                    check = crc32(0, Array<UInt8>(), 0, 0)
-                    buf = [UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF)]
-                    check = crc32(check, buf, 0, 2)
-                    initBits()
-                    mode = FLAGS
-                    return ReturnValue(rtype: OTHER)
-                }
-                head.done = -1
-                wrap = ZLIB
             case ZLIB =>
                 if (needBits(16)) {
                     return ReturnValue(rtype: BREAK)
@@ -780,7 +736,6 @@ public class Inflate <: Stream {
             message = "unknown header flags set"
             mode = BAD
         } else {
-            head.text = Int32((hold >> 8) & 1)
             if (ischeck && (flags & 0x0200) != 0) {
                 buf = [UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF)]
                 check = crc32(check, buf, 0, 2)
@@ -796,7 +751,6 @@ public class Inflate <: Stream {
         if (needBits(32)) {
             return ReturnValue(rtype: BREAK)
         }
-        head.time = Int32(hold)
         if (ischeck && (flags & 0x0200) != 0) {
             buf = [UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF), UInt8((hold >> 16) & 0xFF),  UInt8((hold >> 24) & 0xFF)]
             check = crc32(check, buf, 0, 4)
@@ -811,8 +765,6 @@ public class Inflate <: Stream {
         if (needBits(16)) {
             return ReturnValue(rtype: BREAK)
         }
-        head.xflags = Int32(hold & 0xFF)
-        head.os = Int32(hold >> 8)
         if (ischeck && (flags & 0x0200) != 0) {
             buf = [UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF)]
             check = crc32(check, buf, 0, 2)
@@ -829,21 +781,17 @@ public class Inflate <: Stream {
                 return ReturnValue(rtype: BREAK)
             }
             length = hold
-            head.extra = ArrayList<UInt8>(Int64(hold), {i => 0})
             if (ischeck && (flags & 0x0200) != 0) {
                 buf = [UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF)]
                 check = crc32(check, buf, 0, 2)
             }
             initBits()
-        } else {
-            head.extra = ArrayList<UInt8>()
-        }
+        } 
         mode = EXTRA
         return ReturnValue(rtype: OTHER)
     }
 
     private func EXTRAFunc(): ReturnValue {
-        var len: UInt32 = 0
         var copy: Int64 = 0
         if ((flags & 0x0400) != 0) {
             copy = Int64(length)
@@ -851,10 +799,8 @@ public class Inflate <: Stream {
                 copy = avail_in
             }
             if (copy != 0) {
-                len = UInt32(head.extra.size) - length
                 var i: Int64 = 0
                 while(i < copy) {
-                    head.extra[Int64(len) + i] = next_in[pos_in]
                     pos_in++
                     i++
                 }
@@ -874,7 +820,6 @@ public class Inflate <: Stream {
     }
 
     private func NAMEFunc(): ReturnValue {
-        var len: UInt32 = 0
         var copy: Int64 = 0
         if ((flags & 0x0800) != 0) {
             if (avail_in == 0) {
@@ -882,12 +827,7 @@ public class Inflate <: Stream {
             }
             copy = 0
             while (true) {
-                len = UInt32(next_in[pos_in + copy])
                 copy++
-                if (len == 0) {
-                    break
-                }
-                head.name.append(UInt8(len & 0xFF))
                 if (copy >= avail_in) {
                     break
                 }
@@ -897,19 +837,13 @@ public class Inflate <: Stream {
             }
             avail_in -= copy
             pos_in += copy
-            if (len != 0) {
-                return ReturnValue(rtype: BREAK)
-            }
-        } else {
-            head.name = ArrayList<UInt8>()
-        }
+        } 
         length = 0
         mode = COMMENT
         return ReturnValue(rtype: OTHER)
     }
 
     private func COMMENTFunc(): ReturnValue {
-        var len: UInt32 = 0
         var copy: Int64 = 0
         if ((flags & 0x1000) != 0) {
             if (avail_in == 0) {
@@ -917,12 +851,7 @@ public class Inflate <: Stream {
             }
             copy = 0
             while (true) {
-                len = UInt32(next_in[pos_in + copy])
                 copy++
-                if (len == 0) {
-                    break
-                }
-                head.comment.append(UInt8(len & 0xFF))
                 if (copy >= avail_in) {
                     break
                 }
@@ -932,12 +861,7 @@ public class Inflate <: Stream {
             }
             avail_in -= copy
             pos_in += copy
-            if (len != 0) {
-                return ReturnValue(rtype: BREAK)
-            }
-        } else {
-            head.comment = ArrayList<UInt8>()
-        }
+        } 
         mode = HCRC
         return ReturnValue(rtype: OTHER)
     }
@@ -954,8 +878,6 @@ public class Inflate <: Stream {
             }
         }
         initBits()
-        head.hcrc = if (((flags >> 9) & 1) != 0) { true } else { false }
-        head.done = 1
         check = crc32(0, Array<UInt8>(), 0, 0)
         adler = check
         mode = TYPE
@@ -1532,21 +1454,6 @@ public class Inflate <: Stream {
     }
 
     private func LENGTHFunc(): ReturnValue {
-        if (flags != 0) {
-            match (wrap) {
-                case GZIP =>
-                    if (needBits(32)) {
-                        return ReturnValue(rtype: BREAK)
-                    }
-                    if (ischeck && hold != UInt32(total & 0xFFFFFFFF)) {
-                        message = "incorrect length check"
-                        mode = BAD
-                        return ReturnValue(rtype: OTHER)
-                    }
-                    initBits()
-                case _ => ()
-            }
-        }
         mode = DONE
         return ReturnValue(rtype: OTHER)
     }
