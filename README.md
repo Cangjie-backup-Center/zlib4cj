@@ -20,10 +20,6 @@
 
 - 💪 支持流式压缩
 
-- 🛠️ 支持设置压缩头信息（仅支持 GZIP 压缩文件类型）
-
-- 🌍 支持压缩开始前预设字典
-
 ## <img alt="" src="./doc/assets/readme-icon-framework.png" style="display: inline-block;" width=3%/> 架构
 
 ### 源码目录：
