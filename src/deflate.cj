@@ -6,7 +6,7 @@
  * @file
  *
  * This is a class library that implements compression functions.
- * Provides streaming compression interfaces such as deflateInit, deflate, deflateEnd, deflateBound, setGzipHeader, and setDictionary.
+ * Provides streaming compression interfaces such as deflateInit, deflate, deflateEnd, deflateBound, and setDictionary.
  */
 
 package zlib
@@ -35,11 +35,6 @@ let SMALLEST: Int64 = 1
 
 /* Compressed state */
 let INIT_STATE: UInt32    = 101
-let GZIP_STATE: UInt32    = 102
-let EXTRA_STATE: UInt32   = 103
-let NAME_STATE: UInt32    = 104
-let COMMENT_STATE: UInt32 = 105
-let HCRC_STATE: UInt32    = 106
 let BUSY_STATE: UInt32    = 107
 let FINISH_STATE: UInt32  = 108
 
@@ -211,15 +206,11 @@ public class Deflate <: Stream {
     /* Number of bytes in pending_buf that are not read to the output buffer */
     private var pending: Int64 = 0
 
-    /* Compressed data outer wrapper type: ZLIB format, GZIP format, or DEFLATE */
+    /* Compressed data outer wrapper type: ZLIB format, or DEFLATE */
     private var wrap: WrapType = ZLIB
 
-    /* Flags whether the format trailer (ZLIB or GZIP) has been written to pending_buf */
+    /* Flags whether the format trailer (ZLIB) has been written to pending_buf */
     private var writedtail: Bool = false
-
-    /* Header information in GZIP format */
-    private var gzhead: GzHeader = GzHeader()
-    private var gzindex: Int64 = 0
 
     /* compression algorithm: Only one DEFLATE = 8 */
     private var method: UInt32 = METHOD_DEFLATE
@@ -355,7 +346,7 @@ public class Deflate <: Stream {
      * Bind the input and output buffers, initialize the compression parameters and status, and apply for memory for the buffer.
      *
      * @param wrap Compressed data outer wrapper type, the default value is ZLIB.
-     *              Compressed file format: GZIP/ZLIB/DEFLATE
+     *              Compressed file format: ZLIB/DEFLATE
      * @param level Compression level, the default value is LEVEL_DEFAULT_COMPRESSION.
      *              Compression level：0-9, LEVEL_DEFAULT_COMPRESSION = 6
      * @param wbits Number of Window Bits, the default value is DEF_WINDOW_BITS.
@@ -581,14 +572,6 @@ public class Deflate <: Stream {
         match (wrap) {
             case DEFLATE => wraplen = 0
             case ZLIB    => wraplen = 6 + if (strstart > 0) { 4 } else { 0 }
-            case GZIP    =>
-            wraplen = 18
-            wraplen += gzhead.extra.size
-            wraplen += gzhead.name.size
-            wraplen += gzhead.comment.size
-            if (gzhead.hcrc) {
-                wraplen += 2
-            }
         }
         if (w_bits != 15 || hash_bits != 8 + 7) {
             return complen + wraplen
@@ -610,8 +593,6 @@ public class Deflate <: Stream {
             return Z_STREAM_ERROR
         }
         match (wrap) {
-            case GZIP =>
-            return Z_STREAM_ERROR
             case ZLIB =>
             if (status != INIT_STATE || lookahead > 0) {
                 return Z_STREAM_ERROR
@@ -680,27 +661,6 @@ public class Deflate <: Stream {
         match_length = MIN_MATCH - 1
         prev_length = MIN_MATCH - 1
         match_available = false
-    }
-
-    /**
-     * This command is used to set the header information in the gzip format when the compressed file is in the gzip format.
-     *
-     * @param gzhead Header information in gzip format
-     *
-     * @return UInt32 Returns a value of the UInt32 type.
-     * @since 0.28.4
-     */
-    public func setGzipHeader(gzhead: GzHeader): UInt32 {
-        if (status < INIT_STATE || status > FINISH_STARTED) {
-            return Z_STREAM_ERROR
-        }
-        match (wrap) {
-            case GZIP =>
-            this.gzhead.copy(gzhead)
-            this.gzhead.done = 1
-            case _ => return Z_STREAM_ERROR
-        }
-        return Z_OK
     }
 
     private func compareFlush(curflush: UInt32, oldflush: UInt32): Bool {
@@ -777,27 +737,6 @@ public class Deflate <: Stream {
         putByte(0)
         putByte(if (level == 9) { 2 } else if (strategy != Z_FILTERED || level < 2) { 4 } else { 0 })
         putByte(UInt8(UNIX))
-    }
-
-    private func writeGzipHead(): Unit {
-        putByte(31)
-        putByte(139)
-        putByte(8)
-        putByte(if (gzhead.text != 0) { 1 } else { 0 } +
-                if (gzhead.hcrc) { 2 } else { 0 } +
-                if (gzhead.extra.size == 0)   { 0 } else { 4 } +
-                if (gzhead.name.size == 0)    { 0 } else { 8 } +
-                if (gzhead.comment.size == 0) { 0 } else { 16 })
-        putByte(UInt8(gzhead.time & 0xFF))
-        putByte(UInt8((gzhead.time >> 8) & 0xFF))
-        putByte(UInt8((gzhead.time >> 16) & 0xFF))
-        putByte(UInt8((gzhead.time >> 24) & 0xFF))
-        putByte(if (level == 9) { 2 } else if (strategy != Z_FILTERED || level < 2) { 4 } else { 0 })
-        putByte(UInt8(gzhead.os & 0xFF))
-        if (gzhead.extra.size > 0) {
-            putByte(UInt8(gzhead.extra.size & 0xFF))
-            putByte(UInt8((gzhead.extra.size >> 8) & 0xFF))
-        }
     }
 
     private func flushPending(): Unit {
@@ -1368,7 +1307,6 @@ public class Deflate <: Stream {
             i++
         }
         match (wrap) {
-            case GZIP => adler = crc32(adler, buf, Int64(start), len)
             case ZLIB => adler = adler32(adler, buf, Int64(start), len)
             case _ => ()
         }
@@ -1972,9 +1910,6 @@ public class Deflate <: Stream {
 
     private func initMatchWrap(wrap: WrapType): Unit {
         match (wrap){
-            case GZIP =>
-            adler = crc32(0, Array<UInt8>(), 0, 0)
-            status = GZIP_STATE
             case _ =>
             adler = adler32(0, Array<UInt8>(), 0, 0)
             status = INIT_STATE
@@ -2028,133 +1963,6 @@ public class Deflate <: Stream {
                 return (-1 ,true, Z_OK)
             }
         }
-        if (status == GZIP_STATE) {
-            adler = crc32(0, Array<UInt8>(), 0, 0)
-            if (gzhead.done == 0){
-                writeDefaultGzipHead()
-                status = BUSY_STATE
-                flushPending()
-                if (pending != 0){
-                    last_flush = Z_UNKNOWN_FLUSH
-                    return (-1, true, Z_OK)
-                }
-            } else {
-                writeGzipHead()
-                if (gzhead.hcrc) {
-                    adler = crc32(adler, pending_buf, pending_start, pending)
-                }
-                gzindex = 0
-                status = EXTRA_STATE
-            }
-        }
-        return (0, false, 0)
-    }
-
-    private func deflateStatusJudgmentStatusExtra(): (Int64, Bool, UInt32){
-        if (status == EXTRA_STATE) {
-            if (gzhead.extra.size > 0) {
-                var beging: Int64 = pending_start + pending
-                var left: Int64 = (gzhead.extra.size& 0xFFFF) - gzindex
-                while (pending_start + pending + left > pending_buf_size) {
-                    var copy: Int64 = pending_buf_size - pending
-                    var i: Int64 = 0
-                    while(i < copy) {
-                        pending_buf[pending_start + pending] = gzhead.extra[gzindex]
-                        gzindex++
-                        pending++
-                        i++
-                    }
-                    if (gzhead.hcrc && pending_start + pending > beging) {
-                        adler = crc32(adler, pending_buf, beging, pending_start + pending - beging)
-                    }
-                    flushPending()
-                    if (pending != 0) {
-                        last_flush = Z_UNKNOWN_FLUSH
-                        return (-1, true, Z_OK)
-                    }
-                    beging = 0
-                    left -= copy
-                }
-                var j: Int64 = 0
-                while(j < left) {
-                    pending_buf[pending_start + pending] = gzhead.extra[gzindex]
-                    pending++
-                    gzindex++
-                    j++
-                }
-                if (gzhead.hcrc && pending > beging) {
-                    adler = crc32(adler, pending_buf, beging, pending_start + pending - beging)
-                }
-                gzindex = 0
-            }
-            status = NAME_STATE
-        }
-        return (0, false, 0)
-    }
-
-    private func deflateStatusJudgmentStatusName(): (Int64, Bool, UInt32){
-        if (status == NAME_STATE) {
-            if (gzhead.name.size > 0) {
-                var begin: Int64 = pending_start + pending
-                var pos: Int64
-                do {
-                    pos = pending_start + pending
-                    if (pos == pending_buf_size) {
-                        if (gzhead.hcrc && pos > begin) {
-                            adler = crc32(adler, pending_buf, begin, pos - begin)
-                        }
-                        flushPending()
-                        if (pending != 0){
-                            last_flush = Z_UNKNOWN_FLUSH
-                            return (-1, true, Z_OK)
-                        }
-                        begin = 0
-                    }
-                    putByte(gzhead.name[Int64(gzindex)])
-                    gzindex++
-                } while (gzindex < gzhead.name.size)
-                putByte(0)
-                gzindex =0
-                pos = pending_start + pending
-                if (gzhead.hcrc && pos > begin) {
-                    adler = crc32(adler, pending_buf, begin, pos - begin)
-                }
-            }
-            status = COMMENT_STATE
-        }
-        return (0, false, 0)
-    }
-
-    private func deflateStatusJudgmentStatusComment(): (Int64, Bool, UInt32){
-        if (status == COMMENT_STATE) {
-            if (gzhead.comment.size > 0) {
-                var begin: Int64 = pending_start + pending
-                var pos: Int64
-                do {
-                    pos = pending_start + pending
-                    if (pos == pending_buf_size){
-                        if (gzhead.hcrc && pos > begin) {
-                            adler = crc32(adler, pending_buf, begin, pos - begin)
-                        }
-                        flushPending()
-                        if (pending != 0) {
-                            last_flush = Z_UNKNOWN_FLUSH
-                            return (-1, true, Z_OK)
-                        }
-                        begin = 0
-                    }
-                    putByte(gzhead.comment[Int64(gzindex)])
-                    gzindex++
-                } while (gzindex < gzhead.comment.size)
-                putByte(0)
-                gzindex = 0
-                pos = pending_start + pending
-                if (gzhead.hcrc && pos > begin) {
-                    adler = crc32(adler, pending_buf, begin, pos - begin)
-                }
-            }
-            status = HCRC_STATE
-        }
         return (0, false, 0)
     }
 
@@ -2166,33 +1974,7 @@ public class Deflate <: Stream {
         }
         var res2 = deflateStatusJudgmentStatusInit()
         if (res2[0] == -1){ return (res2[1], res2[2]) }
-        var res3 = deflateStatusJudgmentStatusExtra()
-        if (res3[0] == -1){ return (res3[1], res3[2])}
-        var res4 = deflateStatusJudgmentStatusName()
-        if (res4[0] == -1){ return (res4[1], res4[2])}
-        var res5 = deflateStatusJudgmentStatusComment()
-        if (res5[0] == -1){ return (res5[1], res5[2])}
-        if (status == HCRC_STATE) {
-            if (gzhead.hcrc) {
-                if (pending_start + pending + 2 > pending_buf_size) {
-                    flushPending()
-                    if (pending != 0) {
-                        last_flush = Z_UNKNOWN_FLUSH
-                        return (true, Z_OK)
-                    }
-                }
-                putByte(UInt8(adler & 0xFF))
-                putByte(UInt8((adler >> 8) & 0xFF))
-                adler = crc32(0, Array<UInt8>(), 0, 0)
-            }
-            status = BUSY_STATE
-            flushPending()
-            if (pending != 0) {
-                last_flush = Z_UNKNOWN_FLUSH
-                return (true, Z_OK)
-            }
-        }
-
+        
         return (false, Z_ERRNO)
     }
 
@@ -2203,15 +1985,6 @@ public class Deflate <: Stream {
             case ZLIB =>
                 putShortMSB(UInt16(adler >> 16))
                 putShortMSB(UInt16(adler & 0xFFFF))
-            case GZIP =>
-                putByte(UInt8(adler & 0xFF))
-                putByte(UInt8((adler >> 8) & 0xFF))
-                putByte(UInt8((adler >> 16) & 0xFF))
-                putByte(UInt8((adler >> 24) & 0xFF))
-                putByte(UInt8(total_in & 0xFF))
-                putByte(UInt8((total_in >> 8) & 0xFF))
-                putByte(UInt8((total_in >> 16) & 0xFF))
-                putByte(UInt8((total_in >> 24) & 0xFF))
         }
         return false
     }

@@ -110,7 +110,7 @@ let BASE: UInt32 = 65521
 let NMAX: Int64 = 5552
 
 
-public func doWhenLen1(sum2:UInt32,adler:UInt32,buf: Array<UInt8>,startpos:Int64):UInt32{
+func doWhenLen1(sum2:UInt32,adler:UInt32,buf: Array<UInt8>,startpos:Int64):UInt32{
     var sum22 = sum2
     var adler2 = adler
 
@@ -125,7 +125,7 @@ public func doWhenLen1(sum2:UInt32,adler:UInt32,buf: Array<UInt8>,startpos:Int64
     return adler2 | (sum22 << 16)
 }
 
-public func doWhenLenLess16(sum2:UInt32,len:Int64,adler:UInt32,buf: Array<UInt8>,startpos:Int64):UInt32{
+func doWhenLenLess16(sum2:UInt32,len:Int64,adler:UInt32,buf: Array<UInt8>,startpos:Int64):UInt32{
     var sum22 = sum2
     var startpos2 = startpos
     var adler2 = adler
@@ -287,36 +287,8 @@ public func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int64)
     return crc ^ 0xFFFFFFFF
 }
 
-/* Header data structure in gzip format */
-public class GzHeader {
-    public var text: Int32 = 0
-    public var time: Int32 = 0
-    public var xflags: Int32 = 0
-    public var os: Int32 = 0
-    public var extra: ArrayList<UInt8> = ArrayList<UInt8>()
-    public var name: ArrayList<UInt8> = ArrayList<UInt8>()
-    public var comment: ArrayList<UInt8> = ArrayList<UInt8>()
-    public var hcrc: Bool = false
-    public var done: Int32 = 0
-
-    public init () {}
-
-    public func copy(header: GzHeader): Unit {
-        text = header.text
-        time = header.time
-        xflags = header.xflags
-        os = header.os
-        extra = header.extra
-        name = header.name
-        comment = header.comment
-        hcrc = header.hcrc
-        done = header.done
-    }
-}
-
 /* Compressed file format: gzip zlib deflate */
 public enum WrapType {
-    | GZIP
     | ZLIB
     | DEFLATE
 }

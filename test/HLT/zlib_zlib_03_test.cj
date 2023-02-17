@@ -17,11 +17,11 @@ public class ZlibTest11{
         let fileName: String = "${path}/zlib_01_test.md"
         let data: Array<UInt8> = File.readFrom(fileName)  
         // 压缩参数: level: 6, wrap: ZLIB
-        // 解压参数: wrap = GZIP
+        // 解压参数: wrap = ZLIB
         
         let compressAfterData: ArrayList<UInt8> = Zlib.compress(data, level: 6, wrap: ZLIB)
         let arr: Array<UInt8> = Array<UInt8>(compressAfterData.size, { i => compressAfterData[i]})
-        let uncompressAfterData: ArrayList<UInt8> = Zlib.uncompress(arr, wrap: GZIP)
+        let uncompressAfterData: ArrayList<UInt8> = Zlib.uncompress(arr, wrap: ZLIB)
         let res: Array<UInt8> = Array<UInt8>(uncompressAfterData.size, { i => uncompressAfterData[i]})
 
         @Assert(data, res)   
