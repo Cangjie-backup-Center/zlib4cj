@@ -820,23 +820,8 @@ public class Inflate <: Stream {
     }
 
     private func NAMEFunc(): ReturnValue {
-        var copy: Int64 = 0
         if ((flags & 0x0800) != 0) {
-            if (avail_in == 0) {
-                return ReturnValue(rtype: BREAK)
-            }
-            copy = 0
-            while (true) {
-                copy++
-                if (copy >= avail_in) {
-                    break
-                }
-            }
-            if (ischeck && (flags & 0x0200) != 0) {
-                check = crc32(check, next_in, pos_in, copy)
-            }
-            avail_in -= copy
-            pos_in += copy
+            NAMEAndCOMMENTInnerFunc()  
         } 
         length = 0
         mode = COMMENT
@@ -844,23 +829,8 @@ public class Inflate <: Stream {
     }
 
     private func COMMENTFunc(): ReturnValue {
-        var copy: Int64 = 0
         if ((flags & 0x1000) != 0) {
-            if (avail_in == 0) {
-                return ReturnValue(rtype: BREAK)
-            }
-            copy = 0
-            while (true) {
-                copy++
-                if (copy >= avail_in) {
-                    break
-                }
-            }
-            if (ischeck && (flags & 0x0200) != 0) {
-                check = crc32(check, next_in, pos_in, copy)
-            }
-            avail_in -= copy
-            pos_in += copy
+            NAMEAndCOMMENTInnerFunc()
         } 
         mode = HCRC
         return ReturnValue(rtype: OTHER)
@@ -1758,19 +1728,6 @@ public class Inflate <: Stream {
         return (len,extra)
     }
 
-    private func doBitsLess15(){
-         if (bits < 15) {
-                    hold += UInt32(next_in[pos_in]) << bits
-                    pos_in++
-                    avail_in--
-                    bits += 8
-                    hold += UInt32(next_in[pos_in]) << bits
-                    pos_in++
-                    avail_in--
-                    bits += 8
-        }
-    }
-
     private func afterDistcodes(mHere: Code):Code{
         var here: Code = mHere
         hold >>= UInt32(here.bits)
@@ -1953,7 +1910,7 @@ public class Inflate <: Stream {
                 let res0 = doExtraNot0(extra,len)
                 len = res0[0]
                 extra = res0[1]
-                doBitsLess15()
+                inflateFastBitsFunc()
                 here = distcodes[Int64(hold & dmask)] ///* distances */
                 //这里开始
                 here = afterDistcodes(here)
@@ -1985,5 +1942,25 @@ public class Inflate <: Stream {
                 return true
             }
         return false
+    }
+
+    func NAMEAndCOMMENTInnerFunc(): ReturnValue {
+        var copy: Int64 = 0
+        if (avail_in == 0) {
+            return ReturnValue(rtype: BREAK)
+        }
+        copy = 0
+        while (true) {
+            copy++
+            if (copy >= avail_in) {
+                break
+            }
+        }
+        if (ischeck && (flags & 0x0200) != 0) {
+            check = crc32(check, next_in, pos_in, copy)
+        }
+        avail_in -= copy
+        pos_in += copy
+        return ReturnValue(rtype: OTHER)
     }
 }
