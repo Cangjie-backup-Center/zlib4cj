@@ -950,23 +950,7 @@ public class Deflate <: Stream {
             }
         }
         insert = 0
-        if (flush == Z_FINISH) {
-            flushBlock(block_start, Int64(strstart) - block_start, true)
-            block_start = Int64(strstart)
-            flushPending()
-            if (avail_out == 0) {
-                return FINISH_STARTED
-            }
-            return FINISH_DONE
-        }
-        if (sym_next > lit_bufsize) {
-            flushBlock(block_start, Int64(strstart) - block_start, false)
-            block_start = Int64(strstart)
-            flushPending()
-            if (avail_out == 0) {
-                return NEED_MORE
-            }
-        }
+        deflateInner(flush)
         return BLOCK_DONE
     }
 
@@ -976,23 +960,7 @@ public class Deflate <: Stream {
         block_start = res[1]
         strstart = res[2]
         insert = 0
-        if (flush == Z_FINISH) {
-            flushBlock(block_start, Int64(strstart) - block_start, true)
-            block_start = Int64(strstart)
-            flushPending()
-            if (avail_out == 0) {
-                return FINISH_STARTED
-            }
-            return FINISH_DONE
-        }
-        if (sym_next > lit_bufsize) {
-            flushBlock(block_start, Int64(strstart) - block_start, false)
-            block_start = Int64(strstart)
-            flushPending()
-            if (avail_out == 0) {
-                return NEED_MORE
-            }
-        }
+        deflateInner(flush)
         return BLOCK_DONE
     }
 
@@ -1999,4 +1967,26 @@ public class Deflate <: Stream {
             return deflateSlow(flush)
         }
     }
+
+    func deflateInner(flush: UInt32): UInt32 {
+        if (flush == Z_FINISH) {
+            flushBlock(block_start, Int64(strstart) - block_start, true)
+            block_start = Int64(strstart)
+            flushPending()
+            if (avail_out == 0) {
+                return FINISH_STARTED
+            }
+            return FINISH_DONE
+        }
+        if (sym_next > lit_bufsize) {
+            flushBlock(block_start, Int64(strstart) - block_start, false)
+            block_start = Int64(strstart)
+            flushPending()
+            if (avail_out == 0) {
+                return NEED_MORE
+            }
+        }
+        return BLOCK_DONE
+    } 
 }
+
