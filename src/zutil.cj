@@ -150,11 +150,9 @@ public func adler32(check: UInt32, buf: Array<UInt8>, start: Int64, length: Int6
     var len: Int64 = length
     if (len == 1) {
         return doWhenLen1(sum2,adler,buf,startpos)
-    }
-    if (len == 0) {
+    } else if (len == 0) {
         return UInt32(1)
-    }
-    if (len < 16) {
+    } else if (len < 16) {
         return doWhenLenLess16(sum2,len,adler,buf,startpos)
     }
     var n: Int64
