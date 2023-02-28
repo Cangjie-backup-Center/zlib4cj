@@ -459,8 +459,29 @@ public func adler32(check: UInt32, buf: Array<UInt8>, start: Int64, length: Int6
  */ 
 public func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int64): UInt32
 ```
+##### 1.3.6 class ReturnValue(内部接口)
 
-##### 1.3.6 示例
+/*
+ * 构造函数
+ *
+ * 参数 rtype - 返回值类型 
+ * 参数 value - 返回值内容 
+ *
+ */ 
+public init(rtype!: ReturnType = OTHER, value!: Int64 = 0) {
+    this.rtype = rtype
+    this.value = value
+}
+
+/*
+ * 清空方法 
+ */ 
+public func clear() {
+    rtype = OTHER
+    value = 0
+}
+
+##### 1.3.7 示例
 Deflate 和 Inflate 的使用
 
 代码如下：
