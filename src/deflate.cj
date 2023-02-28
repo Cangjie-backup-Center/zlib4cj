@@ -497,6 +497,10 @@ public class Deflate <: Stream {
         return Z_STREAM_END
     }
 
+    private func extractStatus(bstate: UInt32) {
+        if (bstate == FINISH_STARTED || bstate == FINISH_DONE) { status = FINISH_STATE }
+    }
+
     private func deflateCheck(flush: UInt32): (Int32, UInt32) {
         if (avail_in != 0 || lookahead != 0 || (flush != Z_NO_FLUSH && status != FINISH_STATE)) {
             var bstate: UInt32
@@ -509,7 +513,7 @@ public class Deflate <: Stream {
             } else {
                 bstate = deflateByLevel(flush)
             }
-            if (bstate == FINISH_STARTED || bstate == FINISH_DONE) { status = FINISH_STATE }
+            extractStatus(bstate)
             if (bstate == NEED_MORE || bstate == FINISH_STARTED) {
                 if (avail_out == 0) {
                     last_flush = Z_UNKNOWN_FLUSH
