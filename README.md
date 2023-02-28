@@ -57,16 +57,8 @@
 ### 编译
 
 ```shell
-git clone https://gitee.com/HW-PLLab/zlib4cj.git     ---> 拉取代码
-git clone https://gitee.com/HW-PLLab/testJekins.git  ---> 拉取编译脚本
-cd zlib4cj   进入到zlib4cj目录下
-cp -r ../testJekins/src/ci_test .   ---> 将ci_test 复制到zlib4cj的根目录下
-
-python3 ci_test/main.py build   ---> 编译
-python3 ci_test/main.py test   ---> 执行 test/LLT 用例 
 cpm build
 ```
-test/LLT 用例书写参考：https://gitee.com/HW-PLLab/cangjie-library-pages/wikis 的门禁测试脚本使用方式
 
 ### 功能示例
 
