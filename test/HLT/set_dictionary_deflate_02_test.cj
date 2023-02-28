@@ -1,0 +1,62 @@
+// 3rd_party_lib:zlib4cj/build/zlib4cj
+// data_file:zlib_01_test.md
+
+from zlib4cj import zlib.*
+from std import unittest.*
+from std import unittest.testmacro.*
+from std import os.posix.*
+from std import fs.*
+from std import collection.ArrayList
+from std import time.*
+
+@Test
+public class DictTest2{
+    
+    func compressSetDictionary(inbuf: Array<UInt8>, strDictionary: String): Array<UInt8> { 
+        var deflate: Deflate = Deflate() 
+        if (deflate.deflateInit(wrap: DEFLATE) != Z_OK) { 
+            println("error compressSetDictionary() -> deflateInit(): ${deflate.message}") 
+        }
+        var outlen: Int64 = deflate.deflateBound(inbuf.size) 
+        var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0) 
+        deflate.setInBuf(inbuf) 
+        deflate.setOutBuf(outbuf) 
+        if (deflate.setDictionary(strDictionary.toUtf8Array()) != Z_OK) {
+            println("error compressSetDictionary() -> setDictionary(): ${deflate.message}") 
+        }
+        if (deflate.deflate(Z_FINISH) != Z_STREAM_END) { 
+            println("error compressSetDictionary() -> deflate(): ${deflate.message}") 
+        }
+        var retbuf: Array<UInt8> = outbuf[0..deflate.getOutDataLength()] 
+        return retbuf 
+    }
+    func uncompressSetDictionary(inbuf: Array<UInt8>): UInt32 { 
+        var retbuf: ArrayList<UInt8> = ArrayList<UInt8>() 
+        var outbuf: Array<UInt8> = Array<UInt8>(inbuf.size, item: 0) 
+        var inflate: Inflate = Inflate() 
+        inflate.setInBuf(inbuf) 
+        inflate.setOutBuf(outbuf) 
+        if (inflate.inflateInit(wrap: DEFLATE) != Z_OK) { 
+            println("error uncompressSetDictionary() -> inflateInit(): ${inflate.message}") 
+        }
+        var ret: UInt32
+        
+        ret = inflate.inflate(Z_NO_FLUSH) 
+
+        return ret 
+    }
+
+    @TestCase
+    func mytest(): Unit {
+        let path: String = getcwd()
+        let fileName: String = "${path}/zlib_01_test.md"
+        let data: Array<UInt8> = File.readFrom(fileName) 
+        
+        // 压缩设置字典，解压不设置
+        let compressAfterData = compressSetDictionary(data, "使用示例")
+
+        let uncompressReturn = uncompressSetDictionary(compressAfterData)
+        
+        @Assert(uncompressReturn, 5)          
+    }
+}
