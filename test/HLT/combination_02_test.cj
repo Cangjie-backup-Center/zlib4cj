@@ -1,0 +1,43 @@
+// 3rd_party_lib:zlib4cj/build/zlib4cj
+// data_file:zlib_01_test.md
+
+from zlib4cj import zlib.*
+from std import unittest.*
+from std import unittest.testmacro.*
+from std import os.posix.*
+from std import fs.*
+from std import collection.ArrayList
+
+@Test
+public class CombinationTest2{
+    
+    func streamCompress(inbuf: Array<UInt8>): Array<UInt8> { 
+        var deflate: Deflate = Deflate() 
+        if (deflate.deflateInit() != Z_OK) { 
+            println("error compressSetDictionary() -> deflateInit(): ${deflate.message}") 
+        }
+        var outlen: Int64 = deflate.deflateBound(inbuf.size) 
+        var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0) 
+        deflate.setInBuf(inbuf) 
+        deflate.setOutBuf(outbuf) 
+        if (deflate.deflate(Z_FINISH) != Z_STREAM_END) { 
+            println("error compressSetDictionary() -> deflate(): ${deflate.message}") 
+        }
+        var retbuf: Array<UInt8> = outbuf[0..deflate.getOutDataLength()] 
+        return retbuf 
+    }
+
+    @TestCase
+    func mytest(): Unit {
+        let path: String = getcwd()
+        let fileName: String = "${path}/zlib_01_test.md"
+        let data: Array<UInt8> = File.readFrom(fileName)  
+        
+        let compressAfterData: Array<UInt8> = streamCompress(data)
+        
+        let uncompressAfterData: ArrayList<UInt8> = Zlib.uncompress(compressAfterData)
+        let res: Array<UInt8> = Array<UInt8>(uncompressAfterData.size, { i => uncompressAfterData[i]})
+        
+        @Assert(data, res)      
+    }
+}
