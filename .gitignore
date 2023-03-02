@@ -6,3 +6,4 @@
 build/
 ci_test/
 module-resolve.json
+ci_lib/
