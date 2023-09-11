@@ -260,7 +260,7 @@ public func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int64)
     var len: Int64 = length
     while (len >= 8) {
         len -= 8
-        for(i in 0..8) {
+        for(_ in 0..8) {
             crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
             startpos++
         }

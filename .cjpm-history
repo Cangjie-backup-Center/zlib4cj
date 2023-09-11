@@ -1,0 +1,18 @@
+{
+  "resolves": [
+    {
+      "name": "zlib4cj",
+      "packagePath": "/home/gtt/cangjie/project/zlib4cj/src",
+      "packageName": "zlib4cj/zlib",
+      "isMacroPackage": false,
+      "output_type": "dynamic",
+      "command_option": "--fast-math --int-overflow wrapping -O2",
+      "condition_option": {},
+      "link_option": "",
+      "requires": [],
+      "package_requires": {},
+      "foreign_requires": {},
+      "isTestPkg": false
+    }
+  ]
+}

@@ -1303,10 +1303,10 @@ public class Deflate <: Stream {
         }
         do {
             var match_pos: UInt32 = cur_match
-            if (window[Int64(match_pos + best_len)] != window[Int64(cur_pos + best_len)]
-                    || window[Int64(match_pos + best_len - 1)] != window[Int64(cur_pos + best_len - 1)]
-                    || window[Int64(match_pos)] != window[Int64(cur_pos)]
-                    || window[Int64(match_pos + 1)] != window[Int64(cur_pos + 1)]) {
+            if (window[Int64(match_pos + best_len)] != window[Int64(cur_pos + best_len)] ||
+                    window[Int64(match_pos + best_len - 1)] != window[Int64(cur_pos + best_len - 1)] ||
+                    window[Int64(match_pos)] != window[Int64(cur_pos)] ||
+                    window[Int64(match_pos + 1)] != window[Int64(cur_pos + 1)]) {
                 cur_match = UInt32(prev[Int64(cur_match & w_mask)])
                 chain_length--
                 continue
@@ -1895,9 +1895,9 @@ public class Deflate <: Stream {
             head = Array<UInt16>(Int64(hash_size), item: 0)
             pending_buf = Array<UInt8>(pending_buf_size, item: 0)
             bl_count = Array<UInt16>(Int64(MAX_BITS + 1), item: 0)
-            bl_tree = Array<CTData>(Int64(2 * BL_CODES + 1), {i => CTData(0,0)})
-            dyn_dtree = Array<CTData>(Int64(2 * D_CODES + 1), {i => CTData(0,0)})
-            dyn_ltree = Array<CTData>(Int64(HEAP_SIZE), {i => CTData(0,0)})
+            bl_tree = Array<CTData>(Int64(2 * BL_CODES + 1), {_ => CTData(0,0)})
+            dyn_dtree = Array<CTData>(Int64(2 * D_CODES + 1), {_ => CTData(0,0)})
+            dyn_ltree = Array<CTData>(Int64(HEAP_SIZE), {_ => CTData(0,0)})
             heap = Array<UInt32>(Int64(HEAP_SIZE), item: 0)
             depth = Array<UInt8>(Int64(HEAP_SIZE), item: 0)
         } catch (e: Exception) {

@@ -287,8 +287,8 @@ public class Inflate <: Stream {
         was = 0
         try {
             window = Array<UInt8>(Int64(wsize), item: 0)
-            lendyn = Array<Code>(Int64(ENOUGH_LENS), {i => Code(0,0,0)})
-            distdyn = Array<Code>(Int64(ENOUGH_DISTS), {i => Code(0,0,0)})
+            lendyn = Array<Code>(Int64(ENOUGH_LENS), {_ => Code(0,0,0)})
+            distdyn = Array<Code>(Int64(ENOUGH_DISTS), {_ => Code(0,0,0)})
             codelens = Array<UInt16>(320, item: 0)
             work = Array<UInt16>(288, item: 0)
         } catch (e: Exception) {
@@ -678,7 +678,6 @@ public class Inflate <: Stream {
     }
 
     private func HEADFunc(): ReturnValue {
-        var buf: Array<UInt8> = Array<UInt8>()
         var len: UInt32 = 0
         match (wrap) {
             case DEFLATE => mode = TYPEDO
