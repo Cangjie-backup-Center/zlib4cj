@@ -21,7 +21,7 @@ public class DictTest9{
         var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0) 
         deflate.setInBuf(inbuf) 
         deflate.setOutBuf(outbuf) 
-        var ret: UInt32 = deflate.setDictionary(strDictionary.toUtf8Array())
+        var ret: UInt32 = deflate.setDictionary(strDictionary.toArray())
 
         return ret 
     }

@@ -27,7 +27,7 @@ func compressSetDictionary(inbuf: Array<UInt8>, wrap: WrapType, strDictionary: S
     var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0) 
     deflate.setInBuf(inbuf) 
     deflate.setOutBuf(outbuf) 
-    ret = deflate.setDictionary(strDictionary.toUtf8Array())
+    ret = deflate.setDictionary(strDictionary.toArray())
     if (ret != Z_OK) {
         return -1
     } 

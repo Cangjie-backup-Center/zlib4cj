@@ -20,13 +20,13 @@ main() {
         ret = deflate.deflateInit(level: arrLevel[i]).toString()
     }
     for(i in 0..arrStrategy.size) {
-        ret = ret.concat(deflate.deflateInit(strategy: arrStrategy[i]).toString())
+        ret = ret + (deflate.deflateInit(strategy: arrStrategy[i]).toString())
     }
     for(i in 0..arrmLevel.size) {
-        ret = ret.concat(deflate.deflateInit(mlevel: arrmLevel[i]).toString())
+        ret = ret + (deflate.deflateInit(mlevel: arrmLevel[i]).toString())
     }
     for(i in 0..arrWbits.size) {
-        ret = ret.concat(deflate.deflateInit(wbits: arrWbits[i]).toString())
+        ret = ret + (deflate.deflateInit(wbits: arrWbits[i]).toString())
     }
     if(ret == "0000000") {
         return -1

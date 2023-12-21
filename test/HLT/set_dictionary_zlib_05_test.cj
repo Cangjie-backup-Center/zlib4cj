@@ -21,7 +21,7 @@ public class DictTest6{
         var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0) 
         deflate.setInBuf(inbuf) 
         deflate.setOutBuf(outbuf) 
-        if (deflate.setDictionary(strDictionary.toUtf8Array()) != Z_OK) {
+        if (deflate.setDictionary(strDictionary.toArray()) != Z_OK) {
             println("error compressSetDictionary() -> setDictionary(): ${deflate.message}") 
         }
         if (deflate.deflate(Z_FINISH) != Z_STREAM_END) { 
@@ -44,7 +44,7 @@ public class DictTest6{
             ret = inflate.inflate(Z_NO_FLUSH) 
             match { 
                 case ret == Z_NEED_DICT =>
-                    if (inflate.setDictionary(strDictionary.toUtf8Array()) != Z_OK) { 
+                    if (inflate.setDictionary(strDictionary.toArray()) != Z_OK) { 
                         println("error uncompressSetDictionary() -> setDictionary(): ${inflate.message}") 
                     } 
                 case ret == Z_OK => 
