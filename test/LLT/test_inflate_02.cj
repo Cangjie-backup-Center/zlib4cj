@@ -16,7 +16,7 @@ main() {
 
     var ret = inflate.inflateInit()
     ret = inflate.inflate(Z_NO_FLUSH)
-    ret = inflate.setDictionary(dict.toUtf8Array())
+    ret = inflate.setDictionary(dict.toArray())
     if(ret != 4) {
         return -1
     }

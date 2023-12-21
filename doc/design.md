@@ -138,7 +138,7 @@ func compressTestStored(inbuf: Array<UInt8>, strDictionary: String): Array<UInt8
     if (deflate.deflateInit(level: LEVEL_NO_COMPRESSION) != Z_OK) { 
         println("error compressTestStored() -> deflateInit(): ${deflate.message}") 
     }
-    if (deflate.setDictionary(strDictionary.toUtf8Array()) != Z_OK) {
+    if (deflate.setDictionary(strDictionary.toArray()) != Z_OK) {
         println("error compressTestStored() -> setDictionary(): ${deflate.message}") 
     }
     if (deflate.deflate(Z_FINISH) != Z_STREAM_END) { 
@@ -161,7 +161,7 @@ func uncompressTestStored(inbuf: Array<UInt8>, strDictionary: String): ArrayList
         ret = inflate.inflate(Z_NO_FLUSH)
         match { 
             case ret == Z_NEED_DICT =>
-                if (inflate.setDictionary(strDictionary.toUtf8Array()) != Z_OK) { 
+                if (inflate.setDictionary(strDictionary.toArray()) != Z_OK) { 
                     println("error uncompressTestStored() -> setDictionary(): ${inflate.message}") 
                 } 
             case ret == Z_OK => 

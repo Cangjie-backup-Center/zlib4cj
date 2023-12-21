@@ -21,7 +21,7 @@ public class DictTest8{
         var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0) 
         deflate.setInBuf(inbuf) 
         deflate.setOutBuf(outbuf) 
-        if (deflate.setDictionary(strDictionary.toUtf8Array()) != Z_OK) {
+        if (deflate.setDictionary(strDictionary.toArray()) != Z_OK) {
             println("error compressSetDictionary() -> setDictionary(): ${deflate.message}") 
         }
         if (deflate.deflate(Z_FINISH) != Z_STREAM_END) { 

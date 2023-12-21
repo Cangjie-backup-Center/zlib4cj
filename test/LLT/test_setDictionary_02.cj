@@ -31,7 +31,7 @@ func compressSetDictionary(inbuf: Array<UInt8>, strDictionary: String): Int64 {
     var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0) 
     deflate.setInBuf(inbuf) 
     deflate.setOutBuf(outbuf) 
-    if (deflate.setDictionary(strDictionary.toUtf8Array()) != Z_OK) {
+    if (deflate.setDictionary(strDictionary.toArray()) != Z_OK) {
         return -1
     } 
     return 0

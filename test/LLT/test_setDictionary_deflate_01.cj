@@ -16,12 +16,12 @@ main() {
 
     //let str: String = "from std import"
     let str: String = "today is sunny!"
-    var dic: Array<UInt8> = str.toUtf8Array()
+    var dic: Array<UInt8> = str.toArray()
     println("0-压缩字典----str = ${str}")
 
     let str2: String = "abc"
     //let str2: String = "from std import"
-    var dic2: Array<UInt8> = str2.toUtf8Array()
+    var dic2: Array<UInt8> = str2.toArray()
     println("1-解压字典----str2 = ${str2}")
 
     let buf: Array<UInt8> = compressSetDictionary(data, DEFLATE, dic) 
