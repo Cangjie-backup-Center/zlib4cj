@@ -8,3 +8,8 @@ ci_test/
 module-resolve.json
 ci_lib/
 *.macrocall
+.cjpm-history
+log/
+test/log/
+test/report/
+test/tmp/
