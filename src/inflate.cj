@@ -234,7 +234,7 @@ public class Inflate <: Stream {
     private var was: UInt32 = 0
     private var flush: UInt32 = Z_NO_FLUSH
     private var initout: Int64 = 0
-
+    var inflateFuncTable: Array<() -> ReturnValue> = Array<() -> ReturnValue>()
     /**
      * The Function is Inflate init constructor
      *
@@ -320,7 +320,7 @@ public class Inflate <: Stream {
         var ret: UInt32 = Z_OK
         var initin: Int64 = avail_in
         initout = avail_out
-        var inflateFuncTable: Array<() -> ReturnValue> =[HEADFunc,FLAGSFunc,TIMEFunc,OSFunc,EXLENFunc,EXTRAFunc,NAMEFunc,COMMENTFunc,HCRCFunc,DICTIDFunc,DICTFunc,TYPEFunc,TYPEDOFunc,STOREDFunc,COPY_Func,COPYFunc,TABLEFunc,LENLENSFunc,CODELENSFunc,LEN_Func,LENFunc,LENEXTFunc,DISTFunc,DISTEXTFunc,MATCHFunc,LITFunc,CHECKFunc,LENGTHFunc,DONEFunc,BADFunc,MEMFunc,SYNCFunc]
+        this.inflateFuncTable = [HEADFunc,FLAGSFunc,TIMEFunc,OSFunc,EXLENFunc,EXTRAFunc,NAMEFunc,COMMENTFunc,HCRCFunc,DICTIDFunc,DICTFunc,TYPEFunc,TYPEDOFunc,STOREDFunc,COPY_Func,COPYFunc,TABLEFunc,LENLENSFunc,CODELENSFunc,LEN_Func,LENFunc,LENEXTFunc,DISTFunc,DISTEXTFunc,MATCHFunc,LITFunc,CHECKFunc,LENGTHFunc,DONEFunc,BADFunc,MEMFunc,SYNCFunc]
         var returnValue = ReturnValue(rtype: OTHER,value: 0)
         while (true) {
             returnValue = inflateFuncTable[Int64(mode)]()
