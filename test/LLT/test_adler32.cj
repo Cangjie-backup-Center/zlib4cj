@@ -1,10 +1,10 @@
 // EXEC: cjc %import-path %L %l %f
 // EXEC: ./main
 
-from std import unittest.*
-from std import unittest.testmacro.*
+import std.unittest.*
+import std.unittest.testmacro.*
 
-from zlib4cj import zlib.*
+import zlib4cj.*
 
 main() { 
     var check: UInt32 = 0

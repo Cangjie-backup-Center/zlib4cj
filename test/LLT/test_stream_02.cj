@@ -1,7 +1,7 @@
 // EXEC: cjc %import-path %L %l %f
 // EXEC: ./main
 
-from zlib4cj import zlib.*
+import zlib4cj.*
 
 main() { 
     var stream: Stream = Stream()

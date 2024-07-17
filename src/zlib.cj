@@ -7,7 +7,9 @@
  *
  * Zlib class, which provides the compress and uncompress interfaces for decompressing and compressing the entire data.
  */
-package zlib
+package zlib4cj
+
+import std.collection.*
 
 /**
  * This class Provides the overall decompression interface.

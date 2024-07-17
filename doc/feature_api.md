@@ -50,11 +50,11 @@ public class Zlib {
 代码如下：
 
 ```cangjie
-from zlib4cj import zlib.*
-from std import collection.* 
-from std import io.*
-from std import os.posix.*
-from std import fs.*
+import zlib4cj.*
+import std.collection.* 
+import std.io.*
+import std.os.posix.*
+import std.fs.*
 
 main() { 
     var path: String = getcwd()
@@ -135,11 +135,11 @@ public class Zlib {
 代码如下：
 
 ```cangjie
-from zlib4cj import zlib.*
-from std import collection.* 
-from std import io.*
-from std import os.posix.*
-from std import fs.*
+import zlib4cj.*
+import std.collection.* 
+import std.io.*
+import std.os.posix.*
+import std.fs.*
 
 main() { 
     var path: String = getcwd()
@@ -487,11 +487,11 @@ Deflate 和 Inflate 的使用
 代码如下：
 
 ```cangjie
-from zlib4cj import zlib.* 
-from std import collection.* 
-from std import io.*
-from std import os.posix.*
-from std import fs.*
+import zlib4cj.* 
+import std.collection.* 
+import std.io.*
+import std.os.posix.*
+import std.fs.*
 
 main() { 
     var fileName: String = "${path}/zlib_01_test.md"

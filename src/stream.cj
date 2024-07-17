@@ -7,7 +7,7 @@
  *
  * Define Stream class
  */
-package zlib
+package zlib4cj
 
 /**
  * Streaming Compression/Decompression Base Class.

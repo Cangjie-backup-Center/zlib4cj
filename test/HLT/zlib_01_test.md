@@ -96,8 +96,8 @@ zlib 使用示例
 
 ```cangjie
 from test import zlib.*
-from std import collection.* 
-from std import io.*
+import std.collection.* 
+import std.io.*
 
 main() { 
     var fileName: String = "../../../../README.md"
@@ -159,8 +159,8 @@ Deflate 和 Inflate 使用示例
 
 ```cangjie
 from test import zlib.*
-from std import collection.* 
-from std import io.*
+import std.collection.* 
+import std.io.*
 
 
 main() { 

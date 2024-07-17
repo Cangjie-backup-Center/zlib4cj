@@ -7,9 +7,9 @@
  *
  * Defines common constants/type/function for decompression/compression
  */
-package zlib
+package zlib4cj
 
-from std import collection.*
+import std.collection.*
 
 /* Return values of the deflate and inflate functions */
 public let Z_OK: UInt32            = 0

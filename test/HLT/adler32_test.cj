@@ -1,9 +1,9 @@
 // 3rd_party_lib:zlib4cj/build/zlib4cj
 
-from std import unittest.*
-from std import unittest.testmacro.*
+import std.unittest.*
+import std.unittest.testmacro.*
 
-from zlib4cj import zlib.*
+import zlib4cj.*
 
 @Test
 public class Mytest {
