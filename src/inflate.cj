@@ -9,7 +9,7 @@
  * Provides stream decompression interfaces such as inflateInit, inflate, inflateEnd,  and setDictionary.
  */
 
-package zlib
+package zlib4cj
 
 /* Some constants */
 let ENOUGH_LENS: UInt32 = 852

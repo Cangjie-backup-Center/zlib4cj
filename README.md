@@ -3,9 +3,9 @@
 </div>
 
 <p align="center">
-<img alt="" src="https://img.shields.io/badge/release-v0.0.3-brightgreen" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/release-v0.0.1-brightgreen" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/build-pass-brightgreen" style="display: inline-block;" />
-<img alt="" src="https://img.shields.io/badge/cjc-v0.51.4-brightgreen" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/cjc-v0.53.4-brightgreen" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/cjcov-91%25-brightgreen" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/project-open-brightgreen" style="display: inline-block;" />
 </p>
@@ -57,7 +57,7 @@
 ### 编译
 
 ```shell
-cpm build
+cjpm build
 ```
 
 ### 功能示例
@@ -65,11 +65,11 @@ cpm build
 #### zlib 使用示例
 
 ```cangjie
-from zlib4cj import zlib.*
-from std import collection.* 
-from std import io.*
-from std import os.posix.*
-from std import fs.*
+import zlib4cj.*
+import std.collection.* 
+import std.io.*
+import std.os.posix.*
+import std.fs.*
 
 main() { 
     var path: String = getcwd()
@@ -124,7 +124,17 @@ func checkResult(input: Array<UInt8>, uncompr: ArrayList<UInt8>, desc: String): 
 0
 ```
 
+## 约束与限制
+
+在下述版本验证通过：
+
+    Cangjie Version: 0.53.4
+
+## 开源协议
+
+本项目基于 [个人：(C) 1995-2022 Jean-loup Gailly and Mark Adler](./LICENSE) ，请自由的享受和参与开源。
 
 ## <img alt="" src="./doc/assets/readme-icon-contribute.png" style="display: inline-block;" width=3%/>参与贡献
 
 欢迎给我们提交 PR，欢迎给我们提交 issue，欢迎参与任何形式的贡献。
+   ,

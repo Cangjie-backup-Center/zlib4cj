@@ -1,13 +1,13 @@
 // 3rd_party_lib:zlib4cj/build/zlib4cj
 // data_file:zlib_01_test.md
 
-from zlib4cj import zlib.*
-from std import unittest.*
-from std import unittest.testmacro.*
-from std import os.posix.*
-from std import fs.*
-from std import collection.ArrayList
-from std import time.*
+import zlib4cj.*
+import std.unittest.*
+import std.unittest.testmacro.*
+import std.os.posix.*
+import std.fs.*
+import std.collection.ArrayList
+import std.time.*
 
 @Test
 public class DictTest9{

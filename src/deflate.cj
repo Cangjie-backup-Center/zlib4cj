@@ -9,8 +9,8 @@
  * Provides streaming compression interfaces such as deflateInit, deflate, deflateEnd, deflateBound, and setDictionary.
  */
 
-package zlib
-from std import math.*
+package zlib4cj
+import std.math.*
 /* Some constants */
 let LENGTH_CODES: UInt32 = 29
 let LITERALS: UInt32 = 256

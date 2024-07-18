@@ -1,9 +1,9 @@
 // EXEC: cjc %import-path %L %l %f
 // EXEC: ./main
 
-from zlib4cj import zlib.*
-from std import collection.* 
-from std import io.*
+import zlib4cj.*
+import std.collection.* 
+import std.io.*
 
 main() { 
     var data: Array<UInt8> = Array<UInt8>(3, item: 1)

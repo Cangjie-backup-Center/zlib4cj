@@ -1,8 +1,8 @@
 // 3rd_party_lib:zlib4cj/build/zlib4cj
 
-from zlib4cj import zlib.*
-from std import unittest.*
-from std import unittest.testmacro.*
+import zlib4cj.*
+import std.unittest.*
+import std.unittest.testmacro.*
 
 @Test
 public class DeflateTest2{
