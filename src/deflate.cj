@@ -1534,7 +1534,7 @@ public class Deflate <: Stream {
             }
             tree[n].dad_len = UInt16(bits)
             if (n > max_code) { continue }
-            bl_count[bits] = bl_count[bits] + 1
+            bl_count.set(bits,bl_count[bits] + 1)
             xbits = 0
             if (n >= base) { xbits = UInt32(extra[n - base]) }
             freq = tree[n].freq_code
@@ -1577,9 +1577,9 @@ public class Deflate <: Stream {
             while (bl_count[bits] == 0) {
                 bits--
             }
-            bl_count[bits] = bl_count[bits] - 1
+            bl_count.set(bits,bl_count[bits] - 1)
             bl_count[bits + 1] = bl_count[bits + 1] + 2
-            bl_count[max_length] = bl_count[max_length] - 1
+            bl_count.set(max_length,bl_count[max_length] - 1)
             overflow -= 2
         } while (overflow > 0)
         bits = max_length
@@ -1589,7 +1589,7 @@ public class Deflate <: Stream {
     private func genCodes(tree: Array<CTData>, max_code: UInt32, bl_count: Array<UInt16>): Unit {
         var code: UInt32 = 0
         var max_bits: Int64 = Int64(MAX_BITS)
-        var next_code: Array<UInt16> = Array<UInt16>(max_bits + 1, repeat: 0)
+        var next_code: Array<UInt16> = Array<UInt16>(max_bits + 1, item: 0)
         var i: Int64 = 1
         while(i <= max_bits) {
             code = (code + UInt32(bl_count[i - 1])) << 1
@@ -1890,16 +1890,16 @@ public class Deflate <: Stream {
 
     private func initTryCatchError():Bool {
         try{
-            window = Array<UInt8>(Int64(window_size), repeat: 0)
-            prev = Array<UInt16>(Int64(w_size), repeat: 0)
-            head = Array<UInt16>(Int64(hash_size), repeat: 0)
-            pending_buf = Array<UInt8>(pending_buf_size, repeat: 0)
-            bl_count = Array<UInt16>(Int64(MAX_BITS + 1), repeat: 0)
+            window = Array<UInt8>(Int64(window_size), item: 0)
+            prev = Array<UInt16>(Int64(w_size), item: 0)
+            head = Array<UInt16>(Int64(hash_size), item: 0)
+            pending_buf = Array<UInt8>(pending_buf_size, item: 0)
+            bl_count = Array<UInt16>(Int64(MAX_BITS + 1), item: 0)
             bl_tree = Array<CTData>(Int64(2 * BL_CODES + 1), {_ => CTData(0,0)})
             dyn_dtree = Array<CTData>(Int64(2 * D_CODES + 1), {_ => CTData(0,0)})
             dyn_ltree = Array<CTData>(Int64(HEAP_SIZE), {_ => CTData(0,0)})
-            heap = Array<UInt32>(Int64(HEAP_SIZE), repeat: 0)
-            depth = Array<UInt8>(Int64(HEAP_SIZE), repeat: 0)
+            heap = Array<UInt32>(Int64(HEAP_SIZE), item: 0)
+            depth = Array<UInt8>(Int64(HEAP_SIZE), item: 0)
         } catch (e: Exception) {
             status = FINISH_STATE
             message = error_msg[Int64(Z_MEM_ERROR)]
