@@ -78,12 +78,12 @@ public class Zlib {
             match {
                 case ret == Z_OK =>
                     if (inflate.isHaveOutData()) {
-                        retBuf.appendAll(outBuf[0..inflate.getOutDataLength()])
+                        retBuf.add(all: outBuf[0..inflate.getOutDataLength()])
                         inflate.resetOutBuf()
                     }
                 case ret == Z_STREAM_END =>
                     if (inflate.isHaveOutData()) {
-                        retBuf.appendAll(outBuf[0..inflate.getOutDataLength()])
+                        retBuf.add(all: outBuf[0..inflate.getOutDataLength()])
                         inflate.resetOutBuf()
                     }
                     break
