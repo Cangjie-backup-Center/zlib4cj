@@ -527,7 +527,7 @@ public class Inflate <: Stream {
         var count: Array<UInt16> = Array<UInt16>(MAXBITS + 1, item: 0)
         var i: Int64 = lstart
         while(i< (lstart + Int64(symnums))) {
-            count.set(Int64(lens[i]),count[Int64(lens[i])] + 1)
+            count[Int64(lens[i])] = count[Int64(lens[i])] + 1
             i++
         }
         /* The maximum code length whose frequency is greater than 0 is found. */
@@ -558,7 +558,7 @@ public class Inflate <: Stream {
         while( i < (lstart + Int64(symnums))) {
             if (lens[i] != 0) {
                 work[Int64(offs[Int64(lens[i])])] = UInt16(i - lstart)
-                offs.set(Int64(lens[i]),offs[Int64(lens[i])] + 1)
+                offs[Int64(lens[i])] = offs[Int64(lens[i])] + 1
             }
             i++
         }
@@ -1578,7 +1578,7 @@ public class Inflate <: Stream {
              * Complete the construction of a character code table.
              * The number of characters corresponding to the current code length decreases by one.
              */
-            count.set(Int64(len),count[Int64(len)] - 1)
+            count[Int64(len)] = count[Int64(len)] - 1
             if (count[Int64(len)] == 0) {
                 /* End. Encoding information of all characters that appear has been saved to the code table. */
                 if (len == max) { break }

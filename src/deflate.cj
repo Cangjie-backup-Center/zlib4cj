@@ -1534,7 +1534,7 @@ public class Deflate <: Stream {
             }
             tree[n].dad_len = UInt16(bits)
             if (n > max_code) { continue }
-            bl_count.set(bits,bl_count[bits] + 1)
+            bl_count[bits] = bl_count[bits] + 1
             xbits = 0
             if (n >= base) { xbits = UInt32(extra[n - base]) }
             freq = tree[n].freq_code
@@ -1577,9 +1577,9 @@ public class Deflate <: Stream {
             while (bl_count[bits] == 0) {
                 bits--
             }
-            bl_count.set(bits,bl_count[bits] - 1)
+            bl_count[bits] = bl_count[bits] - 1
             bl_count[bits + 1] = bl_count[bits + 1] + 2
-            bl_count.set(max_length,bl_count[max_length] - 1)
+            bl_count[max_length] = bl_count[max_length] - 1
             overflow -= 2
         } while (overflow > 0)
         bits = max_length
