@@ -35,7 +35,7 @@ public class Zlib {
         }
 
         var outlen: Int64 = deflate.deflateBound(inbuf.size)
-        var outbuf: Array<UInt8> = Array<UInt8>(outlen, repeat: 0)
+        var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0)
         deflate.setInBuf(inbuf)
         deflate.setOutBuf(outbuf)
 
@@ -67,7 +67,7 @@ public class Zlib {
         }
         
         var outlen: Int64 = inbuf.size
-        var outBuf: Array<UInt8> = Array<UInt8>(outlen, repeat: 0)
+        var outBuf: Array<UInt8> = Array<UInt8>(outlen, item: 0)
         inflate.setInBuf(inbuf)
         inflate.setOutBuf(outBuf)
 
@@ -78,12 +78,12 @@ public class Zlib {
             match {
                 case ret == Z_OK =>
                     if (inflate.isHaveOutData()) {
-                        retBuf.add(all: outBuf[0..inflate.getOutDataLength()])
+                        retBuf.appendAll(outBuf[0..inflate.getOutDataLength()])
                         inflate.resetOutBuf()
                     }
                 case ret == Z_STREAM_END =>
                     if (inflate.isHaveOutData()) {
-                        retBuf.add(all: outBuf[0..inflate.getOutDataLength()])
+                        retBuf.appendAll(outBuf[0..inflate.getOutDataLength()])
                         inflate.resetOutBuf()
                     }
                     break
