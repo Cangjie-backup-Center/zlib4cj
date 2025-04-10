@@ -16,12 +16,13 @@ func runBench(l:UInt32):Unit{
     data = File.readFrom(fileName)
 
     let n = 10000
-	let s = DateTime.now().nanosecond
+	let s = MonoTime.now()
 	for (i in 0..n){
 		Zlib.compress(data, level: l, wrap: ZLIB)
 	}
-	let e = DateTime.now().nanosecond
-	print("[ PASSED ] CASE: zlib_compress_10K_level${l}_${n} (${e-s} ns, ${Float64(e-s)/Float64(n)} ns/op)\n", flush:true)
+	let e = MonoTime.now()
+    let temp = (e-s).toNanoseconds()
+	print("[ PASSED ] CASE: zlib_compress_10K_level${l}_${n} (${temp} ns, ${Float64(temp)/Float64(n)} ns/op)\n", flush:true)
 
 }
 
