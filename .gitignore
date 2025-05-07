@@ -16,3 +16,4 @@ test/tmp/
 cjpm.lock
 target/
 test_temp/
+test/
