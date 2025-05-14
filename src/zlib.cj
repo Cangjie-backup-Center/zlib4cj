@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2022-2024. All rights reserved.
+ * Copyright (c) Huawei Technologies Co., Ltd. 2022-2025. All rights reserved.
  */
 
 /**
@@ -10,6 +10,14 @@
 package zlib4cj
 
 import std.collection.*
+import std.io.*
+
+public enum ZlibType {
+    | ZLIB
+    | GZIP
+    | DEFLATE
+    | AUTO_DETECT
+}
 
 /**
  * This class Provides the overall decompression interface.
@@ -18,83 +26,177 @@ import std.collection.*
  */
 public class Zlib {
 
-    /**
-     * Compressing data
-     *
-     * @param inbuf Input compression datas, type is Array<UInt8>
-     * @param level Compression level, the default value is LEVEL_DEFAULT_COMPRESSION
-     * @param wrap Compression type, the default value is ZLIB
-     *
-     * @return Buffer Returns a value of the ArrayList<UInt8> type.
-     * @since 0.28.4
-     */
-    public static func compress(inbuf: Array<UInt8>, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wrap!: WrapType = ZLIB): ArrayList<UInt8> {        
-        var deflate: Deflate = Deflate()
-        if (deflate.deflateInit(level:level, wrap:wrap) != Z_OK) {
-            return ArrayList<UInt8>()
+    @Frozen
+    public static func compress(data: Array<Byte>, 
+                                wrap!: ZlibType = ZlibType.DEFLATE, 
+                                bufferSize!: Int64 = 1024,
+                                level!: Int64 = 6,
+                                memLevel!: UInt32 = DEF_MEM_LEVEL,
+                                strategy!: UInt32 = Z_DEFAULT_STRATEGY,
+                                dict!: ?Array<Byte> = None
+                                ): Array<Byte> {
+        if (data.size == 0) {
+            return NULL_ARR_UINT8
         }
-
-        var outlen: Int64 = deflate.deflateBound(inbuf.size)
-        var outbuf: Array<UInt8> = Array<UInt8>(outlen, repeat: 0)
-        deflate.setInBuf(inbuf)
-        deflate.setOutBuf(outbuf)
-
-        if (deflate.deflate(Z_FINISH) != Z_STREAM_END) {
-            return ArrayList<UInt8>()
+        let lev = if (level < 0 || level > 9) {
+            6
+        } else {
+            level
         }
-
-        if (deflate.deflateEnd() != Z_OK) {
-            return ArrayList<UInt8>()
+        let mem = if (memLevel < 1 || memLevel > 9) {
+            DEF_MEM_LEVEL
+        } else {
+            memLevel
         }
-        
-        var retBuf: ArrayList<UInt8> = ArrayList<UInt8>(outbuf[0..deflate.getOutDataLength()])
-        return retBuf
-    }
-
-    /**
-     * Decompressing Data
-     *
-     * @param inbuf Input decompressing datas, type is Array<UInt8>
-     * @param wrap Decompressing type, the default value is ZLIB
-     *
-     * @return Buffer Returns a value of the ArrayList<UInt8> type.
-     * @since 0.28.4
-     */
-    public static func uncompress(inbuf: Array<UInt8>, wrap!: WrapType = ZLIB): ArrayList<UInt8> {
-        var inflate: Inflate = Inflate()
-        if (inflate.inflateInit(wrap: wrap) != Z_OK) {
-            return ArrayList<UInt8>()
+        let str = if (strategy < 0 || strategy > 4) {
+            Z_DEFAULT_STRATEGY
+        } else {
+            strategy
         }
-        
-        var outlen: Int64 = inbuf.size
-        var outBuf: Array<UInt8> = Array<UInt8>(outlen, repeat: 0)
-        inflate.setInBuf(inbuf)
-        inflate.setOutBuf(outBuf)
-
-        var ret: UInt32
-        var retBuf: ArrayList<UInt8> = ArrayList<UInt8>()
-        while (true) {
-            ret = inflate.inflate(Z_NO_FLUSH)
-            match {
-                case ret == Z_OK =>
-                    if (inflate.isHaveOutData()) {
-                        retBuf.add(all: outBuf[0..inflate.getOutDataLength()])
-                        inflate.resetOutBuf()
-                    }
-                case ret == Z_STREAM_END =>
-                    if (inflate.isHaveOutData()) {
-                        retBuf.add(all: outBuf[0..inflate.getOutDataLength()])
-                        inflate.resetOutBuf()
-                    }
-                    break
-                case _ =>
-                    return ArrayList<UInt8>()
+        let bufsize = if (bufferSize <= 0) {
+            1024
+        } else {
+            bufferSize
+        }
+        let def: Deflate = Deflate()
+        match (wrap) {
+            case ZLIB => def.deflateInit2(lev, 15, mem, str)
+            case GZIP => def.deflateInit2(lev, 15 + 16, mem, str)
+            case DEFLATE => def.deflateInit2(lev, -15, mem, str)
+            case AUTO_DETECT => def.deflateInit2(lev, -15, mem, str)
+        }
+        if (let Some(v) <- dict) {
+            if (v.size == 0) {
+                throw Zlib4cjException("deflate error: dictionary is empty, but inflate need dictionary")
+            }
+            if (def.setDictionary(v) != Z_OK) {
+                throw Zlib4cjException("deflate error: ${def.message}")
             }
         }
-
-        if (inflate.inflateEnd() != Z_OK) {
-            return ArrayList<UInt8>()
+        let size = def.deflateBound(data.size)
+        let out = ByteBuffer(size)
+        var error = Z_OK
+        let buffer = Array<Byte>(bufsize, repeat: 0)
+        def.setInBuf(data)
+        while(def.avail_in > 0) {
+            def.setOutBuf(buffer)
+            error = def.deflate(Z_NO_FLUSH)
+            let len = def.pos_out
+            if (len > 0) {
+                out.write(buffer[0..len])
+                def.resetOutBuf()
+            }
+            if (error == Z_OK) {}
+            else if (error == Z_STREAM_END) {
+                break
+            }
+            else if (error == Z_BUF_ERROR) {
+                if (def.avail_out <= 0 ) {
+                    break
+                }
+            }
+            else {
+                throw IOException(def.message)
+            }
         }
-        return retBuf
+        def.resetOutBuf()
+        def.setOutBuf(buffer)
+        while (true) {
+            error = def.deflate(Z_FINISH)
+            let len = def.pos_out
+            if (len > 0) {
+                out.write(buffer[0..len])
+                def.resetOutBuf()
+            }
+            if (error == Z_OK) {}
+            else if (error == Z_STREAM_END) {
+                break
+            }
+            else if (error == Z_BUF_ERROR) {
+                if (def.avail_out <= 0 && Z_FINISH != Z_FINISH) {
+                    break
+                }
+            }
+            else {
+                throw IOException(def.message)
+            }
+        }
+        def.deflateEnd()
+        return readToEnd(out)
     }
+
+    @Frozen
+    public static func uncompress(data: Array<Byte>, 
+                                    wrap!: ZlibType = ZlibType.AUTO_DETECT, 
+                                    bufferSize!: Int64 = 1024, 
+                                    dict!: ?Array<Byte> = None): Array<Byte> {
+        if (data.size == 0) {
+            return NULL_ARR_UINT8
+        }
+        let bufsize = if (bufferSize <= 0) {
+            1024
+        } else {
+            bufferSize
+        }
+        let inf = match (wrap) {
+            case ZLIB => Inflate(1)
+            case GZIP => Inflate(2)
+            case DEFLATE => Inflate(-1)
+            case AUTO_DETECT =>
+                if (data[0] == 0x1F && data[1] == 0x8B && data[2] == 0x08) {
+                    Inflate(2)
+                } else if (
+                    (data[0] & 15) != 8 ||
+                    (data[0] >> 4) > 7 ||
+                    Int64(Int64(data[0]) << 8 | Int64(data[1])) % 31 != 0
+                ) {
+                    Inflate(-1)
+                } else {
+                    Inflate(1)
+                }
+        }
+        let out = ByteBuffer()
+        let buffer = Array<Byte>(bufsize, repeat: 0)
+        var error = Z_OK
+        inf.setInBuf(data)
+        while (inf.avail_in > 0 && error != Z_STREAM_END) {
+            inf.setOutBuf(buffer)
+            while(inf.avail_out > 0 && inf.avail_in > 0) {
+                error = inf.inflate(Z_NO_FLUSH)
+                if (error >= 0) {
+                    if (error == Z_STREAM_END) {
+                        break
+                    }
+                    if (error == Z_NEED_DICT) {
+                        if (let Some(v) <- dict) {
+                            if (v.size == 0) {
+                                throw Zlib4cjException("inflate error: dictionary is empty, but inflate need dictionary")
+                            }
+                            if (inf.setDictionary(v) != Z_OK) {
+                                throw Zlib4cjException("inflate error: ${error}, ${inf.message}")
+                            }
+                        } else {
+                            throw Zlib4cjException("inflate error: ${error}, ${erroMsg(error)}, but no dictionary set")
+                        }
+                    }
+                } else if (error == Z_DATA_ERROR) { 
+                    let syncRet = inf.inflateSync()
+                    if (syncRet == Z_OK) { // 成功找到同步点，恢复解压
+                        continue
+                    } else if (syncRet == Z_BUF_ERROR) { // 需要更多数据才能恢复
+                        break
+                    } else if (syncRet == Z_STREAM_END) { //恢复失败
+                        throw Zlib4cjException("inflate error: ${error}, ${inf.message}")
+                    }
+                } else {
+                    throw Zlib4cjException("inflate error: ${error}, ${inf.message}")
+                }
+            }
+            out.write(buffer[0..(buffer.size - inf.avail_out)])
+        }
+        inf.inflateEnd()
+        inf.end()
+        return readToEnd(out)
+    }   
 }
+

@@ -3,22 +3,23 @@
 </div>
 
 <p align="center">
-<img alt="" src="https://img.shields.io/badge/release-v1.0.3-brightgreen" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/release-v1.2.0-brightgreen" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/build-pass-brightgreen" style="display: inline-block;" />
-<img alt="" src="https://img.shields.io/badge/cjc-v0.60.5-brightgreen" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/cjc-v1.0.0-brightgreen" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/cjcov-91%25-brightgreen" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/project-open-brightgreen" style="display: inline-block;" />
 </p>
 
 ## <img alt="" src="./doc/assets/readme-icon-introduction.png" style="display: inline-block;" width=3%/>简介
 
-本仓库支持 zlib 格式的压缩和解压缩。
+本仓库支持zlib,DEFLATE,gzip格式压缩和解压缩
 
 ### 特性
 
-- 🚀 支持压缩和解压功能
-
-- 💪 支持流式压缩
+- 🚀 支持DEFLATE、zlib、gzip格式压缩方式
+- 💪 支持DEFLATE、zlib、gzip流式压缩和解压
+- 🚀 支持DEFLATE、zlib设置字典压缩和解压
+- 🚀 支持解压时自动识别格式解压
 
 ## <img alt="" src="./doc/assets/readme-icon-framework.png" style="display: inline-block;" width=3%/> 架构
 
@@ -71,50 +72,29 @@ import std.io.*
 import std.os.posix.*
 import std.fs.*
 
-main() { 
-    var path: String = getcwd()
-    var fileName: String = "${path}/README.md"
-    var data: Array<UInt8> = readFile(fileName) 
+main() {
+    let in_ = File("10MB.txt", OpenMode.Read)
+    let outFile = File("10MB.txt2", OpenMode.ReadWrite)
+    let compress = ZlibInputStream(in_)
 
-    // wrap: ZLIB success
-    if(testCompressAndUncompress(data) != 0) {
-        return -1
-    } 
-    return 0
-}
+    let decompress = AutoDecompressOutputStream(outFile)
 
-func testCompressAndUncompress(data: Array<UInt8>): Int64 {
-    let buf: ArrayList<UInt8> = Zlib.compress(data, wrap: ZLIB)
-    let arr: Array<UInt8> = Array<UInt8>(buf.size, { i => buf[i] })
-    let result: ArrayList<UInt8> = Zlib.uncompress(arr, wrap: ZLIB)
-    return checkResult(data, result, "testCompressAndUncompress")     
-}
-func readFile(path: String): Array<UInt8> { 
-    var data = Array<UInt8>()
-    var fs = File(path, OpenOption.Open(true, false) )
-    var readnum: Int64 = 0
-    if (fs.canRead()) {
-        data = fs.readToEnd()
-    }
-    return data
-}   
-func compareBuffer(input: Array<UInt8>, uncompr: ArrayList<UInt8>): Bool {
-    if (input.size != uncompr.size) {
-        return false
-    }
-    for (i in 0..input.size) {
-        if (input[i] != uncompr[i]) {
-            return false
+    let buffer = Array<Byte>(1024, repeat: 0) // 1MB buffer
+    while (true) {
+        let bytesRead = compress.read(buffer)
+        if (bytesRead <= 0) {
+            break
         }
+        decompress.write(buffer[0 .. bytesRead])
     }
-    return true
-}
-func checkResult(input: Array<UInt8>, uncompr: ArrayList<UInt8>, desc: String): Int64 {
-    if (compareBuffer(input, uncompr)) {
-        return 0
-    } else {
-        return -1
-    }
+
+    decompress.flush()
+    decompress.close()
+    compress.close()
+
+    in_.seek(SeekPosition.Begin(0))
+    outFile.seek(Begin(0))
+    println("in size: ${in_.length}, out size: ${outFile.length}")
 }
 ```
 
@@ -125,10 +105,10 @@ func checkResult(input: Array<UInt8>, uncompr: ArrayList<UInt8>, desc: String): 
 ```
 
 ## 约束与限制
+1.    暂时不支持level等于0的压缩场景, 为0时可能存在未预期的错误
 
-在下述版本验证通过：
-
-    Cangjie Version: 0.59.6
+2.   在下述版本验证通过：
+       Cangjie Version: 1.0.0
 
 ## 开源协议
 
