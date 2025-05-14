@@ -2,7 +2,7 @@
 
 [package]
   cjc-version = "0.53.13"
-  compile-option = "-O2"
+  compile-option = "-Woff unused -Woff parser"
   description = "nothing here"
   link-option = ""
   name = "zlib4cj"

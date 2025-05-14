@@ -1,201 +1,14 @@
 ## zlib4cj 库
 
 ### 介绍
-该库提供流式压缩和解压功能、整体压缩和解压功能。
-注意：压缩及解压中，wrap 设置需一致。
 
+    该库提供DEFLATE、zlib、gzip 流式压缩和解压功能、整体压缩和解压功能。
 
-    注意：压缩解压超大文件（100M）时，需要设置 export CJHEAPSIZE=2GB
+### 1 主要接口
 
-    仓颉默认规格 stack 1MB，heap 256 MB，建议根据文件数量大小将堆内存调到合适的大
-    小。一般 2GB 满足大多数情况，如果不够再视情况增加大小。
-
-### 1 zlib 格式支持
-
-前置条件：NA 
-
-场景：
-1. 支持zlib文件压缩、解压缩功能。
-
-约束：NA
-
-性能： 支持版本几何性能持平
-
-可靠性： NA
-
-#### 1.1 zlib 压缩功能
-
-##### 1.1.1 主要接口
-
-###### class Zlib
-
-```cangjie
-public class Zlib { 
-    /*
-     * 将数组 inbuf 中的数据，以指定的压缩级别进行压缩
-     * 
-     * 参数 inbuf - 将数组 inbuf 中的数据进行压缩 
-     * 参数 level - 压缩级别 (0-9)，默认值为 LEVEL_DEFAULT_COMPRESSION 
-     *              (压缩级别, LEVEL_DEFAULT_COMPRESSION = 6) 
-     * 参数 wrap - 压缩文件格式 ZLIB 
-     *
-     * 返回值 ArrayList<UInt8> - 压缩后的数据封装成 ArrayList<UInt8> 格式返回 
-     */
-    public static func compress(inbuf: Array<UInt8>, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wrap: ZLIB): ArrayList<UInt8> 
-}
-```
-
-##### 1.1.2 示例
-
-代码如下：
-
-```cangjie
-import zlib4cj.*
-import std.collection.* 
-import std.io.*
-import std.os.posix.*
-import std.fs.*
-
-main() { 
-    var path: String = getcwd()
-    var fileName: String = "${path}/README.md"
-    var data: Array<UInt8> = readFile(fileName) 
-    // level: 0-9 success
-    for(j in 0..9) {
-        let buf: ArrayList<UInt8> = Zlib.compress(data, level: UInt32(j))
-        let arr: Array<UInt8> = Array<UInt8>(buf.size, { i => buf[i] })
-        let result: ArrayList<UInt8> = Zlib.uncompress(arr)
-        
-        if(checkResult(data, result, "testCompressAndUncompress") != 0) {
-            return -1
-        }
-        return 0
-    }  
-    return 0
-}
-
-func readFile(path: String): Array<UInt8> { 
-    var data = Array<UInt8>()
-    var fs = File(path, OpenOption.Open(true, false) )
-    var readnum: Int64 = 0
-    if (fs.canRead()) {
-        data = fs.readToEnd()
-    }
-    return data
-}   
-func compareBuffer(input: Array<UInt8>, uncompr: ArrayList<UInt8>): Bool {
-    if (input.size != uncompr.size) {
-        return false
-    }
-    for (i in 0..input.size) {
-        if (input[i] != uncompr[i]) {
-            return false
-        }
-    }
-    return true
-}
-func checkResult(input: Array<UInt8>, uncompr: ArrayList<UInt8>, desc: String): Int64 {
-    if (compareBuffer(input, uncompr)) {
-        return 0
-    } else {
-        return -1
-    }
-}
-```
-
-运行结果如下：
-
-```cangjie
-0
-```
-
-
-#### 1.2 zlib 解压功能
-
-##### 1.2.1 主要接口
-
-###### class Zlib
-
-```cangjie
-public class Zlib { 
-    /*
-     * 将数组 inbuf 中的数据进行解压 
-     *
-     * 参数 inbuf - 将数组 inbuf 中的数据进行解压 
-     * 参数 wrap - 压缩文件格式，ZLIB
-     *
-     * 返回值 ArrayList<UInt8> - 解压后的数据封装成 ArrayList<UInt8> 格式返回 
-     */ 
-    public static func uncompress(inbuf: Array<UInt8>, wrap: ZLIB): ArrayList<UInt8>
-}
-```
-
-##### 1.2.2 示例
-
-代码如下：
-
-```cangjie
-import zlib4cj.*
-import std.collection.* 
-import std.io.*
-import std.os.posix.*
-import std.fs.*
-
-main() { 
-    var path: String = getcwd()
-    var fileName: String = "${path}/README.md"
-    var data: Array<UInt8> = readFile(fileName) 
-
-    // wrap: ZLIB success
-    if(testCompressAndUncompress(data) != 0) {
-        return -1
-    } 
-    return 0
-}
-
-func testCompressAndUncompress(data: Array<UInt8>): Int64 {
-    let buf: ArrayList<UInt8> = Zlib.compress(data, wrap: ZLIB)
-    let arr: Array<UInt8> = Array<UInt8>(buf.size, { i => buf[i] })
-    let result: ArrayList<UInt8> = Zlib.uncompress(arr, wrap: ZLIB)
-    return checkResult(data, result, "testCompressAndUncompress")     
-}
-func readFile(path: String): Array<UInt8> { 
-    var data = Array<UInt8>()
-    var fs = File(path, OpenOption.Open(true, false) )
-    var readnum: Int64 = 0
-    if (fs.canRead()) {
-        data = fs.readToEnd()
-    }
-    return data
-}   
-func compareBuffer(input: Array<UInt8>, uncompr: ArrayList<UInt8>): Bool {
-    if (input.size != uncompr.size) {
-        return false
-    }
-    for (i in 0..input.size) {
-        if (input[i] != uncompr[i]) {
-            return false
-        }
-    }
-    return true
-}
-func checkResult(input: Array<UInt8>, uncompr: ArrayList<UInt8>, desc: String): Int64 {
-    if (compareBuffer(input, uncompr)) {
-        return 0
-    } else {
-        return -1
-    }
-}
-```
-
-运行结果如下：
-
-```cangjie
-0
-```
-
-#### 1.3 其他接口
-##### 1.3.1 class Stream
+#### 1.1 压缩和解压的基类
+    
+    class Stream
 
 此类是流压缩和解压缩基类。
 
@@ -275,9 +88,11 @@ public open class Stream {
 }
 ```
 
-##### 1.3.2 class Deflate
+#### 1.2 压缩接口
 
-此类继承 Stream, 实现压缩功能，提供流式压缩接口 deflateInit 、 deflate 、 deflateBound 、 setGzipHeader 、 setDictionary 。
+    class Deflate
+
+    此类继承 Stream, 实现压缩功能，提供流式压缩接口 deflateInit 、 deflate 、 deflateBound 、 setGzipHeader 、 setDictionary 。
 
 ```
 public class Deflate <: Stream { 
@@ -288,12 +103,32 @@ public class Deflate <: Stream {
     
     /*
     * 初始化压缩参数、状态，为内部缓冲区申请内存 
-    * 参数 wrap - 压缩数据外包装类型，默认值为 ZLIB (压缩文件格式：ZLIB/DEFLATE) 
     * 参数 level - 压缩级别，默认值为 LEVEL_DEFAULT_COMPRESSION 
     *              (压缩级别 0-9， LEVEL_DEFAULT_COMPRESSION = 6) 
-    * 参数 wbits - 窗口位数，默认值为 DEF_WINDOW_BITS (窗口位数 8-15： 
-    *              DEF_WINDOW_BITS = 15) 
-    * 参数 mlevel - 内存级别，默认值为 DEF_MEM_LEVEL (内存级别： 
+    *
+    * 返回值 UInt32 - 返回执行 deflateInit 函数的状态值，如果正常执行完 
+    *                成返回值为 Z_OK (函数的返回值: Z_OK = 0) 
+    */ 
+    public func deflateInit(level: Int64): Int32
+    
+    /*
+    * 初始化压缩参数、状态，为内部缓冲区申请内存 
+    * 参数 level - 压缩级别，默认值为 LEVEL_DEFAULT_COMPRESSION 
+    *              (压缩级别 0-9， LEVEL_DEFAULT_COMPRESSION = 6) 
+    * 参数 wbits - 窗口位数，DEFLATE为-15, ZLIB为15, GZIP为(15+16)
+    *
+    * 返回值 UInt32 - 返回执行 deflateInit 函数的状态值，如果正常执行完 
+    *                成返回值为 Z_OK (函数的返回值: Z_OK = 0) 
+    */ 
+    public func deflateInit(level: Int64, wbits: Int64): Int32
+    
+    
+    /*
+    * 初始化压缩参数、状态，为内部缓冲区申请内存 
+    * 参数 lev - 压缩级别，默认值为 LEVEL_DEFAULT_COMPRESSION 
+    *              (压缩级别 0-9， LEVEL_DEFAULT_COMPRESSION = 6) 
+    * 参数 wbits - 窗口位数，DEFLATE为-15, ZLIB为15, GZIP为(15+16)
+    * 参数 memLevel - 内存级别，默认值为 DEF_MEM_LEVEL (内存级别： 
     *               memlevel 1-9, DEF_MEM_LEVEL = 8) 
     * 参数 strategy - 压缩策略，默认值为 Z_DEFAULT_STRATEGY，取值为： 
     *                 Z_DEFAULT_STRATEGY：20 
@@ -305,7 +140,7 @@ public class Deflate <: Stream {
     * 返回值 UInt32 - 返回执行 deflateInit 函数的状态值，如果正常执行完 
     *                成返回值为 Z_OK (函数的返回值: Z_OK = 0) 
     */ 
-    public func deflateInit(wrap!: WrapType = ZLIB, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wbits!: UInt32 = DEF_WINDOW_BITS, mlevel!: UInt32 = DEF_MEM_LEVEL, strategy!: UInt32 = Z_DEFAULT_STRATEGY): UInt32
+    public func deflateInit2(lev: Int64, wbits: Int64, memLevel: UInt32, strategy: UInt32): Int32
 
     /*
      * 压缩数据 
@@ -350,14 +185,23 @@ public class Deflate <: Stream {
      *                 为 Z_OK (函数的返回值: Z_OK = 0) 
      */ 
     public func setDictionary(dict: Array<UInt8>): UInt32
+    
+    /*
+     * 当压缩文件为gzip格式时，此命令用于设置gzip格式的标头信息。
+     *
+     * 参数 gzhead - gzip格式的标头信息 
+     *
+     * 返回值 UInt32 - 执行完成返回值 
+     *                 为 Z_OK (函数的返回值: Z_OK = 0) 
+     */ 
+    public func deflateSetHeader(gzhead: GZIPHeader): Int32 
 }
 
 ```
 
-
-##### 1.3.3 class Inflate
-
-此类实现解压功能, 提供流式压缩接口 inflateInit 、 inflate 、 getGzipHeader 、 setDictionary 、 inflateSync 。
+#### 1.2 解压接口
+    class Inflate
+    此类实现解压功能, 提供流式压缩接口 inflateInit 、 inflate 、 getGzipHeader 、 setDictionary 、 inflateSync 。
 
 ```
 public class Inflate <: Stream { 
@@ -367,17 +211,21 @@ public class Inflate <: Stream {
     public init() 
     
     /*
-     * 初始化解压参数、状态、内部缓冲区 
-     *
-     * 参数 wrap - 压缩数据外包装类型，默认值为 ZLIB (压缩文件格式: ZLIB/DEFLATE) 
-     * 参数 wbits - 窗口位数，默认值为 DEF_WINDOW_BITS (窗口位数: 
-     *              DEF_WINDOW_BITS = 15) 
-     * 参数 ischeck - 是否检查原始数据检验值和 gzip 头的检验值 
+     * 初始化解压参数、状态、部缓冲区, 适用于DEFLATE和ZLIB格式初始化函数 
      *
      * 返回值 UInt32 - 返回执行 inflateInit 函数的状态值，如果正常执行完成返回值 
      *                 为 Z_OK (函数的返回值: Z_OK = 0) 
      */ 
-    public func inflateInit(wrap!: WrapType = ZLIB, wbits!:UInt32 = DEF_WINDOW_BITS, ischeck!: Bool = true): UInt32
+    public func inflateInit(): UInt32
+
+    /*
+     * 初始化解压参数、状态、部缓冲区, 适用于DEFLATE,ZLIB和GZIP格式初始化函数, DEFLATE应为-15, ZLIB应为15, GZIP应为(15+16)
+     *
+     * 参数 wbits - 窗口字节数 
+     * 返回值 UInt32 - 返回执行 inflateInit2 函数的状态值，如果正常执行完成返回值 
+     *                 为 Z_OK (函数的返回值: Z_OK = 0) 
+     */ 
+    public func inflateInit2(wbits: Int32): UInt32
 
     /*
      * 解压数据 
@@ -420,22 +268,744 @@ public class Inflate <: Stream {
      *                 值为 Z_OK (函数的返回值: Z_OK = 0) 
      */ 
     public func inflateSync(): UInt32
-
+    
+    /*
+     * 用于在解压 gzip 格式数据流‌ 时获取文件头信息（如原始文件名、修改时间等元数据）,仅当解压时设置 wBits = 15 + 16时生效.
+     *
+     * 返回值 UInt32 - 返回 Z_OK 表示成功，Z_STREAM_ERROR 表示流状态非法 
+     */ 
+    public func getGzipHeader(gzhead: GZIPHeader): Int32 
 }
 ```
 
-##### 1.3.4 enum WrapType
+#### 1.3 流式压缩接口
 
-此枚举压缩文件格式：ZLIB、DEFLATE。
 
+##### 1.3.1 CompressOutputStream
+    CompressOutputStream
 ```cangjie
-public enum WrapType { 
-    | ZLIB 
-    | DEFLATE 
+/*
+ * 类名 - CompressOutputStream
+ * 功能 - CompressOutputStream基类
+ */
+public open class CompressOutputStream  {
+
+    /*
+     * 构造函数 
+     * 参数 out - 输出流
+     */
+    public init init (out: OutputStream)
+
+    /*
+     * 构造函数 
+     * 参数 out - 输出流
+     * 参数 aotuOutClose - 是否默认关闭输出流
+     */
+    public init init (out: OutputStream, aotuOutClose: Bool)
+
+    /*
+     * 构造函数 
+     * 参数 out - 输出流
+     * 参数 deflater - 压缩类Deflate
+     */
+    public init init (out: OutputStream, deflater: Deflate)
+
+    /*
+     * 构造函数 
+     * 参数 out - 输出流
+     * 参数 deflater - 压缩类Deflate
+     * 参数 level - 压缩级别
+     */
+    public init init (out: OutputStream, deflater: Deflate, level: UInt64)
+
+    /*
+     * 构造函数 
+     * 参数 out - 输出流
+     * 参数 deflater - 压缩类Deflate
+     * 参数 size - 压缩缓存大小
+     */
+    public init init (out: OutputStream, deflater: Deflate, size: Int64)
+
+    /*
+     * 构造函数 
+     * 参数 out - 输出流
+     * 参数 deflater - 压缩类Deflate
+     * 参数 level - 压缩级别
+     * 参数 size - 压缩缓存大小
+     */
+    public init init (out: OutputStream, deflater: Deflate, level: UInt64, size: Int64)
+
+    /*
+     * 构造函数 
+     * 参数 out - 输出流
+     * 参数 deflater - 压缩类Deflate
+     * 参数 size - 压缩缓存大小
+     * 参数 aotuOutClose - 是否默认关闭输出流
+     */
+    public init init (out: OutputStream, deflater: Deflate, size: Int64, aotuOutClose: Bool)
+
+    /*
+     * 功能 - 设置字典
+     * 
+     * 参数 dict - 字典数组
+     * 返回值 Int32 - 成功返回Z_OK
+     */
+    public func setDictionary (dict: Array < UInt8 >) : Int32
+
+    /*
+     * 功能 - 写入需要压缩的数据
+     * 
+     * 参数 buffer - 压缩数据
+     * 返回值 Unit - Unit
+     */
+    public func write (buffer: Array < Byte >) : Unit
+
+    /*
+     * 功能 - 刷入输出流中, 若此流中数据已刷完或无数据刷入的情况下, 调用此方法可能无法刷出数据流
+     * 
+     * 返回值 Unit - Unit
+     */
+    public func flush () : Unit
+
+    /*
+     * 功能 - 关闭流
+     * 
+     * 返回值 Unit - Unit 
+     */
+    public func close () : Unit
+
+    /*
+     * 功能 - 输出流完成
+     * 
+     * 返回值 Unit - Unit
+     */
+    public func finish () : Unit
 }
+
+```
+##### 1.3.2 DeflaterOutputStream类
+```cangjie
+/*
+ * 类名 - DeflaterOutputStream
+ * 功能 - DEFLATE格式流式压缩
+ */
+public class DeflaterOutputStream <: CompressOutputStream {
+
+    /*
+     * 构造函数 
+     * 参数 out - 输出流
+     */
+    public init init (out: OutputStream)
+    
+    /*
+     * 构造函数 
+     * 参数 level - 压缩级别
+     * 参数 out - 输出流
+     */
+    public init(out: OutputStream, level: Int64)
+}
+
+```
+##### 1.3.3 GzipOutputStream类
+```cangjie
+/*
+ * 类名 - GzipOutputStream
+ * 功能 - Gzip格式流式压缩
+ */
+public class GzipOutputStream <: CompressOutputStream {
+
+    /*
+     * 构造函数 
+     * 参数 out - 输出流
+     */
+    public init init (out: OutputStream)
+    
+    /*
+     * 构造函数 
+     * 参数 level - 压缩级别
+     * 参数 out - 输出流
+     */
+    public init(out: OutputStream, level: Int64)
+}
+
+```
+##### 1.3.4 ZlibOutputStream类
+```cangjie
+/*
+ * 类名 - ZlibOutputStream
+ * 功能 - Zlib格式流式压缩
+ */
+public class ZlibOutputStream <: CompressOutputStream {
+
+    /*
+     * 构造函数 
+     * 参数 out - 输出流
+     */
+    public init init (out: OutputStream)    
+    
+    /*
+     * 构造函数 
+     * 参数 level - 压缩级别
+     * 参数 out - 输出流
+     */
+    public init(out: OutputStream, level: Int64)
+}
+
+```
+##### 1.3.5 CompressInputStream类
+```cangjie
+/*
+ * 类名 - CompressInputStream
+ * 功能 - 压缩输入流
+ */
+public open class CompressInputStream  {
+
+    /*
+     * 构造函数 
+     * 参数 input - 输入流
+     */
+    public init init (input: InputStream)
+
+    /*
+     * 构造函数 
+     * 参数 input - 输入流
+     * 参数 aotuOutClose - 是否关闭输入流
+     */
+    public init init (input: InputStream, aotuOutClose: Bool)
+
+    /*
+     * 构造函数 
+     * 参数 input - 输入流
+     * 参数 deflater - 压缩类Deflate
+     */
+    public init init (input: InputStream, deflater: Deflate)
+
+    /*
+     * 构造函数 
+     * 参数 input - 输入流
+     * 参数 deflater - 压缩类Deflate
+     * 参数 level - 压缩级别
+     */
+    public init init (input: InputStream, deflater: Deflate, level: UInt64)
+
+    /*
+     * 构造函数 
+     * 参数 input - 输入流
+     * 参数 deflater - 压缩类Deflate
+     * 参数 size - 压缩级别
+     */
+    public init init (input: InputStream, deflater: Deflate, size: Int64)
+
+    /*
+     * 构造函数 
+     * 参数 input - 输入流
+     * 参数 deflater - 压缩类Deflate
+     * 参数 level - 压缩级别
+     * 参数 size - 压缩缓存大小
+     */
+    public init init (input: InputStream, deflater: Deflate, level: UInt64, size: Int64)
+
+    /*
+     * 构造函数 
+     * 参数 input - 输入流
+     * 参数 deflater - 压缩类Deflate
+     * 参数 size - 压缩缓存大小
+     * 参数 aotuOutClose - 是否关闭输入流
+     */
+    public init init (input: InputStream, deflater: Deflate, size: Int64, aotuOutClose: Bool)
+
+    /*
+     * 功能 - 从输入流中读取已经压缩的数据
+     * 
+     * 参数 buffer - 已经压缩的数据
+     * 参数 onceInput - 是否是一次性输入
+     * 返回值 Int64 - 已压缩的数据流长度
+     */
+    public func read (buffer: Array < Byte >, onceInput!: Bool = true) : Int64
+
+    /*
+     * 功能 - 输入流关闭
+     * 
+     * 返回值 Unit - Unit
+     */
+    public func close () : Unit
+
+    /*
+     * 功能 - 输入流结束
+     * 
+     * 返回值 Unit - Unit
+     */
+    public func finish () : Unit
+}
+
+```
+##### 1.3.6 DeflaterInputStream类
+```cangjie
+/*
+ * 类名 - DeflaterInputStream
+ * 功能 - DEFLATE格式流式压缩
+ */
+public class DeflaterInputStream <: CompressInputStream {
+
+    /*
+     * 构造函数 
+     * 参数 input - 输入流
+     */
+    public init init (input: InputStream)
+    
+    /*
+     * 构造函数 
+     * 参数 level - 压缩级别
+     * 参数 out - 输入流
+     */
+    public init(input: InputStream, level: Int64)
+}
+
+```
+##### 1.3.7 GzipInputStream类
+```cangjie
+/*
+ * 类名 - GzipInputStream
+ * 功能 - Gzip格式流式压缩
+ */
+public class GzipInputStream <: CompressInputStream {
+
+    /*
+     * 构造函数 
+     * 参数 input - 输入流
+     */
+    public init init (input: InputStream)
+    
+    /*
+     * 构造函数 
+     * 参数 level - 压缩级别
+     * 参数 out - 输入流
+     */
+    public init(input: InputStream, level: Int64)
+}
+
+```
+##### 1.3.8 ZlibInputStream类
+```cangjie
+/*
+ * 类名 - ZlibInputStream
+ * 功能 - Zlib格式流式压缩
+ */
+public class ZlibInputStream <: CompressInputStream {
+
+    /*
+     * 构造函数 
+     * 参数 input - 输入流
+     */
+    public init init (input: InputStream)
+    
+    /*
+     * 构造函数 
+     * 参数 level - 压缩级别
+     * 参数 out - 输入流
+     */
+    public init(input: InputStream, level: Int64)
+}
+
 ```
 
-##### 1.3.5 zutil.cj全局方法
+#### 1.4 流式解压接口
+
+##### 1.4.1 InflaterInputStream类
+```cangjie
+/*
+ * 类名 - InflaterInputStream
+ * 功能 - DEFLATE格式的解压流
+ */
+public open class InflaterInputStream <: Inflater & InputStream {
+
+    /*
+     * 构造函数 
+     * 参数 inputStream - 输入流
+     */
+    public init init (inputStream: InputStream)
+
+    /*
+     * 构造函数 
+     * 参数 inputStream - 输入流
+     * 参数 bufferSize - 缓存大小
+     */
+    public init init (inputStream: InputStream, bufferSize: Int64)
+
+    /*
+     * 功能 - 
+     * 
+     * 参数 buffer - 读取的已解压的数据流
+     * 返回值 Int64 - 已解压数据流长度
+     */
+    public func read (buffer: Array < Byte >) : Int64
+
+    /*
+     * 功能 - 获取未读取完毕的输入流长度
+     * 
+     * 返回值 Int64 - 未读取完毕的输入流长度
+     */
+    public func getRemaining () : Int64
+
+    /*
+     * 功能 - 输入流关闭
+     * 
+     * 返回值 Unit - Unit
+     */
+    public func close () : Unit
+}
+
+```
+##### 1.4.2 InflaterOutputStream类
+```cangjie
+/*
+ * 类名 - InflaterOutputStream
+ * 功能 - DEFLATE输出流
+ */
+public open class InflaterOutputStream <: Resource & OutputStream {
+
+    /*
+     * 构造函数 
+     * 参数 outputStream - 输出流
+     */
+    public init init (outputStream: OutputStream)
+
+    /*
+     * 功能 - 写出数据到输出流
+     * 
+     * 参数 buffer - 写出需要解压的数据
+     * 返回值 
+     */
+    public override func write (buffer: Array < Byte >)
+
+    /*
+     * 功能 - 刷新数据到输出流中
+     * 
+     * 返回值 Unit - Unit
+     */
+    public func flush () : Unit
+
+    /*
+     * 功能 - 关闭流
+     * 
+     * 返回值 Unit - Unit 
+     */
+    public open func close () : Unit
+
+    /*
+     * 功能 - 输出流是否关闭
+     * 
+     * 返回值 Bool - 输出流是否关闭
+     */
+    public open func isClosed () : Bool
+
+    /*
+     * 功能 - 获取解压的总数据长度
+     * 
+     * 返回值 Int64 - 解压的总数据长度
+     */
+    public func getTotalIn () : Int64
+
+    /*
+     * 功能 - 获取已解压的总数据长度
+     * 
+     * 返回值 Int64 - 已解压的总数据长度
+     */
+    public func getTotalOut () : Int64
+
+    /*
+     * 功能 - 获取未解压的总数据长度
+     * 
+     * 返回值 Int64 - 未解压的总数据长度
+     */
+    public func getAvailIn () : Int64
+
+    /*
+     * 功能 - 获取未解压的数组
+     * 
+     * 返回值 Array < Byte > - 未解压的数组
+     */
+    public func getAvailInArray () : Array < Byte >
+
+    /*
+     * 功能 - 获取解压类
+     * 
+     * 返回值 Inflate - 获取解压类 
+     */
+    public func getInflater () : Inflate
+
+    /*
+     * 功能 - 获取未解压的数据流长度
+     * 
+     * 返回值 Int64 - 未解压的数据流长度
+     */
+    public func getRemaining () : Int64
+}
+
+```
+##### 1.4.3 UnZlibInputStream类
+```cangjie
+/*
+ * 类名 - UnZlibInputStream
+ * 功能 - ZLIB格式的输出流
+ */
+public class UnZlibInputStream <: InflaterInputStream {
+
+    /*
+     * 构造函数 
+     * 参数 inputStream - 输出流
+     */
+    public init init (inputStream: InputStream)
+
+    /*
+     * 构造函数 
+     * 参数 inputStream - 输出流
+     * 参数 bufferSize - 缓存大小
+     */
+    public init init (inputStream: InputStream, bufferSize: Int64)
+}
+
+```
+##### 1.4.4 GunzipInputStream类
+```cangjie
+/*
+ * 类名 - GunzipInputStream
+ * 功能 - GZIP格式的解压输入流
+ */
+public class GunzipInputStream <: InflaterInputStream {
+
+    /*
+     * 构造函数 
+     * 参数 inputStream - 输入流
+     */
+    public init init (inputStream: InputStream)
+
+    /*
+     * 构造函数 
+     * 参数 inputStream - 输入流
+     * 参数 bufferSize - 缓存大小
+     */
+    public init init (inputStream: InputStream, bufferSize: Int64)
+}
+
+```
+##### 1.4.5 UnZlibOutputStream类
+```cangjie
+/*
+ * 类名 - UnZlibOutputStream
+ * 功能 - ZLIB解压的输出流
+ */
+public class UnZlibOutputStream <: InflaterOutputStream {
+
+    /*
+     * 构造函数 
+     * 参数 output - 输出流
+     */
+    public init init (output: OutputStream)
+
+    /*
+     * 构造函数 
+     * 参数 output - 输出流
+     * 参数 bufferSize - 缓存大小
+     */
+    public init init (output: OutputStream, bufferSize: Int64)
+}
+
+```
+##### 1.4.6 GunzipOutputStream类
+```cangjie
+/*
+ * 类名 - GunzipOutputStream
+ * 功能 - GZIP解压的输出流
+ */
+public class GunzipOutputStream <: InflaterOutputStream {
+
+    /*
+     * 构造函数 
+     * 参数 output - 输出流
+     */
+    public init init (output: OutputStream)
+
+    /*
+     * 构造函数 
+     * 参数 output - 输出流
+     * 参数 bufferSize - 缓存大小
+     */
+    public init init (output: OutputStream, bufferSize: Int64)
+}
+
+```
+##### 1.4.7 AutoDecompressInputStream类
+```cangjie
+/*
+ * 类名 - AutoDecompressInputStream
+ * 功能 - 自动识别格式的解压输入流
+ */
+public open class AutoDecompressInputStream <: InputStream {
+
+    /*
+     * 构造函数 
+     * 参数 inputStream - 输入流
+     */
+    public init init (inputStream: InputStream)
+
+    /*
+     * 功能 - 设置字典
+     * 
+     * 参数 dict - 设置字典
+     * 返回值 Unit - Unit
+     */
+    public func setDictionary (dict: Array < UInt8 >) : Unit
+
+    /*
+     * 功能 - 读取已解压的数据到buffer中
+     * 
+     * 参数 buffer - 已解压的数据
+     * 返回值 Int64 - 已解压的数据长度
+     */
+    public func read (buffer: Array < Byte >) : Int64
+
+    /*
+     * 功能 - 获取未解压的数据长度
+     * 
+     * 返回值 Int64 - 未解压的数据长度
+     */
+    public func getRemaining () : Int64
+
+    /*
+     * 功能 - 关闭流
+     * 
+     * 返回值 Unit - Unit
+     */
+    public func close () : Unit
+
+    /*
+     * 功能 - 获取解压的总数据长度
+     * 
+     * 返回值 Int64 - 获取解压的总数据长度
+     */
+    public func getTotalIn () : Int64
+
+    /*
+     * 功能 - 获取解压的总数据长度
+     * 
+     * 返回值 Int64 - 解压的总数据长度
+     */
+    public func getTotalOut () : Int64
+
+    /*
+     * 功能 - 获取已解压的总数据长度
+     * 
+     * 返回值 Array < Byte > - 已解压的总数据长度
+     */
+    public func getAvailInArray () : Array < Byte >
+
+    /*
+     * 功能 - 获取解压类
+     * 
+     * 返回值 Inflate - 获取解压类
+     */
+    public func getInflater () : Inflate
+
+    /*
+     * 功能 - 是否关闭
+     * 
+     * 返回值 Bool - 是否关闭
+     */
+    public open func isClosed () : Bool
+}
+
+```
+##### 1.4.8 AutoDecompressOutputStream类
+```cangjie
+/*
+ * 类名 - AutoDecompressOutputStream
+ * 功能 - 自动识别格式的解压输入流
+ */
+public open class AutoDecompressOutputStream <: Resource & OutputStream {
+
+    /*
+     * 构造函数 
+     * 参数 inputStream - 输入流
+     */
+    public init init (inputStream: OutputStream)
+
+    /*
+     * 功能 - 设置字典
+     * 
+     * 参数 dict - 设置字典
+     * 返回值 Unit - Unit
+     */
+    public func setDictionary (dict: Array < UInt8 >) : Unit
+
+    /*
+     * 功能 - 写出解压的数据到输出流中
+     * 
+     * 参数 buffer - 解压的数据
+     * 返回值 Unit - Unit
+     */
+    public func write (buffer: Array < Byte >) : Unit
+
+    /*
+     * 功能 - 获取未解压的数据长度
+     * 
+     * 返回值 Int64 - 未解压的数据长度
+     */
+    public func getRemaining () : Int64
+
+    /*
+     * 功能 - 刷出数据到输出流中
+     * 
+     * 返回值 Unit - Unit
+     */
+    public func flush () : Unit
+
+    /*
+     * 功能 - 关闭流
+     * 
+     * 返回值 Unit - Unit
+     */
+    public func close () : Unit
+
+    /*
+     * 功能 - 获取解压的总数据长度
+     * 
+     * 返回值 Int64 - 获取解压的总数据长度
+     */
+    public func getTotalIn () : Int64
+
+    /*
+     * 功能 - 获取解压的总数据长度
+     * 
+     * 返回值 Int64 - 解压的总数据长度
+     */
+    public func getTotalOut () : Int64
+
+    /*
+     * 功能 - 获取已解压的总数据长度
+     * 
+     * 返回值 Array < Byte > - 已解压的总数据长度
+     */
+    public func getAvailInArray () : Array < Byte >
+
+    /*
+     * 功能 - 获取解压类
+     * 
+     * 返回值 Inflate - 获取解压类
+     */
+    public func getInflater () : Inflate
+
+    /*
+     * 功能 - 是否关闭
+     * 
+     * 返回值 Bool - 是否关闭
+     */
+    public open func isClosed () : Bool
+}
+
+```
+
+#### 1.5 全局方法
 ```cangjie
 /*
  * adler32校验
@@ -458,143 +1028,4 @@ public func adler32(check: UInt32, buf: Array<UInt8>, start: Int64, length: Int6
  *
  */ 
 public func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int64): UInt32
-```
-##### 1.3.6 class ReturnValue（内部使用）
-```cangjie
-/*
- * 构造函数
- *
- * 参数 rtype - 返回值类型 
- * 参数 value - 返回值内容 
- *
- */ 
-public init(rtype!: ReturnType = OTHER, value!: Int64 = 0) {
-    this.rtype = rtype
-    this.value = value
-}
-
-/*
- * 清空方法 
- */ 
-public func clear() {
-    rtype = OTHER
-    value = 0
-}
-```
-##### 1.3.7 示例
-Deflate 和 Inflate 的使用
-
-代码如下：
-
-```cangjie
-import zlib4cj.* 
-import std.collection.* 
-import std.io.*
-import std.os.posix.*
-import std.fs.*
-
-main() { 
-    var fileName: String = "${path}/zlib_01_test.md"
-    var data: Array<UInt8> = readFile(fileName) 
-    // Normal data test deflateStored, result: success
-    testDeflateStored(data)  
-}
-
-func testDeflateStored(data: Array<UInt8>): Unit { 
-    compressAndUncompressTestStored(data, "this is dictionary")
-}
-
-func compressAndUncompressTestStored(data: Array<UInt8>, strDictionary: String): Unit { 
-    let buf: Array<UInt8> = compressTestStored(data, strDictionary) 
-    let retbuf: ArrayList<UInt8> = uncompressTestStored(buf, strDictionary)
-    checkResult(data, retbuf, "testDeflateStored: " + strDictionary)     
-}
-
-func compressTestStored(inbuf: Array<UInt8>, strDictionary: String): Array<UInt8> { 
-    var deflate: Deflate = Deflate() 
-    var outlen: Int64 = deflate.deflateBound(inbuf.size) 
-    var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0) 
-    deflate.setInBuf(inbuf) 
-    deflate.setOutBuf(outbuf) 
-
-    if (deflate.deflateInit(level: LEVEL_NO_COMPRESSION) != Z_OK) { 
-        println("error compressTestStored() -> deflateInit(): ${deflate.message}") 
-    }
-    if (deflate.setDictionary(strDictionary.toArray()) != Z_OK) {
-        println("error compressTestStored() -> setDictionary(): ${deflate.message}") 
-    }
-    if (deflate.deflate(Z_FINISH) != Z_STREAM_END) { 
-        println("error compressTestStored() -> deflate(): ${deflate.message}") 
-    }
-    var retbuf: Array<UInt8> = outbuf[0..deflate.getOutDataLength()] 
-    return retbuf 
-}
-func uncompressTestStored(inbuf: Array<UInt8>, strDictionary: String): ArrayList<UInt8> { 
-    var retbuf: ArrayList<UInt8> = ArrayList<UInt8>() 
-    var outbuf: Array<UInt8> = Array<UInt8>(inbuf.size, item: 0) 
-    var inflate: Inflate = Inflate() 
-    inflate.setInBuf(inbuf) 
-    inflate.setOutBuf(outbuf) 
-    if (inflate.inflateInit() != Z_OK) { 
-        println("error uncompressTestStored() -> inflateInit(): ${inflate.message}") 
-    }
-    var ret: UInt32
-    while (true) { 
-        ret = inflate.inflate(Z_NO_FLUSH)
-        match { 
-            case ret == Z_NEED_DICT =>
-                if (inflate.setDictionary(strDictionary.toArray()) != Z_OK) { 
-                    println("error uncompressTestStored() -> setDictionary(): ${inflate.message}") 
-                } 
-            case ret == Z_OK => 
-                if (inflate.isHaveOutData()) { 
-                    retbuf.appendAll(outbuf[0..inflate.getOutDataLength()]) 
-                    inflate.resetOutBuf() 
-                } 
-            case ret == Z_STREAM_END => 
-                if (inflate.isHaveOutData()) {
-                    retbuf.appendAll(outbuf[0..inflate.getOutDataLength()]) 
-                    inflate.resetOutBuf() 
-                }
-                break 
-            case _ => 
-                println("error uncompressTestStored() -> inflate(): ${inflate.message}") 
-                break 
-        } 
-    }
-    return retbuf 
-}
-func readFile(path: String): Array<UInt8> { 
-    var data = Array<UInt8>()
-    var fs = File(path, OpenOption.Open(true, false) )
-    var readnum: Int64 = 0
-    if (fs.canRead()) {
-        data = fs.readToEnd()
-    }
-    return data
-} 
-func compareBuffer(input: Array<UInt8>, uncompr: ArrayList<UInt8>): Bool {
-    if (input.size != uncompr.size) {
-        return false
-    }
-    for (i in 0..input.size) {
-        if (input[i] != uncompr[i]) {
-            return false
-        }
-    }
-    return true
-}
-func checkResult(input: Array<UInt8>, uncompr: ArrayList<UInt8>, desc: String): Unit {
-    if (compareBuffer(input, uncompr)) {
-        print("successed: ${desc}\n")
-    } else {
-        print("failed: ${desc}\n")
-    }
-}
-```
-
-运行结果如下：
-
-```cangjie
-successed: testDeflateStored: this is dictionary
 ```

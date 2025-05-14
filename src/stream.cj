@@ -110,9 +110,9 @@ public open class Stream {
         if (start + length > buf.size) {
             length = buf.size - start
         }
-        next_in = buf
-        pos_in = start
-        avail_in = length
+        this.next_in = buf
+        this.pos_in = start
+        this.avail_in = length
         return length
     }
 
