@@ -24,7 +24,7 @@ namespace pako4cj {
   }
 
   export function deflateRaw(data: Uint8Array, level?: number | undefined): Uint8Array {
-    let result = lib.deflate(data, level)
+    let result = lib.deflateRaw(data, level)
     return result;
   }
 
@@ -45,10 +45,12 @@ namespace pako4cj {
 
 
   export function ungzip(data: Uint8Array): Uint8Array {
-    let a = lib.gzip(data)
+    let a = lib.ungzip(data)
     return new Uint8Array(a);
   }
 }
+
+export {pako4cj};
 
 
 

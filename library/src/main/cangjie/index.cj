@@ -6,12 +6,14 @@ internal import ohos.ark_interop.JSCallInfo
 internal import ohos.ark_interop.JSValue
 internal import cj_res_library.app
 
-func testCJ(runtime: JSContext, callInfo: JSCallInfo): JSValue {
-    let value = callInfo[0].toString(runtime)
-    let result = "Hello ${value}"
-    runtime.string(result).toJSValue()
-}
 
 let EXPORT_MODULE = JSModule.registerModule {
-    runtime, exports => exports["testCJ"] = runtime.function(testCJ).toJSValue()
+    runtime, exports =>
+        exports["deflate"] = runtime.function(deflate).toJSValue()
+        exports["deflateRaw"] = runtime.function(deflateRaw).toJSValue()
+        exports["gzip"] = runtime.function(gzip).toJSValue()
+        exports["inflate"] = runtime.function(inflate).toJSValue()
+        exports["inflateRaw"] = runtime.function(inflateRaw).toJSValue()
+        exports["ungzip"] = runtime.function(ungzip).toJSValue()
+
 }

@@ -15,7 +15,7 @@
 
 import pako, { constants } from 'pako';
 import prompt from '@ohos.promptAction';
-import { Zlib } from 'library';
+import { pako4cj } from 'library';
 
 @Entry
 @Component
@@ -157,25 +157,25 @@ struct deflateDemo {
   }
 
   DeflateTest1() {
-    let chunk1 = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    let chunk2 = new Uint8Array([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
-
-    let deflateOptions:pako.DeflateOptions = { level: 3 };
-    const deflate: pako.Deflate = new pako.Deflate(deflateOptions);
-    deflate.push(chunk1, false);
-    deflate.push(chunk2, true);
-    let deflateArray: Uint8Array | undefined = deflate.result
-    this.Deflate1 = deflateArray?.toString()
-    let err: string | number = deflate.err != constants.Z_OK ? deflate.msg : constants.Z_OK
-    prompt.showToast({ message: "" + err, duration: 4000 })
+    // let chunk1 = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    // let chunk2 = new Uint8Array([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+    //
+    // let deflateOptions:pako.DeflateOptions = { level: 3 };
+    // const deflate: pako.Deflate = new pako.Deflate(deflateOptions);
+    // deflate.push(chunk1, false);
+    // deflate.push(chunk2, true);
+    // let deflateArray: Uint8Array | undefined = deflate.result
+    // this.Deflate1 = deflateArray?.toString()
+    // let err: string | number = deflate.err != constants.Z_OK ? deflate.msg : constants.Z_OK
+    // prompt.showToast({ message: "" + err, duration: 4000 })
+    prompt.showToast({ message: "暂不支持流式压缩", duration: 4000 })
   }
 
   DeflateTest2() {
     const data = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    // let array = new Uint8Array([120, 156, 99, 100, 98, 102, 97, 101, 99, 231, 224, 4, 0, 0, 174, 0, 46])
-    let array = new Uint8Array([120, 94, 99, 100, 98, 102, 97, 101, 99, 231, 224, 4, 0, 0, 174, 0, 46])
+    let array = new Uint8Array([120, 156, 99, 100, 98, 102, 97, 101, 99, 231, 224, 4, 0, 0, 174, 0, 46])
 
-    let deflateArray: Uint8Array | undefined = Zlib.commpress(data,6,1)
+    let deflateArray: Uint8Array | undefined = pako4cj.deflate(data)
 
     // let deflateArray: Uint8Array | undefined = pako.deflate(data)
     this.Deflate2 = deflateArray?.toString()
@@ -185,7 +185,8 @@ struct deflateDemo {
 
   DeflateTest3() {
     let data = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9])
-    let deflateArray: Uint8Array | undefined = pako.deflateRaw(data)
+    let deflateArray: Uint8Array | undefined = pako4cj.deflateRaw(data)
+    // let deflateArray: Uint8Array | undefined = pako.deflateRaw(data)
     let array = new Uint8Array([99, 100, 98, 102, 97, 101, 99, 231, 224, 4, 0])
     this.Deflate3 = deflateArray?.toString()
     let result: Boolean = (deflateArray?.toString() === array.toString())
@@ -194,21 +195,23 @@ struct deflateDemo {
   }
 
   InflateInflateTest() {
-    const chunk1 = new Uint8Array([120, 94, 99, 100, 98, 102, 97, 101, 99, 231, 224])
-    const chunk2 = new Uint8Array([228, 226, 230, 225, 229, 227, 23, 16, 20, 18, 6, 0, 5, 69, 0, 191]);
-    const inflate: pako.Inflate = new pako.Inflate();
-
-    inflate.push(chunk1, false);
-    inflate.push(chunk2, true); // true -> last chunk
-
-    let err: string | number = inflate.err != constants.Z_OK ? inflate.msg : constants.Z_OK
-    this.Inflate = inflate.result?.toString()
-    prompt.showToast({ message: "" + err, duration: 4000 })
+    // const chunk1 = new Uint8Array([120, 94, 99, 100, 98, 102, 97, 101, 99, 231, 224])
+    // const chunk2 = new Uint8Array([228, 226, 230, 225, 229, 227, 23, 16, 20, 18, 6, 0, 5, 69, 0, 191]);
+    // const inflate: pako.Inflate = new pako.Inflate();
+    //
+    // inflate.push(chunk1, false);
+    // inflate.push(chunk2, true); // true -> last chunk
+    //
+    // let err: string | number = inflate.err != constants.Z_OK ? inflate.msg : constants.Z_OK
+    // this.Inflate = inflate.result?.toString()
+    // prompt.showToast({ message: "" + err, duration: 4000 })
+    prompt.showToast({ message: "暂不支持流式解压", duration: 4000 })
   }
 
   InflateInflateRawTest() {
     const chunk1 = new Uint8Array([99, 100, 98, 102, 97, 101, 99, 231, 224, 4, 0])
-    const inflate: string | Uint8Array | undefined = pako.inflateRaw(chunk1);
+    const inflate: string | Uint8Array | undefined = pako4cj.inflateRaw(chunk1);
+    // const inflate: string | Uint8Array | undefined = pako.inflateRaw(chunk1);
     this.Inflate2 = inflate?.toString()
     let array = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9])
     let result: Boolean = (inflate?.toString() === array.toString())
@@ -217,9 +220,9 @@ struct deflateDemo {
 
   ungzipTest() {
     let array = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    let ungzipTestData:pako.DeflateOptions = { gzip: true, level: 9 };
-    let gzip: Uint8Array | undefined = pako.gzip(array, ungzipTestData);
-    let ungzip: string | Uint8Array | undefined = pako.ungzip(gzip);
+    // let ungzipTestData:pako.DeflateOptions = { gzip: true, level: 9 };
+    let gzip: Uint8Array | undefined = pako4cj.gzip(array, 9);
+    let ungzip: string | Uint8Array | undefined = pako4cj.ungzip(gzip);
     this.ungzip1 = ungzip?.toString();
     let result: Boolean = (ungzip?.toString() === array.toString());
     prompt.showToast({ message: result.toString(), duration: 4000 });

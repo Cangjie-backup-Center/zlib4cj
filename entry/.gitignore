@@ -4,3 +4,5 @@
 /build
 /.cxx
 /.test
+/src/main/resources/rawfile/10MB.txt
+/src/main/resources/rawfile/100MB.txt

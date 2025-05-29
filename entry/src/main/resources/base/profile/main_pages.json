@@ -1,6 +1,15 @@
 {
   "src": [
     "pages/Index",
-    "pages/PakoTest"
+    "pages/PakoTest",
+    "pages/pako",
+    "pages/pakoHybird",
+    "pages/zlib4cj_page",
+    "pages/part/fflateTest",
+    "pages/part/fflateStringTest",
+    "pages/All/fflateStringAllTest",
+    "pages/part/fflateArrayBufferTest",
+    "pages/All/fflateArrayBufferAllTest",
+    "pages/All/fflateAllTest"
   ]
 }

@@ -1,3 +1,2 @@
-export { MainPage } from './src/main/ets/components/MainPage'
 
-export { Zlib } from './src/main/ets/components/ArkZlib'
+export { pako4cj } from './src/main/ets/components/PakoArk'

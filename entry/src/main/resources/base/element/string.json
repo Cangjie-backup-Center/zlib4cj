@@ -13,12 +13,12 @@
       "value": "label"
     },
     {
-      "name": "Jump_to_gzip",
-      "value": "Jump to gzip"
+      "name": "Jump_to_bench_arkts",
+      "value": "Jump to arkts bench"
     },
     {
-      "name": "Jump_to_deflateDemo",
-      "value": "Jump to deflateDemo"
+      "name": "Jump_to_bench_cangjie",
+      "value": "Jump to cangjie bench"
     },
     {
       "name": "Jump_to_pakoTes",

@@ -9,8 +9,10 @@ import ohos.ark_interop_helper.*
 import ohos.ark_interop.*
 import compress.zlib.CompressOutputStream
 import compress.zlib.DecompressOutputStream
+import compress.zlib.DecompressInputStream
 import compress.zlib.WrapType as StdxWrapType
 import compress.zlib.CompressLevel
+import std.io.*
 
 func deflate(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
     let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
@@ -20,7 +22,7 @@ func deflate(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
         Int64(callInfo[1].toNumber())
     }
     let arr: Array<Byte> = Zlib.compress(value0, wrap: WrapType.ZLIB).toArray()
-    jsContext.arrayBuffer(arr).toJSValue()
+    return jsContext.arrayBuffer(arr).toUInt8ArrayJSValue()
 }
 
 func deflateRaw(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
@@ -31,7 +33,7 @@ func deflateRaw(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
         Int64(callInfo[1].toNumber())
     }
     let arr: Array<Byte> = Zlib.compress(value0, wrap: WrapType.DEFLATE).toArray()
-    jsContext.arrayBuffer(arr).toJSValue()
+    return jsContext.arrayBuffer(arr).toUInt8ArrayJSValue()
 }
 
 func gzip(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
@@ -48,37 +50,56 @@ func gzip(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
             CompressLevel.DefaultCompression
         }
     }
+    let in_ = ByteArrayStream()
+    in_.write(value0)
     let out_ = ByteArrayStream()
-    var compressOutputStream: CompressOutputStream =
-        CompressOutputStream(out_, wrap: StdxWrapType.GzipFormat, compressLevel: value1 ,bufLen: 10000)
-    compressOutputStream.write(value0)
+    var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
+    var compressOutputStream: CompressOutputStream = CompressOutputStream(out_, wrap: StdxWrapType.GzipFormat, compressLevel: value1 , bufLen: 10000)
+    while (true) {
+        var readNum = in_.read(tempBuf)
+        if (readNum > 0) {
+            compressOutputStream.write(tempBuf[0..readNum])
+        } else {
+            break
+        }
+    }
     compressOutputStream.flush()
     compressOutputStream.close()
-    jsContext.arrayBuffer(out_.readToEnd()).toJSValue()
+    return jsContext.arrayBuffer(out_.readToEnd()).toUInt8ArrayJSValue()
 }
 
 func inflate(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
     let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
     let arr: Array<Byte> = Zlib.uncompress(value0, wrap: WrapType.ZLIB).toArray()
-    jsContext.arrayBuffer(arr).toJSValue()
+    return jsContext.arrayBuffer(arr).toUInt8ArrayJSValue()
 }
 
 func inflateRaw(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
     let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
     let arr: Array<Byte> = Zlib.uncompress(value0, wrap: WrapType.DEFLATE).toArray()
-    jsContext.arrayBuffer(arr).toJSValue()
+    return jsContext.arrayBuffer(arr).toUInt8ArrayJSValue()
 }
 
 func ungzip(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
     let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
-    let out_ = ByteArrayStream()
-    var compressOutputStream: DecompressOutputStream = DecompressOutputStream(out_, wrap: StdxWrapType.GzipFormat, bufLen: 10000)
-    compressOutputStream.write(value0)
-    compressOutputStream.flush()
-    compressOutputStream.close()
-    jsContext.arrayBuffer(out_.readToEnd()).toJSValue()
-}
 
+    let in_ = ByteArrayStream()
+    in_.write(value0)
+    let out_ = ByteArrayStream()
+    var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
+    var decompressInputStream: DecompressInputStream = DecompressInputStream(in_, wrap: StdxWrapType.GzipFormat,
+        bufLen: 10000)
+    while (true) {
+        var readNum = decompressInputStream.read(tempBuf)
+        if (readNum <= 0) {
+            break
+        }
+        out_.write(tempBuf[0..readNum])
+    }
+    decompressInputStream.close()
+
+    return jsContext.arrayBuffer(out_.readToEnd()).toUInt8ArrayJSValue()
+}
 
 //public class ZlibforArk <: SharedObject & JSInteropType<ZlibforArk> {
 //    static init() {
