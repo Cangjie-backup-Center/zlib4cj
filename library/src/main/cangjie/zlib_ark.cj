@@ -7,7 +7,10 @@ package zlib4cj
 import ohos.ark_interop_macro.*
 import ohos.ark_interop_helper.*
 import ohos.ark_interop.*
-import compress.zlib.*
+import compress.zlib.CompressOutputStream
+import compress.zlib.DecompressOutputStream
+import compress.zlib.WrapType as StdxWrapType
+import compress.zlib.CompressLevel
 
 func deflate(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
     let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
@@ -33,10 +36,25 @@ func deflateRaw(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
 
 func gzip(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
     let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
-    //TODO std
-    //    var decompressInputStream: DecompressInputStream = DecompressInputStream(value0, wrap: GzipFormat, bufLen: 10000)
-    let arr: Array<Byte> = Zlib.compress(value0, wrap: WrapType.DEFLATE).toArray()
-    jsContext.arrayBuffer(arr).toJSValue()
+    let value1: CompressLevel = if (callInfo[1].isUndefined()) {
+        CompressLevel.DefaultCompression
+    } else {
+        let val = Int64(callInfo[1].toNumber())
+        if (val < 6) {
+            CompressLevel.BestSpeed
+        } else if (val > 6) {
+            CompressLevel.BestCompression
+        } else {
+            CompressLevel.DefaultCompression
+        }
+    }
+    let out_ = ByteArrayStream()
+    var compressOutputStream: CompressOutputStream =
+        CompressOutputStream(out_, wrap: StdxWrapType.GzipFormat, compressLevel: value1 ,bufLen: 10000)
+    compressOutputStream.write(value0)
+    compressOutputStream.flush()
+    compressOutputStream.close()
+    jsContext.arrayBuffer(out_.readToEnd()).toJSValue()
 }
 
 func inflate(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
@@ -53,10 +71,12 @@ func inflateRaw(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
 
 func ungzip(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
     let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
-    //TODO std
-    //    var decompressInputStream: DecompressInputStream = DecompressInputStream(value0, wrap: GzipFormat, bufLen: 10000)
-    let arr: Array<Byte> = Zlib.compress(value0, wrap: WrapType.DEFLATE).toArray()
-    jsContext.arrayBuffer(arr).toJSValue()
+    let out_ = ByteArrayStream()
+    var compressOutputStream: DecompressOutputStream = DecompressOutputStream(out_, wrap: StdxWrapType.GzipFormat, bufLen: 10000)
+    compressOutputStream.write(value0)
+    compressOutputStream.flush()
+    compressOutputStream.close()
+    jsContext.arrayBuffer(out_.readToEnd()).toJSValue()
 }
 
 
