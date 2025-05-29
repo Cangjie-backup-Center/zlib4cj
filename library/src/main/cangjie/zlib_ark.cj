@@ -1,0 +1,139 @@
+
+/**
+ * Created on 2025/5/26
+ */
+package zlib4cj
+
+import ohos.ark_interop_macro.*
+import ohos.ark_interop_helper.*
+import ohos.ark_interop.*
+import compress.zlib.*
+
+func deflate(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
+    let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
+    let value1: Int64 = if (callInfo[1].isUndefined()) {
+        6
+    } else {
+        Int64(callInfo[1].toNumber())
+    }
+    let arr: Array<Byte> = Zlib.compress(value0, wrap: WrapType.ZLIB).toArray()
+    jsContext.arrayBuffer(arr).toJSValue()
+}
+
+func deflateRaw(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
+    let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
+    let value1: Int64 = if (callInfo[1].isUndefined()) {
+        6
+    } else {
+        Int64(callInfo[1].toNumber())
+    }
+    let arr: Array<Byte> = Zlib.compress(value0, wrap: WrapType.DEFLATE).toArray()
+    jsContext.arrayBuffer(arr).toJSValue()
+}
+
+func gzip(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
+    let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
+    //TODO std
+    //    var decompressInputStream: DecompressInputStream = DecompressInputStream(value0, wrap: GzipFormat, bufLen: 10000)
+    let arr: Array<Byte> = Zlib.compress(value0, wrap: WrapType.DEFLATE).toArray()
+    jsContext.arrayBuffer(arr).toJSValue()
+}
+
+func inflate(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
+    let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
+    let arr: Array<Byte> = Zlib.uncompress(value0, wrap: WrapType.ZLIB).toArray()
+    jsContext.arrayBuffer(arr).toJSValue()
+}
+
+func inflateRaw(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
+    let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
+    let arr: Array<Byte> = Zlib.uncompress(value0, wrap: WrapType.DEFLATE).toArray()
+    jsContext.arrayBuffer(arr).toJSValue()
+}
+
+func ungzip(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
+    let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
+    //TODO std
+    //    var decompressInputStream: DecompressInputStream = DecompressInputStream(value0, wrap: GzipFormat, bufLen: 10000)
+    let arr: Array<Byte> = Zlib.compress(value0, wrap: WrapType.DEFLATE).toArray()
+    jsContext.arrayBuffer(arr).toJSValue()
+}
+
+
+//public class ZlibforArk <: SharedObject & JSInteropType<ZlibforArk> {
+//    static init() {
+//        JSModule.registerClass("Zlib") {
+//            context =>
+//            let clazz = context.clazz(jsConstructor)
+//
+//            let obj = clazz.toJSValue().asObject()
+//            obj["commpress"] = context
+//                .function(
+//                    {
+//                        jsContext, jSValue =>
+//                        let e = match (Int64(jSValue[2].toNumber())) {
+//                            case 1 => WrapType.ZLIB
+//                            case 2 => WrapType.DEFLATE
+//                            case _ => WrapType.ZLIB
+//                        }
+//                        let result = Zlib.compress(jSValue[0].asArrayBuffer().toUInt8Array(),
+//                            level: UInt32(jSValue[1].toNumber()), wrap: e)
+//                        jsContext.arrayBuffer(result.toArray()).toUInt8ArrayJSValue()
+//                    }
+//                )
+//                .toJSValue()
+//
+//            obj["uncommpress"] = context
+//                .function(
+//                    {
+//                        jsContext, jSValue =>
+//                        let e = match (Int64(jSValue[1].toNumber())) {
+//                            case 1 => WrapType.ZLIB
+//                            case 2 => WrapType.DEFLATE
+//                            case _ => WrapType.ZLIB
+//                        }
+//                        let result = Zlib.uncompress(jSValue[0].asArrayBuffer().toUInt8Array(), wrap: e)
+//                        jsContext.arrayBuffer(result.toArray()).toUInt8ArrayJSValue()
+//                    }
+//                )
+//                .toJSValue()
+//
+//            return clazz
+//        }
+//    }
+//
+//    public init() {
+//        zlib = Zlib()
+//    }
+//
+//    public static func jsConstructor(context: JSContext, callInfo: JSCallInfo): JSValue {
+//        JSCurrentJSContext.set(context)
+//        let clazz = ZlibforArk()
+//        JSCurrentJSContext.unset()
+//        let thisArg = callInfo.thisArg
+//        let thisObject = thisArg.asObject(context)
+//        let jsExternal = context.external(clazz)
+//        thisObject.attachCJObject(jsExternal)
+//        return thisObject.toJSValue()
+//    }
+//
+//    public func toJSValue(context: JSContext): JSValue {
+//        let ext = context.external(this)
+//        let obj = context.object()
+//
+//        obj.attachCJObject(ext)
+//        obj.toJSValue()
+//    }
+//
+//    public static func fromJSValue(context: JSContext, input: JSValue) {
+//        let jsObj = input.asObject(context)
+//        let jsExt = jsObj.getAttachInfo() ?? throw Exception("class: get external failed.")
+//        let obj = jsExt.cast<ZlibforArk>() ?? throw Exception("class: get clazz failed.")
+//        return obj
+//    }
+//    public static func toArkTsType(): String {
+//        "class"
+//    }
+//
+//    var zlib: Zlib
+//}
