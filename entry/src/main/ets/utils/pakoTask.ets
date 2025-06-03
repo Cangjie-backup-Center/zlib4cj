@@ -64,8 +64,7 @@ function readRawFile(fileName: string, context: Context): Uint8Array {
 }
 
 @Concurrent
-export async function pakoDeflateTestTask(fileName: string, context: Context): Promise<CompressResult> {
-  let inputData: Uint8Array = context.resourceManager.getRawFileContentSync(fileName)  // 建议使用这种方式
+export async function pakoDeflateTestTask(inputData: Uint8Array): Promise<CompressResult> {
   const results: PerformanceResults = {
     deflate: { time: 0, ratio: 0 },
     gzip: { time: 0, ratio: 0 },
@@ -107,20 +106,7 @@ export async function pakoInflateTestTask(inputData: Uint8Array): Promise<Perfor
 }
 
 @Concurrent
-export async function pakoGzipTestTask(fileName: string, context: Context): Promise<CompressResult> {
-
-  // let context = GlobalContext.getContext().getObject("context") as Context
-  /*let data = context.filesDir
-  let read = fs.openSync(data + '/' + fileName, fs.OpenMode.READ_ONLY);
-  let stat = fs.statSync(read.fd);
-
-  let buff = new ArrayBuffer(stat.size);
-  fs.readSync(read.fd, buff)
-  fs.closeSync(read.fd);*/
-
-
-  let inputData: Uint8Array = context.resourceManager.getRawFileContentSync(fileName)  // 建议使用这种方式
-  // let inputData: Uint8Array = new Uint8Array(buff);
+export async function pakoGzipTestTask(inputData: Uint8Array): Promise<CompressResult> {
   const results: PerformanceResults = {
     deflate: { time: 0, ratio: 0 },
     gzip: { time: 0, ratio: 0 },
@@ -129,14 +115,12 @@ export async function pakoGzipTestTask(fileName: string, context: Context): Prom
     ungzip: { time: 0 },
     unzlib: { time: 0 }
   }
-  console.error("inputData==="+inputData.length)
+
   // 测试 gzip
   const gzipStart = Date.now()
   const gzipped = pako.gzip(inputData)
   results.gzip.time = Date.now() - gzipStart
-  console.error("gzip size="+ gzipped.length / 1024 + "k, =" + gzipped.length / 1024 / 1024)
   results.gzip.ratio = (gzipped.length / inputData.length) * 100
-
   return {
     results,
     compressedData: gzipped
@@ -162,8 +146,7 @@ export async function pakoUnGzipTestTask(inputData: Uint8Array): Promise<Perform
 }
 
 @Concurrent
-export async function pakoZlibTestTask(fileName: string, context: Context): Promise<CompressResult> {
-  let inputData: Uint8Array = context.resourceManager.getRawFileContentSync(fileName)  // 建议使用这种方式
+export async function pakoZlibTestTask(inputData: Uint8Array): Promise<CompressResult> {
   const results: PerformanceResults = {
     deflate: { time: 0, ratio: 0 },
     gzip: { time: 0, ratio: 0 },
@@ -199,6 +182,7 @@ export async function pakoUnZlibTestTask(inputData: Uint8Array): Promise<Perform
   results.unzlib.time = Date.now() - unzlibStart
   return results
 }
+
 @Concurrent
 export async function pakoPerformanceTestTask(inputData: Uint8Array): Promise<PerformanceResults> {
   const results: PerformanceResults = {
