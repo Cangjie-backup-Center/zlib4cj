@@ -9,6 +9,7 @@ import ohos.ark_interop_helper.*
 import ohos.ark_interop.*
 import compress.zlib.CompressOutputStream
 import compress.zlib.DecompressOutputStream
+import compress.zlib.DecompressInputStream
 import compress.zlib.WrapType as StdxWrapType
 import compress.zlib.CompressLevel
 import std.io.*
@@ -38,37 +39,37 @@ func deflateRaw(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
     return jsContext.arrayBuffer(arr).toUInt8ArrayJSValue()
 }
 
-//func gzip(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
-//    let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
-//    let value1: CompressLevel = if (callInfo[1].isUndefined()) {
-//        CompressLevel.DefaultCompression
-//    } else {
-//        let val = Int64(callInfo[1].toNumber())
-//        if (val < 6) {
-//            CompressLevel.BestSpeed
-//        } else if (val > 6) {
-//            CompressLevel.BestCompression
-//        } else {
-//            CompressLevel.DefaultCompression
-//        }
-//    }
-//    let in_ = ByteArrayStream()
-//    in_.write(value0)
-//    let out_ = ByteArrayStream()
-//    var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
-//    var compressOutputStream: CompressOutputStream = CompressOutputStream(out_, wrap: StdxWrapType.GzipFormat, compressLevel: value1 , bufLen: 10000)
-//    while (true) {
-//        var readNum = in_.read(tempBuf)
-//        if (readNum > 0) {
-//            compressOutputStream.write(tempBuf[0..readNum])
-//        } else {
-//            break
-//        }
-//    }
-//    compressOutputStream.flush()
-//    compressOutputStream.close()
-//    return jsContext.arrayBuffer(out_.readToEnd()).toUInt8ArrayJSValue()
-//}
+func gzip(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
+    let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
+    let value1: CompressLevel = if (callInfo[1].isUndefined()) {
+        CompressLevel.DefaultCompression
+    } else {
+        let val = Int64(callInfo[1].toNumber())
+        if (val < 6) {
+            CompressLevel.BestSpeed
+        } else if (val > 6) {
+            CompressLevel.BestCompression
+        } else {
+            CompressLevel.DefaultCompression
+        }
+    }
+    let in_ = ByteArrayStream()
+    in_.write(value0)
+    let out_ = ByteArrayStream()
+    var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
+    var compressOutputStream: CompressOutputStream = CompressOutputStream(out_, wrap: StdxWrapType.GzipFormat, compressLevel: value1 , bufLen: 10000)
+    while (true) {
+        var readNum = in_.read(tempBuf)
+        if (readNum > 0) {
+            compressOutputStream.write(tempBuf[0..readNum])
+        } else {
+            break
+        }
+    }
+    compressOutputStream.flush()
+    compressOutputStream.close()
+    return jsContext.arrayBuffer(out_.readToEnd()).toUInt8ArrayJSValue()
+}
 
 func inflate(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
     let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
@@ -82,34 +83,24 @@ func inflateRaw(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
     return jsContext.arrayBuffer(arr).toUInt8ArrayJSValue()
 }
 
-//func ungzip(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
-//    let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
-//
-//    let in_ = ByteArrayStream()
-//    in_.write(value0)
-//    let out_ = ByteArrayStream()
-//    var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
-//    var decompressInputStream: DecompressInputStream = DecompressInputStream(in_, wrap: StdxWrapType.GzipFormat,
-//        bufLen: 10000)
-//    while (true) {
-//        var readNum = decompressInputStream.read(tempBuf)
-//        if (readNum <= 0) {
-//            break
-//        }
-//        out_.write(tempBuf[0..readNum])
-//    }
-//    decompressInputStream.close()
-//
-//    return jsContext.arrayBuffer(out_.readToEnd()).toUInt8ArrayJSValue()
-//}
-// test file
-
-
-//ffi
-//纯仓颉的 ffi malloc class ArrayBuffer
-
-
-
+func ungzip(jsContext: JSContext, callInfo: JSCallInfo): JSValue {
+    let value0 = callInfo[0].asArrayBuffer().toUInt8Array()
+    let in_ = ByteArrayStream()
+    in_.write(value0)
+    let out_ = ByteArrayStream()
+    var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
+    var decompressInputStream: DecompressInputStream = DecompressInputStream(in_, wrap: StdxWrapType.GzipFormat,
+        bufLen: 10000)
+    while (true) {
+        var readNum = decompressInputStream.read(tempBuf)
+        if (readNum <= 0) {
+            break
+        }
+        out_.write(tempBuf[0..readNum])
+    }
+    decompressInputStream.close()
+    return jsContext.arrayBuffer(out_.readToEnd()).toUInt8ArrayJSValue()
+}
 
 // 定义共享类
 let arkts_buffer_size = 8192
@@ -220,10 +211,10 @@ let EXPORT_MODULE = JSModule.registerModule {
     runtime, exports =>
         exports["deflate"] = runtime.function(deflate).toJSValue()
         exports["deflateRaw"] = runtime.function(deflateRaw).toJSValue()
-//        exports["gzip"] = runtime.function(gzip).toJSValue()
+        exports["gzip"] = runtime.function(gzip).toJSValue()
         exports["inflate"] = runtime.function(inflate).toJSValue()
         exports["inflateRaw"] = runtime.function(inflateRaw).toJSValue()
-//        exports["ungzip"] = runtime.function(ungzip).toJSValue()
+        exports["ungzip"] = runtime.function(ungzip).toJSValue()
 }
 
 

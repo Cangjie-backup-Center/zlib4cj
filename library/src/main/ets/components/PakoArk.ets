@@ -221,6 +221,9 @@ export class UnGzipOutputStream4cj {
 
 namespace pako4cj {
 
+    const array_size_compress_threshold = 1024 * 1024 * 10
+    const array_size_uncompress_threshold = 1024 * 1024
+
     export function deflate(data: Uint8Array, level?: number | undefined): Uint8Array {
         return global_cjLib.deflate(data, level);
     }
@@ -230,10 +233,14 @@ namespace pako4cj {
     }
 
     export function gzip(data: Uint8Array, level?: number | undefined): Uint8Array {
-        let gzipout = new GzipOutputStream4cj(level ?? 6);
-        gzipout.push(data)
-        gzipout.onEnd(0)
-        return gzipout.result;
+        if (data.byteLength > array_size_compress_threshold) {
+            let gzipout = new GzipOutputStream4cj(level ?? 6);
+            gzipout.push(data)
+            gzipout.onEnd(0)
+            return gzipout.result;
+        } else {
+            return global_cjLib.gzip(data)
+        }
     }
 
     export function inflate(data: Uint8Array): Uint8Array {
@@ -245,10 +252,14 @@ namespace pako4cj {
     }
 
     export function ungzip(data: Uint8Array): Uint8Array {
-        let ungzipout = new UnGzipOutputStream4cj();
-        ungzipout.push(data)
-        ungzipout.onEnd(0)
-        return ungzipout.result
+        if (data.byteLength > array_size_uncompress_threshold) {
+            let ungzipout = new UnGzipOutputStream4cj();
+            ungzipout.push(data)
+            ungzipout.onEnd(0)
+            return ungzipout.result
+        } else {
+            return global_cjLib.ungzip(data)
+        }
     }
 }
 
