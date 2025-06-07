@@ -1,9 +1,11 @@
 // 将任务函数定义为独立的函数
 import { PerformanceResults } from './TaskUtil'
 import  "@ohos.util"
-import { pako4cj } from 'library';
+import { GzipOutputStream4cj, pako4cj } from 'library';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { buffer, util } from '@kit.ArkTS';
+import { GlobalContext } from '../entryability/GlobalContext';
+import hilog from '@ohos.hilog';
 
 interface CompressResult {
   results: PerformanceResults;
@@ -58,6 +60,10 @@ export async function CopyRawFilesTask(fileName: string, context: Context, conte
   return true
 }
 
+// @Concurrent
+// export async
+
+
 function readRawFile(fileName: string, context: Context): Uint8Array {
   return context.resourceManager.getRawFileContentSync(fileName)  // 建议使用这种方式
 
@@ -76,7 +82,7 @@ export async function pakoDeflateTestTask(inputData: Uint8Array): Promise<Compre
 
   // 测试 deflate
   const deflateStart = Date.now()
-  const deflated = pako4cj.deflate(inputData)
+  const deflated = pako4cj.deflateRaw(inputData)
   results.deflate.time = Date.now() - deflateStart
   results.deflate.ratio = (deflated.length / inputData.length) * 100
 
@@ -99,10 +105,34 @@ export async function pakoInflateTestTask(inputData: Uint8Array): Promise<Perfor
 
   // 测试 inflateRaw
   const inflateRawStart = Date.now()
-  pako4cj.inflate(inputData)
+  pako4cj.inflateRaw(inputData)
   results.inflate.time = Date.now() - inflateRawStart
 
   return results
+}
+
+export function WriteRawFilesTask(fileName: string, arr: Uint8Array, context: Context): boolean {
+  // let context: Context = GlobalContext.getContext().getObject("context") as Context
+  let data = context.filesDir
+  console.error("data + '/' + fileName==" + data + '/' + fileName)
+  if (fs.accessSync(data + '/' + fileName)) {
+    console.error(`读取文件名, 已存在: ` + fileName);
+    return true
+  }
+  let writer = fs.openSync(data + '/' + fileName, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE);
+
+  // let result: string = ''
+  // console.error(`读取文件名: ` + fileName);
+  // try {
+  //   result = buffer.from(arr).toString();
+  // }catch (error) {
+  //   console.error(`读取文件失败, error code: `);
+  // }
+
+  fs.writeSync(writer.fd, arr.buffer);
+  fs.closeSync(writer);
+  console.info("成功写入");
+  return true
 }
 
 @Concurrent
@@ -119,6 +149,7 @@ export async function pakoGzipTestTask(inputData: Uint8Array): Promise<CompressR
   // 测试 gzip
   const gzipStart = Date.now()
   const gzipped = pako4cj.gzip(inputData)
+  hilog.error(123, 'lyqlyq', "222=" + gzipped.slice(2040, 2140))
   results.gzip.time = Date.now() - gzipStart
   results.gzip.ratio = (gzipped.length / inputData.length) * 100
   return {
@@ -128,7 +159,34 @@ export async function pakoGzipTestTask(inputData: Uint8Array): Promise<CompressR
 }
 
 @Concurrent
-export async function pakoUnGzipTestTask(inputData: Uint8Array): Promise<PerformanceResults> {
+export async function pakoGzipTestTask2(inputData: Uint8Array): Promise<CompressResult> {
+  const results: PerformanceResults = {
+    deflate: { time: 0, ratio: 0 },
+    gzip: { time: 0, ratio: 0 },
+    zlib: { time: 0 , ratio: 0 },
+    inflate: { time: 0 },
+    ungzip: { time: 0 },
+    unzlib: { time: 0 }
+  }
+
+  // 测试 gzip
+  const gzipStart = Date.now()
+
+  let gzipout = new GzipOutputStream4cj(6);
+  gzipout.push(inputData)
+  gzipout.onEnd(0)
+  const gzipped = gzipout.getAll()
+  // const gzipped = pako4cj.gzip(inputData)
+  results.gzip.time = Date.now() - gzipStart
+  results.gzip.ratio = (gzipped.length / inputData.length) * 100
+  return {
+    results,
+    compressedData: gzipped
+  }
+}
+
+@Concurrent
+export async function pakoUnGzipTestTask(inputData: Uint8Array): Promise<CompressResult> {
   const results: PerformanceResults = {
     deflate: { time: 0, ratio: 0 },
     gzip: { time: 0, ratio: 0 },
@@ -139,10 +197,13 @@ export async function pakoUnGzipTestTask(inputData: Uint8Array): Promise<Perform
   }
   // // 测试 ungzip
   const ungzipStart = Date.now()
-  pako4cj.ungzip(inputData)
+  const srcData = pako4cj.ungzip(inputData)
   results.ungzip.time = Date.now() - ungzipStart
 
-  return results
+  return {
+    results,
+    compressedData: srcData
+  }
 }
 
 @Concurrent
@@ -157,7 +218,7 @@ export async function pakoZlibTestTask(inputData: Uint8Array): Promise<CompressR
   }
   // 测试 zlib
   const zlibStart = Date.now()
-  const zlibed = pako4cj.deflateRaw(inputData)
+  const zlibed = pako4cj.deflate(inputData)
   results.zlib.time = Date.now() - zlibStart
   results.zlib.ratio = (zlibed.length / inputData.length) * 100
 
@@ -178,7 +239,7 @@ export async function pakoUnZlibTestTask(inputData: Uint8Array): Promise<Perform
     unzlib: { time: 0 }
   }
   const unzlibStart = Date.now()
-  pako4cj.inflateRaw(inputData)
+  pako4cj.inflate(inputData)
   results.unzlib.time = Date.now() - unzlibStart
   return results
 }
