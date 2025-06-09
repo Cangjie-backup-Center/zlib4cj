@@ -22,7 +22,6 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import {
     pakoDeflateTestTask,
     pakoGzipTestTask,
-    pakoGzipTestTask2,
     pakoInflateTestTask,
     pakoUnGzipTestTask,
     pakoUnZlibTestTask,
@@ -122,17 +121,10 @@ struct pako4cjTest {
                         const aaa = await taskpool.execute(new taskpool.Task(pakoGzipTestTask, testData)) as CompressResult;
                         result = aaa.results;
                         this.compressedData = aaa.compressedData;
-                        hilog.error(123, 'lyqlyq', "333=" + this.compressedData.slice(2040, 2140))
-
-
-                        // const ccc = await taskpool.execute(new taskpool.Task(pakoGzipTestTask2, testData)) as CompressResult;
-                        // WriteRawFilesTask("test1.gzip", ccc.compressedData, GlobalContext.getContext().getObject("context") as Context)
                         break;
 
                     case UNGZIP: {
-                        const aaa = await taskpool.execute(new taskpool.Task(pakoUnGzipTestTask, this.compressedData)) as CompressResult;
-                        result = aaa.results;
-                        WriteRawFilesTask(file.name+"_test0.txt", aaa.compressedData, GlobalContext.getContext().getObject("context") as Context)
+                        result = await taskpool.execute(new taskpool.Task(pakoUnGzipTestTask, this.compressedData)) as PerformanceResults;
                         break;
                     }
 

@@ -75,7 +75,7 @@ struct Index {
 
         }
         Row() {
-          Button("pako仓颉测试")
+          Button("zlib4cj 互操作测试")
             .borderRadius(8)
             .margin(20)
             .fontSize(15)
@@ -87,7 +87,7 @@ struct Index {
             .onClick((event?: ClickEvent) => {
               router.pushUrl({url: 'pages/pakoHybird'})
             })
-          Button("pako仓颉part测试")
+          Button("zlib4cj 互操作part测试")
             .borderRadius(8)
             .margin(20)
             .fontSize(15)
@@ -102,7 +102,7 @@ struct Index {
 
         }
 
-        Button("zlib4cj测试")
+        Button("纯zlib4cj测试")
           .borderRadius(8)
           .margin(20)
           .fontSize(15)

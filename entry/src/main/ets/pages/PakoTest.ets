@@ -15,7 +15,7 @@
 
 import pako, { constants } from 'pako';
 import prompt from '@ohos.promptAction';
-import { pako4cj } from 'library';
+import { zlib4cj } from 'library';
 
 @Entry
 @Component
@@ -175,7 +175,7 @@ struct deflateDemo {
     const data = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     let array = new Uint8Array([120, 156, 99, 100, 98, 102, 97, 101, 99, 231, 224, 4, 0, 0, 174, 0, 46])
 
-    let deflateArray: Uint8Array | undefined = pako4cj.deflate(data)
+    let deflateArray: Uint8Array | undefined = zlib4cj.deflate(data)
 
     // let deflateArray: Uint8Array | undefined = pako.deflate(data)
     this.Deflate2 = deflateArray?.toString()
@@ -185,7 +185,7 @@ struct deflateDemo {
 
   DeflateTest3() {
     let data = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9])
-    let deflateArray: Uint8Array | undefined = pako4cj.deflateRaw(data)
+    let deflateArray: Uint8Array | undefined = zlib4cj.deflateRaw(data)
     // let deflateArray: Uint8Array | undefined = pako.deflateRaw(data)
     let array = new Uint8Array([99, 100, 98, 102, 97, 101, 99, 231, 224, 4, 0])
     this.Deflate3 = deflateArray?.toString()
@@ -210,7 +210,7 @@ struct deflateDemo {
 
   InflateInflateRawTest() {
     const chunk1 = new Uint8Array([99, 100, 98, 102, 97, 101, 99, 231, 224, 4, 0])
-    const inflate: string | Uint8Array | undefined = pako4cj.inflateRaw(chunk1);
+    const inflate: string | Uint8Array | undefined = zlib4cj.inflateRaw(chunk1);
     // const inflate: string | Uint8Array | undefined = pako.inflateRaw(chunk1);
     this.Inflate2 = inflate?.toString()
     let array = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9])
@@ -221,8 +221,8 @@ struct deflateDemo {
   ungzipTest() {
     let array = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     // let ungzipTestData:pako.DeflateOptions = { gzip: true, level: 9 };
-    let gzip: Uint8Array | undefined = pako4cj.gzip(array, 9);
-    let ungzip: string | Uint8Array | undefined = pako4cj.ungzip(gzip);
+    let gzip: Uint8Array | undefined = zlib4cj.gzip(array, 9);
+    let ungzip: string | Uint8Array | undefined = zlib4cj.ungzip(gzip);
     this.ungzip1 = ungzip?.toString();
     let result: Boolean = (ungzip?.toString() === array.toString());
     prompt.showToast({ message: result.toString(), duration: 4000 });

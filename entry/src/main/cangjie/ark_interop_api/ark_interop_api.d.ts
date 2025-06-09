@@ -1,3 +1,55 @@
+export declare class FastGzipOuputStreamToArkts {
+    getRandomString(): string
+    finish(): void
+    doCompress(): void
+}
+
+export declare class FastUnGzipOuputStreamToArkts {
+    getRandomString(): string
+    finish(): void
+    doUnCompress(): void
+}
+
+export declare class SlowUnGzipOuputStreamToArkts {
+    write(inBuf: ArrayBuffer): void
+    getOutputBytes(): ArrayBuffer
+    getRemainLength(): number
+    getOutputAllBytes(): ArrayBuffer
+    flush(): void
+    close(): void
+    clear(): void
+}
+
+export declare class SlowGzipOuputStreamToArkts {
+    write(inBuf: ArrayBuffer): void
+    getOutputBytes(): ArrayBuffer
+    getRemainLength(): number
+    getOutputAllBytes(): ArrayBuffer
+    flush(): void
+    close(): void
+    clear(): void
+}
+
+export declare class UnGzipOuputStreamToArkts {
+    getRandomString(): string
+    finish(): void
+    doUnCompress(): void
+}
+
+export declare class UnGzipOuputStreamToArkts {
+    doUnCompress(): void
+}
+
+export declare class UnGzipOuputStreamToArkts222 {
+    write(inBuf: ArrayBuffer): void
+    getOutputBytes(): ArrayBuffer
+    getRemainLength(): number
+    getOutputAllBytes(): ArrayBuffer
+    flush(): void
+    close(): void
+    clear(): void
+}
+
 export declare class UnGzipOuputStreamToArkts {
     write(inBuf: ArrayBuffer): void
     getOutputBytes(): ArrayBuffer
@@ -72,4 +124,9 @@ export declare interface CustomLib {
     GzipOuputStreamToArkts: {new (level: number): GzipOuputStreamToArkts}
     UnGzipOuputStreamToArkts: {new (): UnGzipOuputStreamToArkts}
     UnGzipOuputStreamToArkts: {new (level: number): UnGzipOuputStreamToArkts}
+    UnGzipOuputStreamToArkts222: {new (): UnGzipOuputStreamToArkts222}
+    SlowGzipOuputStreamToArkts: {new (level: number): SlowGzipOuputStreamToArkts}
+    SlowUnGzipOuputStreamToArkts: {new (): SlowUnGzipOuputStreamToArkts}
+    FastUnGzipOuputStreamToArkts: {new (): FastUnGzipOuputStreamToArkts}
+    FastGzipOuputStreamToArkts: {new (): FastGzipOuputStreamToArkts}
 }

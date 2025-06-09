@@ -89,13 +89,10 @@ func gzipCompress(srcFile: InputStream, out: File): Unit {
     }
     compressOutputStream.flush()
     compressOutputStream.close()
-//    out
 }
 
 
 func gzipUncompress(srcFile: InputStream, destFile: OutputStream): Unit {
-
-//    let  destFile = ByteArrayStream()
     var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
     var decompressInputStream: zlib.DecompressInputStream = zlib.DecompressInputStream(srcFile, wrap: zlib.WrapType.GzipFormat, bufLen: 10000)
     while (true) {

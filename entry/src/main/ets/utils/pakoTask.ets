@@ -34,7 +34,9 @@ export async function WriteCompressFile(context: Context, fileName: string, comp
 export async function CopyRawFilesTask(fileName: string, context: Context, context2: Context): Promise<boolean> {
   // let context: Context = GlobalContext.getContext().getObject("context") as Context
   let data = context.filesDir
+  let data2 = context.tempDir
   console.error("data + '/' + fileName==" + data + '/' + fileName)
+  console.error("data2 + '/' + fileName==" + data2 + '/' + fileName)
   if (fs.accessSync(data + '/' + fileName)) {
     console.error(`读取文件名, 已存在: ` + fileName);
     return true
