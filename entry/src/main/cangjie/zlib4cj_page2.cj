@@ -59,7 +59,7 @@ class Zlib4cj_page2 {
     @State var performanceResults = ""
     @State var printStr = ""
     let sizeOptions: Array<(String, String)> = [
-//        ( '100MB', '100MB.txt' ),
+        ( '100MB', '100MB.txt' ),
         ( '10MB', '10MB.txt' ),
         ( '1MB', '1MB.txt' )
     ]
@@ -129,9 +129,7 @@ class Zlib4cj_page2 {
         let srcFile = File("/data/storage/el2/base/haps/entry/files/${selectedSize}", Open(true, false))
         let outFile = File("/data/storage/el2/base/haps/entry/files/${selectedSize}.DEFLATE", OpenOption.CreateOrTruncate(true))
         let start = DateTime.now().toUnixTimeStamp().toNanoseconds()
-            let size = FileCopy(srcFile, Buffer100M)
-            let arr = Zlib.compress(Buffer100M[0..size], wrap: WrapType.DEFLATE)
-            outFile.write(arr.toArray())
+           compress_Deflate(srcFile, outFile)
         let end = DateTime.now().toUnixTimeStamp().toNanoseconds()
         sber.append("deflate:    ${(end- start) / 1000000}ms(压缩率: ${Float64(outFile.length) / Float64(srcFile.length) * 100.0}%)\r\n")
         srcFile.close()
@@ -141,9 +139,7 @@ class Zlib4cj_page2 {
         let srcFile = File("/data/storage/el2/base/haps/entry/files/${selectedSize}.DEFLATE", Open(true, false))
         let outFile = File("/data/storage/el2/base/haps/entry/files/${selectedSize}.DEFLATE.cj", OpenOption.CreateOrTruncate(true))
         let start = DateTime.now().toUnixTimeStamp().toNanoseconds()
-            let size = FileCopy(srcFile, Buffer100M)
-            uncompress(Buffer100M[0..size], outFile , wrap: WrapType.DEFLATE)
-
+           uncompress_Deflate(srcFile, outFile)
         let end = DateTime.now().toUnixTimeStamp().toNanoseconds()
             srcFile.close()
             outFile.close()
@@ -153,10 +149,8 @@ class Zlib4cj_page2 {
         let srcFile = File("/data/storage/el2/base/haps/entry/files/${selectedSize}", Open(true, false))
         let outFile = File("/data/storage/el2/base/haps/entry/files/${selectedSize}.ZLIB", OpenOption.CreateOrTruncate(true))
         let start = DateTime.now().toUnixTimeStamp().toNanoseconds()
-            let size = FileCopy(srcFile, Buffer100M)
-            let arr = Zlib.compress(Buffer100M[0..size], wrap: WrapType.ZLIB)
+            compress_zlib(srcFile, outFile)
         let end = DateTime.now().toUnixTimeStamp().toNanoseconds()
-            outFile.write(arr.toArray())
         sber.append("zlib:         ${(end- start) / 1000000}ms(压缩率: ${Float64(outFile.length) / Float64(srcFile.length) * 100.0}%)\r\n")
         srcFile.close()
         outFile.close()
@@ -165,11 +159,7 @@ class Zlib4cj_page2 {
         let srcFile = File("/data/storage/el2/base/haps/entry/files/${selectedSize}.ZLIB", Open(true, false))
         let outFile = File("/data/storage/el2/base/haps/entry/files/${selectedSize}.ZLIB.cj", OpenOption.CreateOrTruncate(true))
         let start = DateTime.now().toUnixTimeStamp().toNanoseconds()
-            let size = FileCopy(srcFile, Buffer100M)
-            uncompress(Buffer100M[0..size],
-                        outFile,
-                        wrap: WrapType.ZLIB
-                    )
+            let arr = uncompress_zlib(srcFile, outFile)
         let end = DateTime.now().toUnixTimeStamp().toNanoseconds()
             srcFile.close()
             outFile.close()

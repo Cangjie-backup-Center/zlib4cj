@@ -1,14 +1,13 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2022-2024. All rights reserved.
+ * Copyright (c) Huawei Technologies Co., Ltd. 2021-2021. All rights reserved.
  */
 
 /**
  * @file
  *
  * This is a class library that implements the function of decompressing data.
- * Provides stream decompression interfaces such as inflateInit, inflate, inflateEnd,  and setDictionary.
+ * Provides stream decompression interfaces such as inflateInit, inflate, inflateEnd, getGzipHeader, and setDictionary.
  */
-
 package zlib4cj
 
 /* Some constants */
@@ -163,31 +162,6 @@ let dext: Array<UInt16> = [
     23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 64, 64
 ]
 
-enum ReturnType {
-    | BREAK
-    | RETURN
-    | RET_BREAK
-    | OTHER
-}
-
-class ReturnValue {
-    public var rtype: ReturnType = OTHER
-    public var value: Int64 = 0
-    public init(rtype!: ReturnType = OTHER, value!: Int64 = 0) {
-        this.rtype = rtype
-        this.value = value
-    }
-    public func clear() {
-        rtype = OTHER
-        value = 0
-    }
-}
-
-/**
- * This class Inflate implements the uncompression function
- *
- * @since 0.28.4
- */
 public class Inflate <: Stream {
 
     /* Current Decompression Status */
@@ -196,8 +170,8 @@ public class Inflate <: Stream {
     /* Last compressed block flag */
     private var last: Bool = false
 
-    /* Data wrapper type: ZLIB, or DEFLATE (without wrapper) */
-    private var wrap: WrapType = ZLIB
+    /* Data wrapper type: ZLIB, GZIP, or DEFLATE (without wrapper) */
+    private var wrap: Int64 = ZLIB
 
     /* Whether a dictionary is required */
     private var havedict: Bool = false
@@ -206,9 +180,10 @@ public class Inflate <: Stream {
     private var check: UInt32 = 0
 
     /* Check the verification value */
-    private var ischeck: Bool = false
+    // private var ischeck: Bool = false
     private var total: Int64 = 0
-    private var wbits: UInt32 = 0
+    private var head: ?GZIPHeader = None
+    private var wbits: Int32 = 0
     private var wsize: UInt32 = 0
     private var whave: UInt32 = 0
     private var wnext: UInt32 = 0
@@ -232,59 +207,69 @@ public class Inflate <: Stream {
     private var work: Array<UInt16> = Array<UInt16>()
     private var back: Int32 = -1
     private var was: UInt32 = 0
-    private var flush: UInt32 = Z_NO_FLUSH
-    private var initout: Int64 = 0
-    var inflateFuncTable: Array<() -> ReturnValue> = Array<() -> ReturnValue>()
-    /**
-     * The Function is Inflate init constructor
-     *
-     * @since 0.28.4
-     */
-    public init() {}
+    private var hbuf: Array<UInt8> = Array<UInt8>(4, item: 0)
+    private var finished = false
 
-    /**
-     * Bind the input and output buffers, initialize decompression parameters and status, and apply for memory for the buffer.
-     *
-     * @param wrap Compressed data outer wrapper type, the default value is ZLIB.
-     *      Compressed file format: ZLIB/DEFLATE
-     * @param wbits Number of Window Bits, the default value is DEF_WINDOW_BITS.
-     *      Window Bits：8-15, DEF_WINDOW_BITS = 15
-     * @param ischeck Check the inspection value of raw data and gzip header.
-     *
-     * @return UInt32 Returns a value of the UInt32 type.
-     * @since 0.28.4
-     */
-    public func inflateInit(wrap!: WrapType = ZLIB, wbits!: UInt32 = DEF_WINDOW_BITS, ischeck!: Bool = true): UInt32 {
-        if (wbits < MIN_WINDOW_BITS || wbits > MAX_WINDOW_BITS) {
-            message = error_msg[Int64(Z_BUF_ERROR)]
-            return Z_BUF_ERROR
+    public init (wrap: Int64) {
+        this(15, wrap)
+    }
+
+    public init (wbits: Int64, wrap: Int64) {
+        var nowrap = false
+        var w = wbits
+        if (wrap <= 0) {
+            nowrap = true
+        } else if (wrap == 1) {
+            
+        } else if (wrap == 2) {
+           w = w + 16
+        } else {
+            nowrap = true
         }
-        mode = HEAD
-        last = false
-        this.wrap = wrap
-        havedict = false
-        flags = -1
-        dmax = 32768
-        check = 0
-        this.ischeck = ischeck
-        total = 0
-        this.wbits = wbits
-        wsize = 1 << wbits
-        whave = 0
-        wnext = 0
-        hold = 0
-        bits = 0
-        length = 0
-        offset = 0
-        extra = 0
-        lenbits = 0
-        distbits = 0
-        ncode = 0
-        nlen = 0
-        ndist = 0
-        have = 0
-        back = -1
-        was = 0
+        if (nowrap) {
+            this.inflateInit2(-Int32(w))
+        } else {
+            this.inflateInit2(Int32(w))
+        }
+    }
+
+    public init() {
+    }
+
+    public func end(): Unit {
+        finished = true;
+        this
+    }
+
+    public func inflateInit(): Int32 {
+        return inflateInit2(Int32(DEF_WINDOW_BITS))
+    }
+
+    public func inflateInit2(wbits: Int32): Int32 {
+        return inflateReset2(wbits)
+    }
+
+    func inflateReset2(wbits: Int32): Int32 {
+        var windowBits = wbits
+        var wraps = 0
+        if (windowBits < 0) {
+            if (windowBits < -15) {
+                return Z_STREAM_ERROR
+            }
+            wraps = 0;
+            windowBits = -windowBits
+        } else {
+            wraps = Int64((windowBits >> 4) + 5)
+            if (windowBits < 48) {
+                windowBits &= 15
+            }
+        }
+        if (windowBits != 0 && (windowBits < 8 || windowBits > 15)) {
+            return Z_STREAM_ERROR
+        }
+        this.wbits = windowBits
+        this.wrap = wraps
+        inflateReset()
         try {
             window = Array<UInt8>(Int64(wsize), item: 0)
             lendyn = Array<Code>(Int64(ENOUGH_LENS), {_ => Code(0,0,0)})
@@ -292,49 +277,865 @@ public class Inflate <: Stream {
             codelens = Array<UInt16>(320, item: 0)
             work = Array<UInt16>(288, item: 0)
         } catch (e: Exception) {
-            message = error_msg[Int64(Z_MEM_ERROR)]
+            message = erroMsg(Z_MEM_ERROR)
             return Z_MEM_ERROR
         }
         return Z_OK
     }
 
+    func CRC2(check: UInt32, word: UInt32): UInt32 {
+        this.hbuf[0] = UInt8(word & 0xFF)
+        this.hbuf[1] = UInt8(((word) >> 8) & 0xFF)
+        return crc32(check, this.hbuf, 0, 2)
+    }
+
+    func CRC4(check: UInt32, word: UInt32): UInt32 {
+        this.hbuf[0] = UInt8(word & 0xFF)
+        this.hbuf[1] = UInt8(((word) >> 8) & 0xFF)
+        this.hbuf[2] = UInt8(((word) >> 16) & 0xFF)
+        this.hbuf[3] = UInt8(((word) >> 24) & 0xFF)
+        return crc32(check, this.hbuf, 0, 4)
+    }
+
     /**
      * Decompressing Data.
      *
-     * @param flush The operation of flushing stored data to a spectified area,the value is:
-     *      Z_SYNC_FLUSH: Require inflate() to flush as much output as possible into the output buffer.
-     *      Z_BLOCK: This parameter option is useful when merging deflate streams or adding content to existing streams.
-     *              It can be used to check the number of bits of data currently consumed.
-     *      Z_TREES: It can be used to check the length of the deflate block header for random access in the deflate block later.
-     *      Z_FINISH: All decompression operations need to be completed in one call, all inputs will be processed and all
-     *              outputs will be flushed out.
-     *
+     * @param flush Decompressing Data.
      * @return UInt32 Returns a value of the UInt32 type.
-     * @since 0.28.4
+     *
+     * @since 0.24.2
      */
-    public func inflate(flush: UInt32): UInt32 {
+    public func inflate(flush: Int32): Int32 {
         message = ""
         if (mode == TYPE) {
             mode = TYPEDO
         }
-        var ret: UInt32 = Z_OK
+        var ret: Int32 = Z_OK
+        var len: UInt32 = 0
+        var copy: Int64 = 0
+        var copyfrom: Int64 = 0
+        var copybuf: Array<UInt8> = Array<UInt8>()
+        var here: Code = Code(0,0,0)
+        var link: Code = Code(0,0,0)
+        var buf: Array<UInt8>
+        var error: Bool
+        var initout: Int64 = avail_out
         var initin: Int64 = avail_in
-        initout = avail_out
-        this.inflateFuncTable = [HEADFunc,FLAGSFunc,TIMEFunc,OSFunc,EXLENFunc,EXTRAFunc,NAMEFunc,COMMENTFunc,HCRCFunc,DICTIDFunc,DICTFunc,TYPEFunc,TYPEDOFunc,STOREDFunc,COPY_Func,COPYFunc,TABLEFunc,LENLENSFunc,CODELENSFunc,LEN_Func,LENFunc,LENEXTFunc,DISTFunc,DISTEXTFunc,MATCHFunc,LITFunc,CHECKFunc,LENGTHFunc,DONEFunc,BADFunc,MEMFunc,SYNCFunc]
-        var returnValue = ReturnValue(rtype: OTHER,value: 0)
         while (true) {
-            returnValue = inflateFuncTable[Int64(mode)]()
-            match (returnValue.rtype) {
-                case BREAK =>
-                    break
-                case RETURN =>
-                    return UInt32(returnValue.value)
-                case RET_BREAK =>
-                    ret = UInt32(returnValue.value)
-                    break
-                case OTHER => ()
+            if(mode == HEAD) {
+                // println("HEAD, hold: ${this.hold}, bits: ${this.bits}")
+                /* Format of the parsing header: zlib gzip deflate */
+                if (wrap == DEFLATE) {
+                    mode = TYPEDO
+                    continue
+                }
+                if (needBits(16)) {
+                    // println("1111, hold: ${this.hold}, bits: ${this.bits}")
+                    return Z_BUF_ERROR
+                }
+                if ((wrap & 2) != 0 && hold == 0x8B1F) {
+                    if (wbits == 0) {
+                        wbits = 15
+                    }
+                    check = crc32(0, Array<UInt8>(), 0, 0)
+                    buf = Array<UInt8>([UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF)])
+                    check = CRC2(this.check, hold)
+                    initBits()
+                    mode = FLAGS
+                    continue
+                }
+                if (let Some(v) <- head) {
+                    v.done = -1
+                }
+                if (wrap == ZLIB) {
+                    if ((((getBits(8) << 8) + (hold >> 8)) % 31) != 0) {
+                        message = "incorrect header check"
+                        mode = BAD
+                        continue
+                    }
+                    if (getBits(4) != METHOD_DEFLATE) {
+                        message = "unknown compression method"
+                        mode = BAD
+                        continue
+                    }
+                }
+                dropBits(4)
+                len = getBits(4) + 8
+                if (wbits == 0) {
+                    wbits = Int32(len)
+                }
+                if (len > 15 || Int32(len) > wbits) {
+                    message = "invalid window size"
+                    mode = BAD
+                    continue
+                }
+                dmax = 1 << len
+                flags = 0          /* indicate zlib header */
+                check = adler32(0, Array<UInt8>(), 0, 0)
+                adler = check
+                mode = if ((hold & 0x200) != 0) { 
+                    DICTID
+                } else { 
+                    TYPE 
+                }
+                initBits()
             }
-            returnValue.clear()
+            if (mode == FLAGS) {
+                // println("FLAGS, hold: ${this.hold}, bits: ${this.bits}")
+                if (needBits(16)) {
+                    return Z_BUF_ERROR
+                }
+                flags = Int32(hold)
+                if (UInt32(flags & 0xFF) != METHOD_DEFLATE) {
+                    message = "unknown compression method"
+                    mode = BAD
+                    continue
+                } 
+                if ((flags & 0xE000) != 0) {
+                    message = "unknown header flags set"
+                    mode = BAD
+                    continue
+                }
+                if (let Some(v) <- head) {
+                    v.text = Int32((hold >> 8) & 1)
+                }
+                if ((flags & 0x0200) != 0 && (this.wrap & 4) != 0) {
+                    buf = Array<UInt8>([UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF)])
+                    check = CRC2(this.check, hold)
+                }
+                initBits()
+                mode = TIME
+            }
+            if (mode == TIME) {
+                // println("TIME, hold: ${this.hold}, bits: ${this.bits}")
+                if (needBits(32)) {
+                    return Z_BUF_ERROR
+                }
+                if (let Some(v) <- head) {
+                    v.time = Int64(hold)
+                }
+                if ((this.wrap & 4) != 0 && (flags & 0x0200) != 0) {
+                    buf = Array<UInt8>([UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF), UInt8((hold >> 16) & 0xFF), UInt8((hold >> 24) & 0xFF)])
+                    check = CRC4(this.check, hold)
+                }
+                initBits()
+                mode = OS
+            }
+            if (mode == OS) {
+                // println("OS, hold: ${this.hold}, bits: ${this.bits}")
+                if (needBits(16)) {
+                    return Z_BUF_ERROR
+                }
+                if (let Some(v) <- head) {
+                    v.xflags = Int32(hold & 0xFF)
+                    v.os = Int32(hold >> 8)
+                }
+                if ((this.wrap & 4) != 0 && (flags & 0x0200) != 0) {
+                    buf = Array<UInt8>([UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF)])
+                    check = CRC2(this.check, hold)
+                }
+                initBits()
+                mode = EXLEN
+            }
+            if (mode == EXLEN) {
+                // println("EXLEN, hold: ${this.hold}, bits: ${this.bits}")
+                if ((flags & 0x0400) != 0) {
+                    if (needBits(16)) {
+                        return Z_BUF_ERROR
+                    }
+                    length = hold
+                    if (let Some(v) <- head) {
+                        v.extra_len = hold
+                    }
+                    if ((this.wrap & 4) != 0 && (flags & 0x0200) != 0) {
+                        buf = Array<UInt8>([UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF)])
+                        check = CRC2(this.check, hold)
+                    }
+                    initBits()
+                } else {
+                    if (let Some(v) <- head) {
+                        v.extra = Array<UInt8>()
+                    }
+                }
+                mode = EXTRA
+            }
+            if (mode == EXTRA) {
+                // println("EXTRA, hold: ${this.hold}, bits: ${this.bits}")
+                if ((flags & 0x0400) != 0) {
+                    copy = Int64(length)
+                    if (copy > avail_in) {
+                        copy = avail_in
+                    }
+                    if (copy != 0) {
+                        if (let Some(v) <- head) {
+                            if (let Some(w) <- v.extra) {
+                                let len = (v.extra_len) - (length)
+                                if (len < v.extra_max) {
+                                    for (i in 0..copy) {
+                                        w[Int64(len) + i] = next_in[pos_in]
+                                        pos_in++
+                                    }
+                                }
+                            }
+                        }
+                        
+                        if ((this.wrap & 4) != 0 && (flags & 0x0200) != 0) {
+                            check = crc32(check, next_in, pos_in - copy, copy)
+                        }
+                        avail_in -= copy
+                        length -= UInt32(copy)
+                    }
+                    if (length != 0) {
+                        // if (state->length) goto inf_leave; TODO
+                        break
+                    }
+                }
+                length = 0
+                mode = NAME
+            }
+            if (mode == NAME) {
+                // println("NAME, hold: ${this.hold}, bits: ${this.bits}")
+                if ((flags & 0x0800) != 0) {
+                    if (avail_in == 0) {
+                        break // TODO
+                    }
+                    copy = 0
+                    do {
+                        len = UInt32(next_in[pos_in + copy])
+                        copy++
+                        if (let Some(v) <- head) {
+                            if (let Some(w) <- v.name) {
+                                w[Int64(this.length)] = UInt8(len & 0xFF)
+                                this.length++
+                            }
+                        }
+                    } while (len != 0 && copy < Int64(have))
+                    if ((this.wrap & 4) != 0 && (flags & 0x0200) != 0) {
+                        check = crc32(check, next_in, pos_in, copy)
+                    }
+                    avail_in -= copy
+                    pos_in += copy
+                    if (len != 0) {
+                        break// TODO goto inf_leave
+                    }
+                } else {
+                    if (let Some(v) <- head) {
+                        v.name = Array<UInt8>()
+                    }
+                }
+                length = 0
+                mode = COMMENT
+            }
+            if (mode == COMMENT) {
+                // println("COMMENT, hold: ${this.hold}, bits: ${this.bits}")
+                if ((flags & 0x1000) != 0) {
+                    if (avail_in == 0) {
+                        break // TODO
+                    }
+                    copy = 0
+                    do {
+                        len = UInt32(next_in[pos_in + copy])
+                        copy++
+                        if (let Some(v) <- head) {
+                            if (let Some(w) <- v.comment) {
+                                if (this.length < v.comm_max) {
+                                    w[Int64(this.length)] = UInt8(len & 0xFF)
+                                    this.length++
+                                }
+                            }
+                        }
+                    } while(len != 0 && copy < Int64(have)) 
+                    if ((this.wrap & 4) != 0 && (flags & 0x0200) != 0) {
+                        check = crc32(check, next_in, pos_in, copy)
+                    }
+                    avail_in -= copy
+                    pos_in += copy
+                    if (len != 0) {
+                        break// TODO goto inf_leave
+                    }
+                } else {
+                    if (let Some(v) <- head) {
+                        v.comment = Array<UInt8>()
+                    }
+                }
+                length = 0
+                mode = HCRC
+            }
+            if (mode == HCRC) {
+                // println("HCRC, hold: ${this.hold}, bits: ${this.bits}")
+                if ((flags & 0x0200) != 0) {
+                    if ( needBits(16)){
+                        // println("------6, hold: ${this.hold}, bits: ${this.bits}")
+                        return Z_BUF_ERROR
+                    }
+                    if ((this.wrap & 4) != 0 && hold != (check & 0xFFFF)) {
+                        message = "header crc mismatch"
+                        mode = BAD
+                        continue
+                    }
+                    initBits()
+                }
+                if (let Some(v) <- head) {
+                    v.hcrc = (flags >> 9) & 1
+                    v.done = 1
+                }
+                check = crc32(0, Array<UInt8>(), 0, 0)
+                adler = check
+                mode = TYPE
+            }
+            if (mode == DICTID) {
+                // println("DICTID, hold: ${this.hold}, bits: ${this.bits}")
+                /* Obtains the dictionary verification value. */
+                if (needBits(32)) {
+                    break
+                }
+                check = ((hold >> 24) & 0xFF) + ((hold >> 8) & 0xFF00) + ((hold & 0xFF00) << 8) + ((hold & 0xFF) << 24)
+                adler = check
+                initBits()
+                mode = DICT
+            }
+            if (mode == DICT) {
+                // println("DICT, hold: ${this.hold}, bits: ${this.bits}")
+                /* Determines whether to set the dictionary. If the dictionary is not set, Z_NEED_DICT is returned. */
+                if (!havedict) {
+                    return Z_NEED_DICT
+                }
+                check = adler32(0, Array<UInt8>(), 0, 0)
+                adler = check
+                mode = TYPE
+            }
+            if (mode == TYPE) {
+                // println("TYPE, hold: ${this.hold}, bits: ${this.bits}")
+                if (flush == Z_BLOCK || flush == Z_TREES) {
+                    break
+                }
+                mode = TYPEDO
+            }
+            if (mode == TYPEDO) {
+                // println("TYPEDO, hold: ${this.hold}, bits: ${this.bits}")
+                /* Identify the compressed block type: direct storage, static huffman compression, and dynamic huffman compression. */
+                if (last) {
+                    byteBits()
+                    mode = CHECK
+                } else {
+                    if (needBits(3)) {
+                        break
+                    }
+                    last = if (getBits(1) != 0) { true } else { false }
+                    dropBits(1)
+                    match (getBits(2)) {
+                        case 0 =>
+                            mode = STORED
+                        case 1 =>
+                            mode = LEN_
+                            lencodes = lenfix
+                            lenbits = 9
+                            distcodes = distfix
+                            distbits = 5
+                            if (flush == Z_TREES) {
+                                dropBits(2)
+                                break
+                            }
+                        case 2 =>
+                            lencodes = lendyn
+                            distcodes = distdyn
+                            mode = TABLE
+                        case _ =>
+                            message = "invalid block type"
+                            mode = BAD
+                    }
+                    dropBits(2)
+                }
+            }
+            if (mode == STORED) {
+                // println("STORED, hold: ${this.hold}, bits: ${this.bits}")
+                /* Decompress the compressed block in the storage format: Obtain the data length and check the correctness. */
+                byteBits()
+                if (needBits(32)) {
+                    break
+                }
+                if ((hold & 0xFFFF) != ((hold >> 16) ^ 0xFFFF)) {
+                    message = "invalid stored block lengths"
+                    mode = BAD
+                    continue
+                } 
+                length = hold & 0xFFFF
+                initBits()
+                mode = COPY_
+                if (flush == Z_TREES) {
+                    break // TODO goto inf_leave
+                }
+                this.mode = COPY_
+            }
+            if (mode == COPY_) {
+                // println("COPY_, hold: ${this.hold}, bits: ${this.bits}") 
+                mode = COPY
+            }
+            if (mode == COPY) {
+                // println("COPY, hold: ${this.hold}, bits: ${this.bits}")
+                /* Decompress Storage Format Compressed Blocks: Copying Data */
+                copy = Int64(length)
+                if (copy > 0) {
+                    if (copy > avail_in) { copy = avail_in }
+                    if (copy > avail_out) { copy = avail_out }
+                    if (copy == 0) {
+                        break // TODO goto inf_leave
+                    }
+                    for (i in 0..copy) {
+                        next_out[pos_out] = next_in[pos_in]
+                        pos_out++
+                        pos_in++
+                    }
+                    avail_in -= copy
+                    avail_out -= copy
+                    length -= UInt32(copy)
+                    continue
+                }
+                mode = TYPE
+                continue
+            }
+            if (mode == TABLE) {
+                // println("TABLE, hold: ${this.hold}, bits: ${this.bits}")
+                /*
+                    * Decompress the dynamic huffman tree:
+                    * parse the code length sequence length corresponding to the three trees.
+                    */
+                if (needBits(14)) {
+                    break
+                }
+                nlen = getBits(5) + 257
+                dropBits(5)
+                ndist = getBits(5) + 1
+                dropBits(5)
+                ncode = getBits(4) + 4
+                dropBits(4)
+                if (nlen > 286 || ndist > 30) {
+                    message = "too many length or distance symbols"
+                    mode = BAD
+                } else {
+                    have = 0
+                    mode = LENLENS
+                }
+            }
+            if (mode == LENLENS) {
+                // println("LENLENS, hold: ${this.hold}, bits: ${this.bits}")
+                /*
+                * Decompress the dynamic huffman tree:
+                * Obtain the code length sequence of the cl tree and construct the decompressed code table.
+                */
+                var isbreak = false
+                while (have < ncode) {
+                    if (needBits(3)) {
+                        isbreak = true
+                        break
+                    }
+                    codelens[bl_order[Int64(have)]] = UInt16(getBits(3))
+                    have++
+                    dropBits(3)
+                }
+                if (isbreak) {
+                    break
+                }
+                while (have < 19) {
+                    codelens[bl_order[Int64(have)]] = 0
+                    have++
+                }
+                lenbits = 7
+                error = inflateTable(TYPE_CODES, lenbits, 19, codelens, lencodes)
+                if (error) {
+                    message = "invalid code lengths set"
+                    mode = BAD
+                } else {
+                    have = 0
+                    mode = CODELENS
+                }
+            }
+            if (mode == CODELENS) {
+                // println("CODELENS, hold: ${this.hold}, bits: ${this.bits}")
+                /*
+                    * Decompress the dynamic huffman tree:
+                    * Decompress the code length sequence of the literal/length and
+                    * distance trees to construct the literal/length and distance decompression code table.
+                    */
+                var isbreak = false
+                while (have < nlen + ndist) {
+                    while (true) {
+                        here = lencodes[Int64(getBits(lenbits))]
+                        if (UInt32(here.bits) <= bits) {  
+                            break
+                        }
+                        if (pullByte()) { // TODO BUG SEE
+                            isbreak = true
+                            break
+                        }
+                    }
+                    if (isbreak) {
+                        break
+                    }
+                    if (here.value < 16) {
+                        dropBits(UInt32(here.bits))
+                        codelens[Int64(have)] = here.value
+                        have++
+                    } else {
+                        if (here.value == 16) {
+                            if (needBits(UInt32(here.bits) + 2)) {
+                                isbreak = true
+                                break
+                            }
+                            dropBits(UInt32(here.bits))
+                            if (have == 0) {
+                                message = "invalid bit length repeat"
+                                mode = BAD
+                                continue
+                            }
+                            len = UInt32(codelens[Int64(have) - 1])
+                            copy = 3 + Int64(getBits(2))
+                            dropBits(2)
+                        } else if (here.value == 17) {
+                            if (needBits(UInt32(here.bits) + 3)) {
+                                isbreak = true
+                                break
+                            }
+                            dropBits(UInt32(here.bits))
+                            len = 0
+                            copy = 3 + Int64(getBits(3))
+                            dropBits(3)
+                        } else {
+                            if (needBits(UInt32(here.bits) + 7)) {
+                                isbreak = true
+                                break
+                            }
+                            dropBits(UInt32(here.bits))
+                            len = 0
+                            copy = 11 + Int64(getBits(7))
+                            dropBits(7)
+                        }
+                        if (have + UInt32(copy) > nlen + ndist) {
+                            message = "invalid bit length repeat"
+                            mode = BAD
+                            continue
+                        } else {
+                            while (copy > 0) {
+                                codelens[Int64(have)] = UInt16(len)
+                                have++
+                                copy--
+                            }
+                        }
+                    }
+                }
+                if (isbreak) {
+                    break
+                }
+                if (mode == BAD) { continue }
+                if (codelens[256] == 0) {
+                    message = "invalid code -- missing end-of-block"
+                    mode = BAD
+                    continue
+                }
+                lenbits = 9
+                error = inflateTable(TYPE_LENS, lenbits, nlen, codelens, lencodes)
+                if (error) {
+                    message = "invalid literal/lengths set"
+                    mode = BAD
+                    continue
+                }
+                distbits = 6
+                error = inflateTable(TYPE_DISTS, distbits, ndist, codelens, distcodes)
+                if (error) {
+                    message = "invalid distances set"
+                    mode = BAD
+                    continue
+                } else {
+                    mode = LEN_
+                    if (flush == Z_TREES) {
+                        break
+                    }
+                }
+            }
+            if (mode == LEN_) { 
+                // println("LEN_, hold: ${this.hold}, bits: ${this.bits}")
+                mode = LEN
+            }
+            if (mode == LEN) {
+                // println("LEN, hold: ${this.hold}, bits: ${this.bits}, option: ${here.option}, bits: ${here.bits}")
+                /* Decompress compressed blocks: Decompress length or original characters. */
+                if (avail_in >= 6 && avail_out >= 258) {
+                    inflateFast()
+                    if (mode == TYPE) {
+                        back = -1
+                    }
+                    continue
+                }
+                // println("LEN2, hold: ${this.hold}, bits: ${this.bits}, option: ${here.option}, bits: ${here.bits}")
+                back = 0
+                var isbreak = false
+                // // println("hold: ${this.hold}, bits: ${this.bits}, hold: ${this.hold}, bits: ${this.bits}")
+                while (true) {
+                    here = lencodes[Int64(getBits(lenbits))]  // 定位到这里hold的值不对了, 28 正确为15
+                    if (UInt32(here.bits) <= bits) {
+                        break
+                    }
+                    if (pullByte()) {
+                        isbreak = true
+                        break
+                    }
+                }
+                if (isbreak) {
+                    break
+                }
+                // println("LEN3, hold: ${this.hold}, bits: ${this.bits}, option: ${here.option}, bits: ${here.bits}")
+                if (here.option != 0 && (here.option & 0xF0) == 0) {
+                    /* here is the link node of the level-2 table. */
+                    link = here
+                    while (true) {
+                        here = lencodes[Int64(link.value) + Int64(getBits(UInt32(link.bits + link.option)) >> UInt32(link.bits))]
+                        if (UInt32(link.bits + here.bits) <= bits) {
+                            break
+                        }
+                        if (pullByte()) {
+                            isbreak = true
+                            break
+                        }
+                    }
+                    if (isbreak) {
+                        break
+                    }
+                    dropBits(UInt32(link.bits))
+                    back += Int32(link.bits)
+                }
+                // println("LEN4, hold: ${this.hold}, bits: ${this.bits}, option: ${here.option}, bits: ${here.bits}")
+                dropBits(UInt32(here.bits))
+                back += Int32(here.bits)
+                length = UInt32(here.value)
+                if (here.option == 0) {
+                    /* here is the original character. */
+                    mode = LIT
+                } else if ((here.option & 32) != 0) {
+                    /* here is a block terminator */
+                    back = -1
+                    mode = TYPE
+                } else if ((here.option & 64) != 0) {
+                    /* here Invalid. */
+                    message = "invalid literal/length code"
+                    mode = BAD
+                } else {
+                    /* here is length */
+                    extra = UInt32(here.option & 0x0F)
+                    mode = LENEXT
+                }
+                // // println("LEN5, hold: ${this.hold}, bits: ${this.bits}, option: ${here.option}, bits: ${here.bits}")
+            }
+            if (mode == LENEXT) {
+                // println("LENEXT, hold: ${this.hold}, bits: ${this.bits}")
+                /* Decompress the compressed block: Decompress the extension bit of the length. */
+                if (extra != 0) {
+                    if (needBits(extra)) {
+                        break
+                    }
+                    length += getBits(extra)
+                    dropBits(extra)
+                    back += Int32(extra)
+                }
+                was = length
+                mode = DIST
+            }
+            if (mode == DIST) {
+                // println("DIST, hold: ${this.hold}, bits: ${this.bits}")
+                /* Decompressing a compressed block: decompressing distance. */
+                var isbreak = false
+                while (true) {
+                    here = distcodes[Int64(getBits(distbits))]
+                    if (UInt32(here.bits) <= bits) {
+                        break
+                    }
+                    if (pullByte()) {
+                        isbreak = true
+                        break
+                    }
+                }
+                if (isbreak) {
+                    break
+                }
+                if ((here.option & 0xF0) == 0) {
+                    /* here is the link node of the level-2 table. */
+                    link = here
+                    while (true) {
+                        here = distcodes[Int64(link.value) + Int64(getBits(UInt32(link.bits + link.option)) >> UInt32(link.bits))]
+                        if (UInt32(link.bits + here.bits) < bits) {
+                            break
+                        }
+                        if (pullByte()) {
+                            isbreak = true
+                            break
+                        }
+                    }
+                    if (isbreak) {
+                        break
+                    }
+                    dropBits(UInt32(link.bits))
+                    back += Int32(link.bits)
+                }
+                dropBits(UInt32(here.bits))
+                back += Int32(here.bits)
+                if ((here.option & 64) != 0) {
+                    /* here Invalid */
+                    message = "invalid distance code"
+                    mode = BAD
+                } else {
+                    /* here is distance */
+                    offset = UInt32(here.value)
+                    extra = UInt32(here.option & 0x0F)
+                    mode = DISTEXT
+                }
+            }
+            if (mode == DISTEXT) {
+                // println("DISTEXT, hold: ${this.hold}, bits: ${this.bits}")
+                /* Decompress the compressed block: decompress the extended bit of the distance. */
+                if (extra != 0) {
+                    if (needBits(extra)) {
+                        break
+                    }
+                    offset += getBits(extra)
+                    dropBits(extra)
+                    back += Int32(extra)
+                }
+                if (offset > dmax) {
+                    message = "invalid distance too far back1"
+                    mode = BAD
+                } else {
+                    mode = MATCH
+                }
+            }
+            if (mode == MATCH) {
+                // println("MATCH, hold: ${this.hold}, bits: ${this.bits}")
+                /* Decompress compressed blocks: Copy matching data. */
+                if (avail_out == 0) {
+                    break
+                }
+                copy = pos_out
+                /* The matching start position is in the window. */
+                if (Int64(offset) > copy) {
+                    copy = Int64(offset) - copy
+                    /* Remaining distance > Data size in the window, Error reporting. */
+                    if (copy > Int64(whave)) {
+                        message = "invalid distance too far back2"
+                        mode = BAD
+                        continue
+                    } else if (copy > Int64(wnext)) {
+                        /* The matching start position is in the [wnext, wsize) range. */
+                        copy -= Int64(wnext)
+                        copyfrom = Int64(wsize) - copy
+                    } else {
+                        /* The matching start position is in the range [0, wnext). */
+                        copyfrom = Int64(wnext) - copy
+                    }
+                    if (copy > Int64(length)) {
+                        copy = Int64(length)
+                    }
+                    copybuf = window
+                } else {
+                    /* The match start position is in the output buffer and is copied directly. */
+                    copyfrom = copy - Int64(offset)
+                    copy = Int64(length)
+                    copybuf = next_out
+                }
+                if (copy > avail_out) {
+                    /* The output buffer is insufficient. Copy part of the buffer first. */
+                    copy = avail_out
+                }
+                avail_out -= copy
+                length -= UInt32(copy)
+                for (i in copyfrom..copyfrom + copy) {
+                    next_out[pos_out] = copybuf[i]
+                    pos_out++
+                }
+                if (length == 0) {
+                    mode = LEN
+                }
+            }
+            if (mode == LIT) {
+                // println("LIT, hold: ${this.hold}, bits: ${this.bits}")
+                /* Decompress compressed blocks: Copy original characters. */
+                if (avail_out == 0) {
+                    break
+                }
+                next_out[pos_out] = UInt8(length & 0xFF)
+                avail_out--
+                pos_out++
+                mode = LEN
+            }
+            if (mode == CHECK) {
+                // println("CHECK, hold: ${this.hold}, bits: ${this.bits}")
+                /* Check the verification value. */
+                if (this.wrap != DEFLATE) {
+                    if (needBits(32)){
+                        // println("------7, hold: ${this.hold}, bits: ${this.bits}")
+                        return Z_BUF_ERROR
+                    }
+                    var newdatalen: Int64 = initout - avail_out
+                    initout = avail_out
+                    total_out += newdatalen
+                    total += newdatalen
+                    if ((this.wrap & 4) != 0 && newdatalen > 0) {
+                        if (flags != 0) {
+                            check = crc32(check, next_out, pos_out - Int64(newdatalen), newdatalen)
+                        } else {
+                            check = adler32(check, next_out, pos_out - Int64(newdatalen), newdatalen)
+                        }
+                        adler = check
+                    }
+                    if ((this.wrap & 4) != 0) {
+                        var realcheck: UInt32 = hold
+                        if (flags == 0) {
+                            realcheck = ((hold >> 24) & 0xFF) + ((hold >> 8) & 0xFF00) + ((hold & 0xFF00) << 8) + ((hold & 0xFF) << 24)
+                        }
+                        if (realcheck != check) {
+                            message = "incorrect data check"
+                            mode = BAD
+                            continue
+                        }
+                    }
+                    initBits()
+                } 
+                if (this.wrap != GZIP) {
+                    mode = LENGTH
+                }
+            }
+            if (mode == LENGTH) {
+                // println("LENGTH, hold: ${this.hold}, bits: ${this.bits}")
+                /* Check Length */
+                if (flags != 0 && this.wrap != DEFLATE) {
+                    if (needBits(32)) {
+                        // println("------8, hold: ${this.hold}, bits: ${this.bits}")
+                        return Z_BUF_ERROR
+                    }
+                    if ((this.wrap & 4) != 0 && hold != UInt32(total & 0xFFFFFFFF)) {
+                        message = "incorrect length check"
+                        mode = BAD
+                        continue
+                    }
+                    initBits()
+                }
+                mode = DONE
+            }
+            if (mode == DONE) {
+                // println("DONE, hold: ${this.hold}, bits: ${this.bits}")
+                message = "inflate completed"
+                ret = Z_STREAM_END
+                break  // TODO inf_leave
+            }
+            if (mode == BAD) {
+                // println("BAD, hold: ${this.hold}, bits: ${this.bits}")
+                ret = Z_DATA_ERROR
+                break  // TODO inf_leave
+            }
+            if (mode == MEM) { return Z_MEM_ERROR}
+            if (mode >= SYNC || mode < HEAD) {
+                return Z_STREAM_ERROR
+            }
+        }
+        if (this.wsize != 0 || initout != this.avail_out && mode < BAD && (mode < CHECK || flush != Z_FINISH)) {
+            updateWindow(next_out, pos_out, initout - this.avail_out)
         }
         initin -= avail_in
         initout -= avail_out
@@ -342,25 +1143,15 @@ public class Inflate <: Stream {
         total_out += initout
         total += initout
         var outputstart: Int64 = pos_out - initout
-        if (ischeck && initout > 0) {
-            if(flags != 0) {
+        if ((this.wrap & 4) != 0 && initout > 0) {
+            if (flags != 0) {
                 check = crc32(check, next_out, outputstart, initout)
             } else {
                 check = adler32(check, next_out, outputstart, initout)
             }
             adler = check
         }
-        if (initout > 0 && mode < BAD && (mode < CHECK || flush != Z_FINISH)) {
-            updateWindow(next_out, outputstart, initout)
-        }
-        makeDataTypeValue()
-        if (((initin == 0 && initout == 0) || flush == Z_FINISH) && ret == Z_OK) {
-            ret = Z_BUF_ERROR
-        }
-        return ret
-    }
 
-    private func makeDataTypeValue(){
         data_type = Int32(bits)
         if (last) {
             data_type += 64
@@ -371,82 +1162,116 @@ public class Inflate <: Stream {
         if (mode == LEN_ || mode == COPY_) {
             data_type += 256
         }
+        if (((initin == 0 && initout == 0) || flush == Z_FINISH) && ret == Z_OK) {
+            ret = Z_BUF_ERROR
+        }
+        return ret
     }
 
     /**
-     * This command is invoked after the uncompression is complete to check the uncompression status
+     * This command is invoked after the decompression is complete to check the decompression status.
      *
-     * @return The return type of UInt32
-     * @since 0.28.4
+     * @return UInt32 Returns a value of the UInt32 type.
+     *
+     * @since 0.24.2
      */
-    public func inflateEnd(): UInt32 {
+    public func inflateEnd(): Int32 {
+        this.window = Array<UInt8>()
+        this.head = None
+        this.lencodes = Array<Code>()
+        this.distcodes = Array<Code>()
+        this.lendyn = Array<Code>()
+        this.distdyn = Array<Code>()
+        this.codelens = Array<UInt16>()
+        this.work = Array<UInt16>()
+        this.hbuf = Array<UInt8>()
         return Z_OK
     }
 
     /**
-     * Set dictionary
-     * When the wraptype type is DEFLATE, it is called after inflateinit and before inflate;
-     * When the wraptype type is ZLIB, Return Z in inflate_ NEED_ Called after dict (return value of function: z\need\dict = 2);
-     * If a dictionary is set during compression, the same dictionary must be set before decompression
+     * Sets the decompression dictionary.
+     * This command is invoked when the inflate function returns Z_NEED_DICT.
+     * If a dictionary is set during compression, the same dictionary must be set before decompression.
      *
-     * @param dict Set the data in array dict as a dictionary
-     *
+     * @param dict Dictionary data
      * @return UInt32 Returns a value of the UInt32 type.
-     * @since 0.28.4
+     *
+     * @since 0.24.2
      */
-    public func setDictionary(dict: Array<UInt8>): UInt32 {
+    public func setDictionary(dict: Array<UInt8>): Int32 {
         if (mode < HEAD || mode > SYNC) {
-            message = error_msg[Int64(Z_STREAM_ERROR)]
+            message = erroMsg(Z_STREAM_ERROR)
             return Z_STREAM_ERROR
         }
-        match (wrap) {
-            case DEFLATE => ()
-            case _ =>
-                if (mode != DICT) {
-                    message = error_msg[Int64(Z_STREAM_ERROR)]
-                    return Z_STREAM_ERROR
-                }
+        if (this.wrap != DEFLATE && mode != DICT) {
+            message = erroMsg(Z_STREAM_ERROR)
+            return Z_STREAM_ERROR
         }
+        /* check for correct dictionary identifier */
         if (mode == DICT) {
             var dictid: UInt32 = adler32(0, Array<UInt8>(), 0, 0)
             dictid = adler32(dictid, dict, 0, dict.size)
             if (dictid != check) {
                 message = "dictionary data error"
+                // println("====------99, hold: ${this.hold}, bits: ${this.bits}")
                 return Z_DATA_ERROR
             }
         }
         updateWindow(dict, 0, dict.size)
-        havedict =true
+        havedict = true
         message = ""
         return Z_OK
     }
 
     /**
-     * Skip illegal compressed data during decompression and start decompression from the next full refresh point
-     * when flush is Z_FULL_FLUSH, Ccmpressed data with full refresh points is generated
+     * This method is used to obtain the header information of the gzip file after the gzip file is decompressed.
      *
-     * @return The return type of UInt32
-     * @since 0.28.4
+     * @param gzhead Header information in gzip format
+     *
+     * @since 0.24.2
      */
-    public func inflateSync(): UInt32 {
-        var len: Int64
-        var buf: Array<UInt8> = Array<UInt8>(4, item: 0)
-
+    public func getGzipHeader(gzhead: GZIPHeader): Int32 {
         if (mode < HEAD || mode > SYNC) {
-            message = error_msg[Int64(Z_STREAM_ERROR)]
             return Z_STREAM_ERROR
         }
-        if (avail_in == 0 && bits < 8){
+        if ((this.wrap & 2) == 0) {
+            return Z_STREAM_ERROR
+        } else {
+            this.head = gzhead
+            gzhead.done = 0
+        }
+        return Z_OK
+    }
+
+    /**
+     * During decompression, invalid compressed data is skipped and decompressed from the next full refresh point.
+     *
+     * @return UInt32 Returns a value of the UInt32 type.
+     *
+     * @since 0.24.2
+     */
+    public func inflateSync(): Int32 {
+        var len: Int64
+        var buf: Array<UInt8> = Array<UInt8>()
+
+        /* Checking Parameters */
+        if (mode < HEAD || mode > SYNC) {
+            message = erroMsg(Z_STREAM_ERROR)
+            return Z_STREAM_ERROR
+        }
+        if (avail_in == 0 && bits < 8) {
+            // println("------10, hold: ${this.hold}, bits: ${this.bits}")
             return Z_BUF_ERROR
         }
 
+        /* if first time, start search in bit buffer */
         if (mode != SYNC) {
             mode = SYNC
             hold <<= bits & 7
             bits -= bits & 7
-            len =0
+            len = 0
             while (bits >= 8) {
-                buf[len] = UInt8(hold & 0xFF)
+                buf[len] = UInt8(hold)
                 len++
                 hold >>= 8
                 bits -= 8
@@ -455,12 +1280,15 @@ public class Inflate <: Stream {
             syncSearch(have, buf, len)
         }
 
+        /* search available input */
         len = syncSearch(have, next_in, avail_in)
         avail_in -= len
         pos_in += len
         total_in += len
 
+        /* return no joy or set up to restart inflate() on a new block */
         if (have != 4) {
+            // println("====------999, hold: ${this.hold}, bits: ${this.bits}")
             return Z_DATA_ERROR
         }
 
@@ -490,8 +1318,8 @@ public class Inflate <: Stream {
     }
 
     private func needBits(n: UInt32): Bool {
-        while (bits < n){
-            if(pullByte()) {
+        while (bits < n) {
+            if (pullByte()) {
                 return true
             }
         }
@@ -519,109 +1347,487 @@ public class Inflate <: Stream {
         var min: UInt32
         var root: UInt32
         var lstart: Int64 = 0
-        var flag: Bool
         if (tabletype == TYPE_DISTS) {
             lstart = Int64(nlen)
         }
         /* Counts the number of occurrences of each code length, which is stored in the count array. */
         var count: Array<UInt16> = Array<UInt16>(MAXBITS + 1, item: 0)
-        var i: Int64 = lstart
-        while(i< (lstart + Int64(symnums))) {
-            count[Int64(lens[i])] = count[Int64(lens[i])] + 1
-            i++
+        for (i in lstart..lstart + Int64(symnums)) {
+            count[Int64(lens[i])]++
         }
         /* The maximum code length whose frequency is greater than 0 is found. */
-        var (maxM, rootM, hereM, flagM) = findMaxCodeFunc(tabletype, midcodelen, count, codetable)
-        max = maxM
-        root = rootM
-        here =hereM
-        flag =flagM
-        if(!flag) { return false }
-
-        var (minR, rootMin) = findMinCodeFunc(max, root, count)
-        min = minR
-        root = rootMin
-
-        var (leftV, flagV) = checkCodeValidityFunc(tabletype, max, count)
-        left = leftV
-        flag = flagV
-        if(flag) { return true}
-
-        var offs = Array<UInt16>(MAXBITS + 1, item: 0)
-        i = 1
-        while(i < MAXBITS) {
-            offs[i + 1] = offs[i] + count[i]
-            i++
+        max = UInt32(MAXBITS)
+        while (max > 0) {
+            if (count[Int64(max)] != 0) { break }
+            max--
         }
-
-        i = lstart
-        while( i < (lstart + Int64(symnums))) {
+        if (max == 0) {
+            here = Code(64, 1, 0)
+            codetable[0] = here
+            if (tabletype == TYPE_DISTS) {
+                distbits = 1
+            } else {
+                lenbits = 1
+            }
+            return false
+        }
+        root = midcodelen
+        if (root > max) {
+            root = max
+        }
+        /* Find the minimum code length whose frequency is greater than 0. */
+        min = 1
+        while (min < max) {
+            if (count[Int64(min)] != 0) { break }
+            min++
+        }
+        if (root < min) {
+            root = min
+        }
+        /* Check the validity of the code length sequence. */
+        left = 1
+        for (i in 1..=MAXBITS) {
+            left <<= 1
+            left -= Int32(count[i])
+            if (left < 0) {
+                return true
+            }
+        }
+        if (left > 0 && (tabletype == TYPE_CODES || max != 1)) {
+            return true
+        }
+        /* Calculates the minimum code value corresponding to each code length and saves the value in the offs array. */
+        var offs = Array<UInt16>(MAXBITS + 1, item: 0)
+        for (i in 1..MAXBITS) {
+            offs[i + 1] = offs[i] + count[i]
+        }
+        /* Sorted by code length and symbol order and saved in the work array. */
+        for (i in lstart..lstart + Int64(symnums)) {
             if (lens[i] != 0) {
                 work[Int64(offs[Int64(lens[i])])] = UInt16(i - lstart)
-                offs[Int64(lens[i])] = offs[Int64(lens[i])] + 1
+                offs[Int64(lens[i])]++
             }
-            i++
         }
-
+        var matchsym: UInt16
+        var base: Array<UInt16>
         var extra: Array<UInt16>
-        var used: UInt32
-        var (matchsym, base, extraM, usedM, flagT) = matchTableTypeFunc(tabletype, root)
-        extra = extraM
-        used = usedM
-        flag = flagT
-        if(flag) { return true }
-
-        inflateTableMainFunc(tabletype, codetable, lens, extra, min, max, root, used, here, matchsym, base, count,lstart, left)
+        match  {
+            case tabletype == TYPE_CODES =>
+                base = []
+                extra = []
+                matchsym = 20
+            case tabletype == TYPE_LENS =>
+                base = lbase
+                extra = lext
+                matchsym = 257
+            case tabletype == TYPE_DISTS =>
+                base = dbase
+                extra = dext
+                matchsym = 0
+            case _ => return true
+        }
+        var used: UInt32 = 1 << root
+        if (tabletype == TYPE_LENS && used > ENOUGH_LENS ||
+            tabletype == TYPE_DISTS && used > ENOUGH_DISTS) {
+            return true
+        }
+        /* Work array subscript */
+        var sym: Int64 = 0
+        /* Code length */
+        var len: UInt32 = min
+        /* Start Code */
+        var huff: UInt32 = 0
+        /*
+         * When a level-1 table is created, the value is 0.
+         * When a level-2 table is created, the value is the maximum code length (threshold code length) of the level-1 table.
+         */
+        var drop: UInt32 = 0
+        /*
+         * Maximum code length of the current table
+         * For the level-1 table, the code length threshold is midcodelen.
+         * For the level-2 table, the code length threshold is the maximum code length of the previous table minus the threshold midcodelen.
+         */
+        var curr: UInt32 = root
+        /* Increment between multiple virtual code values when the real code value is extended to the maximum code length in the current table */
+        var incr: UInt32
+        /* Current Table Size */
+        var fill: UInt32
+        /* Location */
+        var pos: Int64
+        /* Start subscript of the current table (all tables are stored in the same array) */
+        var start: Int64 = 0
+        var mask: UInt32 = used - 1
+        var low: UInt32 = 0xFFFFFFFF
+        while (true) {
+            here.bits = UInt8((len - drop) & 0xFF)
+            /* Symbols of Code Length Trees or literal */
+            if (work[sym] + 1 < matchsym) {
+                here.option = 0
+                here.value = work[sym]
+            } else if (work[sym] >= matchsym) {
+                /* length or distance (Reference value + number of extended bit) */
+                pos = Int64(work[sym] - matchsym)
+                here.option = UInt8(extra[pos] & 0xFF)
+                here.value = base[pos]
+            } else {
+                /* Block end symbol */
+                here.option = 32 + 64
+                here.value = 0
+            }
+            /*
+             * When the code value is in the positive order, the increment is 1.
+             * However, the Huffman encoding saves the value in the reverse order.
+             * Therefore, the increment is 1 << len.
+             * In the level-2 table, the maximum code length of the level-1 table needs to be subtracted from the value drop.
+             */
+            incr = 1 << (len - drop)
+            /* Size of the current code table */
+            fill = 1 << curr
+            /* Saves the size of the current code table, which will be used when calculating the start position of the next code table. */
+            min = fill
+            /* Save the encoding information to the code table (the subscript is the extended virtual code value). */
+            pos = start + Int64(huff >> drop)
+            do {
+                fill -= incr
+                codetable[pos + Int64(fill)] = here
+            } while (fill != 0)
+            /*
+             * Calculate the code value of the next character: In positive order, the code value of the current character plus 1 (huff + 1).
+             * However, the reverse order value is used here.
+             * The calculation logic is as follows: Find the first bit that is 0 from the most significant bit,
+             * set this bit to 1, and set the preceding bits (high bits) to 0.
+             * The search starts from the most significant bit.
+             * Therefore, you can set the most significant bit to 1 and set the other bits to 0.
+             * Then, you can determine whether the most significant bit is 0.
+             */
+            incr = 1 << (len - 1)
+            /* Determine whether a bit is 0. */
+            while ((huff & incr) != 0) {
+                /* If the previous bit is 1, carry is generated. The next bit needs to be determined. */
+                incr >>= 1
+            }
+            if (incr != 0) {
+                /* High Position 0 (Because the most significant bits are all 1, add 1 and then carry it into 0.)
+                 * The bit that does not carry is also set to 0.
+                 */
+                huff &= incr - 1
+                /* This position without carrying 1 */
+                huff += incr
+            } else {
+                huff = 0
+            }
+            sym++
+            /*
+             * Complete the construction of a character code table.
+             * The number of characters corresponding to the current code length decreases by one.
+             */
+            count[Int64(len)]--
+            if (count[Int64(len)] == 0) {
+                /* End. Encoding information of all characters that appear has been saved to the code table. */
+                if (len == max) { break }
+                /* Obtains the code length of the next character. */
+                len = UInt32(lens[lstart + Int64(work[sym])])
+            }
+            /*
+             * When the code length exceeds the threshold code length,
+             * the level-2 code table is constructed and information about the level-2 code table is initialized.
+             */
+            if (len > root && (huff & mask) != low) {
+                if (drop == 0) {
+                    drop = root
+                }
+                /* Start subscript of the next table */
+                start += Int64(min)
+                /* Calculate the size of the level-2 table and save it in the left. */
+                curr = len - drop
+                left = Int32(1 << curr)
+                while (curr + drop < max) {
+                    left -= Int32(count[Int64(curr + drop)])
+                    /* left > 0 indicates that leaf nodes with longer code lengths are stored in the level-2 code table. */
+                    if (left <= 0) { break }
+                    curr++
+                    left <<= 1
+                }
+                /* Check the size of the code table. */
+                used += 1 << curr
+                if ((tabletype == TYPE_LENS && used > ENOUGH_LENS) ||
+                    (tabletype == TYPE_DISTS && used > ENOUGH_DISTS)) {
+                    return true
+                }
+                /* The level-1 code table stores the information about the next level-2 code table. */
+                low = huff & mask
+                here.option = UInt8(curr & 0xFF)
+                here.bits = UInt8(root & 0xFF)
+                here.value = UInt16(start)
+                codetable[Int64(low)] = here
+            }
+        }
+        if (huff != 0) {
+            here.option = 64
+            here.bits = UInt8((len - drop) & 0xFF)
+            here.value = 0
+            codetable[Int64(huff)] = here
+        }
+        if (tabletype == TYPE_DISTS) {
+            distbits = root
+        } else {
+            lenbits = root
+        }
+        return false
     }
 
     private func inflateFast(): Unit {
         var here: Code = Code(0, 0, 0)
         var lmask: UInt32 = (1 << lenbits) - 1
-        while (avail_in > 5 && avail_out > 257) {
-            inflateFastBitsFunc()
+        var dmask: UInt32 = (1 << distbits) - 1
+        var len: UInt32 = 0
+        var dist: UInt32 = 0
+        var extra: UInt32 = 0
+        var stopError = 0
+        let last = this.avail_in - 5
+        let end = this.avail_out - 257
+        var copyfrom: UInt32 = 0
+        var copybuf: Array<UInt8> = Array<UInt8>()
+        do {
+            if (bits < 15) {
+                try {
+                    hold += UInt32(next_in[pos_in]) << bits
+                } catch (e: IndexOutOfBoundsException) {
+                    println("IndexOutOfBoundsException")
+                    throw e
+                }
+                pos_in++
+                avail_in--
+                bits += 8
+                hold += UInt32(next_in[pos_in]) << bits
+                pos_in++
+                avail_in--
+                bits += 8
+            }
             here = lencodes[Int64(hold & lmask)]
             hold >>= UInt32(here.bits)
             bits -= UInt32(here.bits)
-            here = inflateFastBitsFunc(here)
-            var breakFlag = inflateFastHereFunc(here)
-            if(breakFlag) { break }
-        }
-    }
+            /* Link to the L2 code table of length */
+            if (here.option != 0 && (here.option & 0xF0) == 0) {
+                here = lencodes[Int64(here.value) + Int64(hold & ((1 << UInt32(here.option)) - 1))]
+                hold >>= UInt32(here.bits)
+                bits -= UInt32(here.bits)
+            }
+            /* Original character */
+            if (here.option == 0) {
+                next_out[pos_out] = UInt8(here.value & 0xFF)
+                pos_out++
+                avail_out--
+            } else if ((here.option & 16) != 0) {
+                /* length */
+                len = UInt32(here.value)
+                extra = UInt32(here.option & 0x0F)
+                if (extra != 0) {
+                    if (bits < extra) {
+                        hold += UInt32(next_in[pos_in]) << bits
+                        pos_in++
+                        avail_in--
+                        bits += 8
+                    }
+                    len += hold & ((1 << extra) - 1)
+                    hold >>= extra
+                    bits -= extra
+                }
+                if (bits < 15) {
+                    hold += UInt32(next_in[pos_in]) << bits
+                    pos_in++
+                    avail_in--
+                    bits += 8
+                    hold += UInt32(next_in[pos_in]) << bits
+                    pos_in++
+                    avail_in--
+                    bits += 8
+                }
+                /* distances */
+                here = distcodes[Int64(hold & dmask)]
+                hold >>= UInt32(here.bits)
+                bits -= UInt32(here.bits)
+                if ((here.option & 0xF0) == 0) {
+                    here = distcodes[Int64(here.value) + Int64(hold & ((1 << UInt32(here.option)) - 1))]
+                    hold >>= UInt32(here.bits)
+                    bits -= UInt32(here.bits)
+                }
+                if ((here.option & 16) != 0) {
+                    dist = UInt32(here.value)
+                    extra = UInt32(here.option & 0x0F)
+                    if (bits < extra) {
+                        hold += UInt32(next_in[pos_in]) << bits
+                        pos_in++
+                        avail_in--
+                        bits += 8
+                        if (bits < extra) {
+                            hold += UInt32(next_in[pos_in]) << bits
+                            pos_in++
+                            avail_in--
+                            bits += 8
+                        }
+                    }
+                    dist += hold & ((1 << extra) - 1)
+                    if (dist > dmax) {
+                        message = "invalid distance too far back3"
+                        mode = BAD
+                        break
+                    }
+                    hold >>= extra
+                    bits -= extra
+                    /*
+                     * Copy the matching data from the front (output buffer or loop array window).
+                     * 1.Match start position exceeds output buffer
+                     */
+                    if (dist > UInt32(pos_out)) {
+                        extra = dist - UInt32(pos_out)
+                        /* The match start position exceeds the window. */
+                        if (extra > whave) {   //TODO whave 1042 实际是2057
+                            message = "invalid distance too far back4"
+                            mode = BAD
+                            break
+                        }
+                        /*
+                         * 1.1 Copy the data in the window.
+                         * wnext = 0: The data in the window is an entire segment and is directly copied.
+                         */
+                        if (wnext == 0) {
+                            /* Matching start position */
+                            copyfrom = wsize - extra
+                            if (len > extra) {
+                                len -= extra
+                            } else {
+                                extra = len
+                                len = 0
+                            }
+                            for (i in Int64(copyfrom)..Int64(copyfrom + extra)) {
+                                next_out[pos_out] = window[i]
+                                pos_out++
+                                avail_out--
+                            }
+                        } else if (wnext < extra) {
+                            /*
+                             * If wnext is greater than 0 and the matching start position is after wnext,
+                             * copy the data at the end of the window first.
+                             */
+                            copyfrom = wsize + wnext - extra
+                            extra -= wnext
+                            if (extra < len) {
+                                len -= extra
+                            } else {
+                                extra = len
+                                len = 0
+                            }
+                            for (i in Int64(copyfrom)..Int64(copyfrom + extra)) {
+                                next_out[pos_out] = window[i]
+                                pos_out++
+                                avail_out--
+                            }
+                            /* Copy the data at the beginning of the window. */
+                            if (len > 0) {
+                                copyfrom = 0
+                                if (len > wnext) {
+                                    extra = wnext
+                                    len -= wnext
+                                } else {
+                                    extra = len
+                                    len = 0
+                                }
+                                for (i in Int64(copyfrom)..Int64(copyfrom + extra)) {
+                                    next_out[pos_out] = window[i]
+                                    pos_out++
+                                    avail_out--
+                                }
+                            }
+                        } else {
+                            /* The matching start position is in front of wnext and is copied directly. */
+                            copyfrom = wnext - extra
+                            if (extra < len) {
+                                len -= extra
+                            } else {
+                                extra = len
+                                len = 0
+                            }
+                            for (i in Int64(copyfrom)..Int64(copyfrom + extra)) {
+                                next_out[pos_out] = window[i]
+                                pos_out++
+                                avail_out--
+                            }
+                        }
+                        /* 1.2 Copy the data on next_out. */
+                        if (len > 0) {
+                            copyfrom = 0
+                            for (i in Int64(copyfrom)..Int64(copyfrom + len)) {
+                                next_out[pos_out] = next_out[i]
+                                pos_out++
+                                avail_out--
+                            }
+                        }
+                    /* 2. The matching start position is in the output buffer and is copied directly. */
+                    } else {
+                        copyfrom = UInt32(pos_out) - dist
+                        for (i in Int64(copyfrom)..Int64(copyfrom + len)) {
+                            next_out[pos_out] = next_out[i]
+                            pos_out++
+                            avail_out--
+                        }
+                        stopError = 0
+                    }
+                } else {
+                    message = "invalid distance code"
+                    mode = BAD
+                    break
+                }
+            } else if ((here.option & 32) != 0) {
+                mode = TYPE
+                break
+            } else {
+                message = "invalid literal/length code"
+                mode = BAD
+                break
+            }
+        }while (pos_out < end && pos_in < last) 
+    }    
 
+    @OverflowWrapping
     private func updateWindow(buf: Array<UInt8>, start: Int64, length: Int64): Unit {
         /* 1. If the amount of data to be updated is greater than wsize, copy the data at the end of wsize to the cyclic array window. */
-        var i: Int64 = 0
-        if (length > Int64(wsize)) {
-            let pos: Int64 = start + length - Int64(wsize)
-            while(i < Int64(wsize)) {
+        if (this.window.size == 0) {
+            this.window = Array<Byte>(1 << this.wbits, item: 0)
+        }
+        if (this.wsize == 0) {
+            this.wsize = 1 << this.wbits
+            this.wnext = 0
+            this.whave = 0
+        }
+        if (length >= Int64(wsize)) {
+            let pos: Int64 = start - Int64(wsize)  // TODO
+            for (i in 0..Int64(wsize)) {
                 window[i] = buf[pos + i]
-                i++
             }
             wnext = 0
             whave = wsize
         } else {/* 2. The amount of data to be updated is less than wsize. */
             /* 2.1 Copy data to the [wnext, wsize) range. */
-            var pos: Int64 = start
+            // var pos: Int64 = start
             var dist: UInt32 = wsize - wnext
             if (Int64(dist) > length) {
                 dist = UInt32(length)
             }
-            i = Int64(wnext)
-            while(i < Int64(wnext + dist)) {
+            var pos: Int64 = start - length
+            for (i in Int64(wnext)..Int64(wnext + dist)) {
                 window[i] = buf[pos]
                 pos++
-                i++
             }
-            /* 2.2 The [wnext, wsize) range is insufficient. The remaining data is copied to [0,remain). */
-            var remain: Int64 = length - Int64(dist)
-            if (remain > 0) {
-                i = 0
-                while( i < remain) {
+            /* 2.2 The [wnext, wsize) range is insufficient. The remaining data is copied to [0,copy). */
+            var copy: Int64 = length - Int64(dist)
+            if (copy > 0) {
+                pos = start - copy
+                for (i in 0..copy) {
                     window[i] = buf[pos]
                     pos++
-                    i++
                 }
-                wnext = UInt32(remain)
+                wnext = UInt32(copy)
                 whave = wsize
             } else {/* 2.3 [wnext, wsize] is sufficient. You only need to update wnext and whave. */
                 wnext += dist
@@ -654,7 +1860,7 @@ public class Inflate <: Stream {
         return next
     }
 
-    private func inflateReset(): UInt32 {
+    private func inflateReset(): Int32 {
         if (mode < HEAD || mode > SYNC) {
             return Z_STREAM_ERROR
         }
@@ -669,1297 +1875,12 @@ public class Inflate <: Stream {
         last = false
         havedict = false
         dmax = 32768
+        head = None
         hold = 0
         bits = 0
         lencodes = Array<Code>()
         distcodes = Array<Code>()
         back = -1
         return Z_OK
-    }
-
-    private func HEADFunc(): ReturnValue {
-        var len: UInt32 = 0
-        match (wrap) {
-            case DEFLATE => mode = TYPEDO
-            case ZLIB =>
-                if (needBits(16)) {
-                    return ReturnValue(rtype: BREAK)
-                }
-                if ((((getBits(8) << 8) + (hold >> 8)) % 31) != 0) {
-                    makeModeAndMessage(BAD,"incorrect header check")
-                    return ReturnValue(rtype: OTHER)
-                }
-                if (getBits(4) != METHOD_DEFLATE) {
-                    makeModeAndMessage(BAD,"unknown compression method")
-                    return ReturnValue(rtype: OTHER)
-                }
-                dropBits(4)
-                len = getBits(4) + 8
-                if (wbits == 0) {
-                    wbits = len
-                }
-                if (len > 15 || len > wbits) {
-                    makeModeAndMessage(BAD,"invalid window size")
-                    return ReturnValue(rtype: OTHER)
-                }
-                makeValue(len)
-                initBits()
-        }
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func makeModeAndMessage(mMode:UInt32,mMessage:String){
-        mode = mMode
-        message = mMessage
-    }
-
-    private func makeValue(len:UInt32){
-       dmax = 1 << len
-       flags = 0
-       check = adler32(0, Array<UInt8>(), 0, 0)
-       adler = check
-       mode = if ((hold & 0x200) != 0) { DICTID } else { TYPE }
-    }
-
-
-    private func FLAGSFunc(): ReturnValue {
-        var buf: Array<UInt8> = Array<UInt8>()
-        if (needBits(16)) {
-            return ReturnValue(rtype: BREAK)
-        }
-        flags = Int32(hold)
-        if (UInt32(flags & 0xFF) != METHOD_DEFLATE) {
-            message = "unknown compression method"
-            mode = BAD
-        } else if ((flags & 0xE000) != 0) {
-            message = "unknown header flags set"
-            mode = BAD
-        } else {
-            if (ischeck && (flags & 0x0200) != 0) {
-                buf = [UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF)]
-                check = crc32(check, buf, 0, 2)
-            }
-            initBits()
-            mode = TIME
-        }
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func TIMEFunc(): ReturnValue {
-        var buf: Array<UInt8> = Array<UInt8>()
-        if (needBits(32)) {
-            return ReturnValue(rtype: BREAK)
-        }
-        if (ischeck && (flags & 0x0200) != 0) {
-            buf = [UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF), UInt8((hold >> 16) & 0xFF),  UInt8((hold >> 24) & 0xFF)]
-            check = crc32(check, buf, 0, 4)
-        }
-        initBits()
-        mode = OS
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func OSFunc(): ReturnValue {
-        var buf: Array<UInt8> = Array<UInt8>()
-        if (needBits(16)) {
-            return ReturnValue(rtype: BREAK)
-        }
-        if (ischeck && (flags & 0x0200) != 0) {
-            buf = [UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF)]
-            check = crc32(check, buf, 0, 2)
-        }
-        initBits()
-        mode = EXLEN
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func EXLENFunc(): ReturnValue {
-        var buf: Array<UInt8> = Array<UInt8>()
-        if ((flags & 0x0400) != 0) {
-            if (needBits(16)) {
-                return ReturnValue(rtype: BREAK)
-            }
-            length = hold
-            if (ischeck && (flags & 0x0200) != 0) {
-                buf = [UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF)]
-                check = crc32(check, buf, 0, 2)
-            }
-            initBits()
-        } 
-        mode = EXTRA
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func EXTRAFunc(): ReturnValue {
-        var copy: Int64 = 0
-        if ((flags & 0x0400) != 0) {
-            copy = Int64(length)
-            if (copy > avail_in) {
-                copy = avail_in
-            }
-            if (copy != 0) {
-                var i: Int64 = 0
-                while(i < copy) {
-                    pos_in++
-                    i++
-                }
-                if (ischeck && (flags & 0x0200) != 0) {
-                    check = crc32(check, next_in, pos_in - copy, copy)
-                }
-                avail_in -= copy
-                length -= UInt32(copy)
-            }
-            if (length != 0) {
-                return ReturnValue(rtype: BREAK)
-            }
-        }
-        length = 0
-        mode = NAME
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func NAMEFunc(): ReturnValue {
-        if ((flags & 0x0800) != 0) {
-            NAMEAndCOMMENTInnerFunc()  
-        } 
-        length = 0
-        mode = COMMENT
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func COMMENTFunc(): ReturnValue {
-        if ((flags & 0x1000) != 0) {
-            NAMEAndCOMMENTInnerFunc()
-        } 
-        mode = HCRC
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func HCRCFunc(): ReturnValue {
-        if ((flags & 0x0200) != 0) {
-            if (needBits(16)) {
-                return ReturnValue(rtype: BREAK)
-            }
-            if (ischeck && hold != (check & 0xFFFF)) {
-                message = "header crc mismatch"
-                mode = BAD
-                return ReturnValue(rtype: OTHER)
-            }
-        }
-        initBits()
-        check = crc32(0, Array<UInt8>(), 0, 0)
-        adler = check
-        mode = TYPE
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func DICTIDFunc(): ReturnValue {
-        if (needBits(32)) {
-            return ReturnValue(rtype: BREAK)
-        }
-        check = ((hold >> 24) & 0xFF) + ((hold >> 8) & 0xFF00) + ((hold & 0xFF00) << 8) + ((hold & 0xFF) << 24)
-        adler = check
-        initBits()
-        mode = DICT
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func DICTFunc(): ReturnValue {
-        if (!havedict) {
-            return ReturnValue(rtype: RETURN, value: Int64(Z_NEED_DICT))
-        }
-        check = adler32(0, Array<UInt8>(), 0, 0)
-        adler = check
-        mode = TYPE
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func TYPEFunc(): ReturnValue {
-        if (flush == Z_BLOCK || flush == Z_TREES) {
-            return ReturnValue(rtype: BREAK)
-        }
-        mode = TYPEDO
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func TYPEDOFunc(): ReturnValue {
-        if (last) {
-            byteBits()
-            mode = CHECK
-        } else {
-            if (needBits(3)) {
-                return ReturnValue(rtype: BREAK)
-            }
-            last = if (getBits(1) != 0) { true } else { false }
-            dropBits(1)
-            match (getBits(2)) {
-                case 0 =>
-                    mode = STORED
-                case 1 =>
-                    mode = LEN_
-                    lencodes = lenfix
-                    lenbits = 9
-                    distcodes = distfix
-                    distbits = 5
-                    if (flush == Z_TREES) {
-                        dropBits(2)
-                        return ReturnValue(rtype: BREAK)
-                    }
-                case 2 =>
-                    lencodes = lendyn
-                    distcodes = distdyn
-                    mode = TABLE
-                case _ =>
-                    message = "invalid block type"
-                    mode = BAD
-            }
-            dropBits(2)
-        }
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func STOREDFunc(): ReturnValue {
-        byteBits()
-        if (needBits(32)) {
-            return ReturnValue(rtype: BREAK)
-        }
-        if ((hold & 0xFFFF) != ((hold >> 16) ^ 0xFFFF)) {
-            message = "invalid stored block lengths"
-            mode = BAD
-        } else {
-            length = hold & 0xFFFF
-            initBits()
-            mode = COPY_
-            if (flush == Z_TREES) {
-                return ReturnValue(rtype: BREAK)
-            }
-        }
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func COPY_Func(): ReturnValue {
-        mode = COPY
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func COPYFunc(): ReturnValue {
-        var copy: Int64 = Int64(length)
-        if (copy > 0) {
-            if (copy > avail_in) { copy = avail_in }
-            if (copy > avail_out) { copy = avail_out }
-            if (copy == 0) {
-                return ReturnValue(rtype: BREAK)
-            }
-            var i: Int64 = 0
-            while(i < copy) {
-                next_out[pos_out] = next_in[pos_in]
-                pos_out++
-                pos_in++
-                i++
-            }
-            avail_in -= copy
-            avail_out -= copy
-            length -= UInt32(copy)
-        } else {
-            mode = TYPE
-        }
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func TABLEFunc(): ReturnValue {
-        if (needBits(14)) {
-            return ReturnValue(rtype: BREAK)
-        }
-        nlen = getBits(5) + 257
-        dropBits(5)
-        ndist = getBits(5) + 1
-        dropBits(5)
-        ncode = getBits(4) + 4
-        dropBits(4)
-        if (nlen > 286 || ndist > 30) {
-            message = "too many length or distance symbols"
-            mode = BAD
-        } else {
-            have = 0
-            mode = LENLENS
-        }
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func LENLENSFunc(): ReturnValue {
-        var isbreak: Bool = false
-        var error: Bool = false
-        while (have < ncode) {
-            if (needBits(3)) {
-                isbreak = true
-                break
-            }
-            codelens[bl_order[Int64(have)]] = UInt16(getBits(3))
-            have++
-            dropBits(3)
-        }
-        if (isbreak) {
-            return ReturnValue(rtype: BREAK)
-        }
-        while (have < 19) {
-            codelens[bl_order[Int64(have)]] = 0
-            have++
-        }
-        lenbits = 7
-        error = inflateTable(TYPE_CODES, lenbits, 19, codelens, lencodes)
-        if (error) {
-            message = "invalid code lengths set"
-            mode = BAD
-        } else {
-            have = 0
-            mode = CODELENS
-        }
-        return ReturnValue(rtype: OTHER)
-    }
-
-    //拆分第一个while
-    private func dofirstWhile():(Bool,Code){
-        var isbreak:Bool = false
-        var here: Code = Code(0,0,0)
-        while (true) {
-                here = lencodes[Int64(getBits(lenbits))]
-                if (UInt32(here.bits) <= bits) {
-                    break
-                }
-                if (pullByte()) {
-                    isbreak = true
-                    break
-                }
-            }
-        return (isbreak,here)
-    }
-
-    private func doValueLess16(here:Code){
-         dropBits(UInt32(here.bits))
-         codelens[Int64(have)] = here.value
-         have++
-    }
-
-    private func doValueLessEqualMore16(here:Code,mIsbreak:Bool,mLen:UInt32,mCopy:Int64):(Bool,Int64,UInt32,Int64){
-            var isbreak: Bool = mIsbreak
-            var len: UInt32 = mLen
-            var copy: Int64 = mCopy
-            if (here.value == 16) {
-                if (needBits(UInt32(here.bits) + 2)) {
-                    isbreak = true
-                    return(isbreak,1,len,copy) //1表示break
-                }
-                dropBits(UInt32(here.bits))
-                if (have == 0) {
-                    makeModeAndMessage(BAD,"invalid bit length repeat")
-                    return (isbreak,2,len,copy) //2表示continue
-                }
-                len = UInt32(codelens[Int64(have) - 1])
-                copy = 3 + Int64(getBits(2))
-                dropBits(2)
-                return (isbreak,0,len,copy) //0表示正常
-            }else if (here.value == 17) {
-                if (needBits(UInt32(here.bits) + 3)) {
-                    isbreak = true
-                    return(isbreak,1,len,copy) //1表示break
-                }
-                dropBits(UInt32(here.bits))
-                len = 0
-                copy = 3 + Int64(getBits(3))
-                dropBits(3)
-                return (isbreak,0,len,copy) //0表示正常
-            }else{
-                if (needBits(UInt32(here.bits) + 7)) {
-                    isbreak = true
-                    return(isbreak,1,len,copy)
-                }
-                dropBits(UInt32(here.bits))
-                len = 0
-                copy = 11 + Int64(getBits(7))
-                dropBits(7)
-                return (isbreak,0,len,copy) //0表示正常
-            }
-    }
-
-    private func doValueLessEqualMore16Below(len:UInt32,mCopy:Int64):(Int64,Int64){
-                var copy: Int64 = mCopy
-                if (have + UInt32(copy) > nlen + ndist) {
-                    makeModeAndMessage(BAD,"invalid bit length repeat")
-                    return (2,copy)
-                } else {
-                    while (copy > 0) {
-                        codelens[Int64(have)] = UInt16(len)
-                        have++
-                        copy--
-                    }
-                    return (0,copy)
-                }
-    }
-
-    private func CODELENSFuncFinalRetuen(isbreak:Bool,mError:Bool):ReturnValue{
-         var error: Bool = mError
-         if (isbreak) {
-            return ReturnValue(rtype: BREAK)
-        }
-         if (mode == BAD) { return ReturnValue(rtype: OTHER) }
-          if (codelens[256] == 0) {
-            makeModeAndMessage(BAD,"invalid code -- missing end-of-block")
-            return ReturnValue(rtype: OTHER)
-        }
-         lenbits = 9
-        error = inflateTable(TYPE_LENS, lenbits, nlen, codelens, lencodes)
-        if (error) {
-            makeModeAndMessage(BAD,"invalid literal/lengths set")
-            return ReturnValue(rtype: OTHER)
-        }
-         distbits = 6
-        error = inflateTable(TYPE_DISTS, distbits, ndist, codelens, distcodes)
-        if (error) {
-            makeModeAndMessage(BAD,"invalid distances set")
-            return ReturnValue(rtype: OTHER)
-        } else {
-            mode = LEN_
-            if (flush == Z_TREES) {
-                return ReturnValue(rtype: BREAK)
-            }
-        }
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func CODELENSFunc(): ReturnValue {
-        var isbreak: Bool = false
-        var error: Bool = false
-        var here: Code = Code(0,0,0)
-        var len: UInt32 = 0
-        var copy: Int64 = 0
-        while (have < nlen + ndist) {
-            let bcGroup:(Bool,Code) = dofirstWhile()
-            isbreak = bcGroup[0]
-            here = bcGroup[1]
-            if (isbreak) {
-                break
-            }
-            if (here.value < 16) {
-                doValueLess16(here)
-            } else {
-                let res:(Bool,Int64,UInt32,Int64) = doValueLessEqualMore16(here,isbreak,len,copy)
-                isbreak =  res[0]
-                len =  res[2]
-                copy = res[3]
-                if(res[1] == 1){
-                    break
-                }else if(res[1] == 2){
-                    continue
-                }
-                let res2 = doValueLessEqualMore16Below(len,copy)
-                copy = res2[1]
-                if(res2[0]==2){
-                    continue
-                }
-            }
-        }
-        return CODELENSFuncFinalRetuen(isbreak,error)
-    }
-
-    private func LEN_Func(): ReturnValue {
-        mode = LEN
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func LENFunc(): ReturnValue {
-        var here: Code = Code(0,0,0)
-        var isbreak: Bool = false
-        var link: Code = Code(0,0,0)
-        if (avail_in >= 6 && avail_out >= 258) {
-            inflateFast()
-            if (mode == TYPE) {
-                back = -1
-            }
-            return ReturnValue(rtype: OTHER)
-        }
-        back = 0
-        while (true) {
-            here = lencodes[Int64(getBits(lenbits))]
-            if (UInt32(here.bits) <= bits) {
-                break
-            }
-            if (pullByte()) {
-                isbreak = true
-                break
-            }
-        }
-        if (isbreak) {
-            return ReturnValue(rtype: BREAK)
-        }
-        if (here.option != 0 && (here.option & 0xF0) == 0) {
-            /* here is the link node of the level-2 table. */
-            link = here
-            while (true) {
-                here = lencodes[Int64(link.value) + Int64(getBits(UInt32(link.bits + link.option)) >> UInt32(link.bits))]
-                if (UInt32(link.bits + here.bits) <= bits) {
-                    break
-                }
-                if (pullByte()) {
-                    isbreak = true
-                    break
-                }
-            }
-            if (isbreak) {
-                return ReturnValue(rtype: BREAK)
-            }
-            dropBits(UInt32(link.bits))
-            back += Int32(link.bits)
-        }
-        dropBits(UInt32(here.bits))
-        back += Int32(here.bits)
-        length = UInt32(here.value)
-       //modify1
-        modeValue(here)
-        return ReturnValue(rtype: OTHER)
-    }
-
-
-    private func modeValue(here:Code){
-         if (here.option == 0) {
-            /* here is the original character. */
-            mode = LIT
-        } else if ((here.option & 32) != 0) {
-            /* here is a block terminator */
-            back = -1
-            mode = TYPE
-        } else if ((here.option & 64) != 0) {
-            /* here Invalid. */
-            message = "invalid literal/length code"
-            mode = BAD
-        } else {
-            /* here is length */
-            extra = UInt32(here.option & 0x0F)
-            mode = LENEXT
-        }
-    }
-
-
-    private func LENEXTFunc(): ReturnValue {
-        if (extra != 0) {
-            if (needBits(extra)) {
-                return ReturnValue(rtype: BREAK)
-            }
-            length += getBits(extra)
-            dropBits(extra)
-            back += Int32(extra)
-        }
-        was = length
-        mode = DIST
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func DISTFunc(): ReturnValue {
-        var here: Code = Code(0,0,0)
-        var isbreak: Bool = false
-        var link: Code = Code(0,0,0)
-        while (true) {
-            here = distcodes[Int64(getBits(distbits))]
-            if (UInt32(here.bits) <= bits) {
-                break
-            }
-            if (pullByte()) {
-                isbreak = true
-                break
-            }
-        }
-        if (isbreak) {
-            return ReturnValue(rtype: BREAK)
-        }
-        if ((here.option & 0xF0) == 0) {
-            /* here is the link node of the level-2 table. */
-            link = here
-            while (true) {
-                here = distcodes[Int64(link.value) + Int64(getBits(UInt32(link.bits + link.option)) >> UInt32(link.bits))]
-                if (UInt32(link.bits + here.bits) < bits) {
-                    break
-                }
-                if (pullByte()) {
-                    isbreak = true
-                    break
-                }
-            }
-            if (isbreak) {
-                return ReturnValue(rtype: BREAK)
-            }
-            dropBits(UInt32(link.bits))
-            back += Int32(link.bits)
-        }
-        dropBits(UInt32(here.bits))
-        back += Int32(here.bits)
-        if ((here.option & 64) != 0) {
-            /* here Invalid */
-            message = "invalid distance code"
-            mode = BAD
-        } else {
-            /* here is distance */
-            offset = UInt32(here.value)
-            extra = UInt32(here.option & 0x0F)
-            mode = DISTEXT
-        }
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func DISTEXTFunc(): ReturnValue {
-        if (extra != 0) {
-            if (needBits(extra)) {
-                return ReturnValue(rtype: BREAK)
-            }
-            offset += getBits(extra)
-            dropBits(extra)
-            back += Int32(extra)
-        }
-        if (offset > dmax) {
-            message = "invalid distance too far back"
-            mode = BAD
-        } else {
-            mode = MATCH
-        }
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func MATCHFunc(): ReturnValue {
-        var copy: Int64 = 0
-        var copyfrom: Int64 = 0
-        var copybuf: Array<UInt8> = Array<UInt8>()
-        if (avail_out == 0) {
-            return ReturnValue(rtype: BREAK)
-        }
-        copy = pos_out
-        /* The matching start position is in the window. */
-        if (Int64(offset) > copy) {
-            copy = Int64(offset) - copy
-            /* Remaining distance > Data size in the window, Error reporting. */
-            if (copy > Int64(whave)) {
-                message = "invalid distance too far back"
-                mode = BAD
-                return ReturnValue(rtype: OTHER)
-            } else if (copy > Int64(wnext)) {
-                /* The matching start position is in the [wnext, wsize) range. */
-                copy -= Int64(wnext)
-                copyfrom = Int64(wsize) - copy
-            } else {
-                /* The matching start position is in the range [0, wnext). */
-                copyfrom = Int64(wnext) - copy
-            }
-            if (copy > Int64(length)) {
-                copy = Int64(length)
-            }
-            copybuf = window
-        } else {
-            /* The match start position is in the output buffer and is copied directly. */
-            copyfrom = copy - Int64(offset)
-            copy = Int64(length)
-            copybuf = next_out
-        }
-        if (copy > avail_out) {
-            /* The output buffer is insufficient. Copy part of the buffer first. */
-            copy = avail_out
-        }
-        avail_out -= copy
-        length -= UInt32(copy)
-        var i: Int64 = copyfrom
-        while(i < (copyfrom + copy)) {
-            next_out[pos_out] = copybuf[i]
-            pos_out++
-            i++
-        }   
-        if (length == 0) {
-            mode = LEN
-        }
-        return ReturnValue(rtype: OTHER)
-    }
-
-
-    private func LITFunc(): ReturnValue {
-        if (avail_out == 0) {
-            return ReturnValue(rtype: BREAK)
-        }
-        next_out[pos_out] = UInt8(length & 0xFF)
-        avail_out--
-        pos_out++
-        mode = LEN
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func CHECKFunc(): ReturnValue {
-        match (wrap) {
-            case DEFLATE => ()
-            case _ =>
-                if (needBits(32)) {
-                    return ReturnValue(rtype: BREAK)
-                }
-                var newdatalen: Int64 = initout - avail_out
-                initout = avail_out
-                total_out += newdatalen
-                total += newdatalen
-                if (ischeck && newdatalen > 0) {
-                    if (flags != 0) {
-                        check = crc32(check, next_out, pos_out - Int64(newdatalen), newdatalen)
-                    } else {
-                        check = adler32(check, next_out, pos_out - Int64(newdatalen), newdatalen)
-                    }
-                    adler = check
-                }
-                if (ischeck) {
-                    var realcheck: UInt32 = hold
-                    if (flags == 0) {
-                        realcheck = ((hold >> 24) & 0xFF) + ((hold >> 8) & 0xFF00) + ((hold & 0xFF00) << 8) + ((hold & 0xFF) << 24)
-                    }
-                    if (realcheck != check) {
-                        message = "incorrect data check"
-                        mode = BAD
-                        return ReturnValue(rtype: OTHER)
-                    }
-                    initBits()
-                }
-        }
-        mode = LENGTH
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func LENGTHFunc(): ReturnValue {
-        mode = DONE
-        return ReturnValue(rtype: OTHER)
-    }
-
-    private func DONEFunc(): ReturnValue {
-        message = "inflate completed"
-        return ReturnValue(rtype: RET_BREAK, value: Int64(Z_STREAM_END))
-    }
-
-    private func BADFunc(): ReturnValue {
-        return ReturnValue(rtype: RET_BREAK, value: Int64(Z_DATA_ERROR))
-    }
-
-    private func MEMFunc(): ReturnValue {
-        return ReturnValue(rtype: RETURN, value: Int64(Z_MEM_ERROR))
-    }
-
-    private func SYNCFunc(): ReturnValue {
-        return ReturnValue(rtype: RETURN, value: Int64(Z_STREAM_ERROR))
-    }
-
-    private func findMaxCodeFunc(tabletype: UInt32, midcodelen: UInt32, count: Array<UInt16>, codetable: Array<Code>): (UInt32, UInt32, Code, Bool) {
-        var max: UInt32 = UInt32(MAXBITS)
-        var root: UInt32 = 0
-        var here: Code = Code(0,0,0)
-        while (max > 0) {
-            if (count[Int64(max)] != 0) { break }
-            max--
-        }
-        if (max == 0) {
-            here = Code(64, 1, 0)
-            codetable[0] = here
-            if (tabletype == TYPE_DISTS) {
-                distbits = 1
-            } else {
-                lenbits = 1
-            }
-            return (max, root, here, false)
-        }
-        root = midcodelen
-        if (root > max) {
-            root = max
-        }
-        return (max, root, here, true)
-    }
-
-    private func findMinCodeFunc(max: UInt32, rootNum: UInt32, count: Array<UInt16>): (UInt32, UInt32) {
-        var min: UInt32 = 1
-        var root: UInt32 = rootNum
-        while (min < max) {
-            if (count[Int64(min)] != 0) { break }
-            min++
-        }
-        if (root < min) {
-            root = min
-        }
-        return (min, root)
-    }
-
-    private func checkCodeValidityFunc(tabletype: UInt32, max: UInt32, count: Array<UInt16>): (Int32, Bool) {
-        var left: Int32 = 1
-        var i: Int64 = 1
-        while(i <= MAXBITS) {
-            left <<= 1
-            left -= Int32(count[i])
-            if (left < 0) {
-                return (left, true)
-            }
-            i++
-        }
-        if (left > 0 && (tabletype == TYPE_CODES || max != 1)) {
-            return (left, true)
-        }
-        return (left, false)
-    }
-
-    private func matchTableTypeFunc(tabletype: UInt32, root: UInt32): (UInt16, Array<UInt16>, Array<UInt16>, UInt32, Bool) {
-        var matchsym: UInt16 = 0
-        var base: Array<UInt16> = [0]
-        var extra: Array<UInt16> = [0]
-        var used: UInt32 = 1 << root
-        match {
-            case tabletype == TYPE_CODES =>
-                base = []
-                extra = []
-                matchsym = 20
-            case tabletype == TYPE_LENS =>
-                base = lbase
-                extra = lext
-                matchsym = 257
-            case tabletype == TYPE_DISTS =>
-                base = dbase
-                extra = dext
-                matchsym = 0
-            case _ => return (matchsym, base, extra, used, true)
-        }
-        if (tabletype == TYPE_LENS && used > ENOUGH_LENS ||
-            tabletype == TYPE_DISTS && used > ENOUGH_DISTS) {
-            return (matchsym, base, extra, used, true)
-        }
-        return (matchsym, base, extra, used, false)
-    }
-
-    private func inflateTableMainFunc(tabletype: UInt32, codetable_Array: Array<Code>, lens: Array<UInt16>, extra: Array<UInt16>, minNum: UInt32, max: UInt32, root: UInt32, usedNum: UInt32, here_Code: Code, matchsym: UInt16, base: Array<UInt16>, count: Array<UInt16>, lstart: Int64, leftNum: Int32): Bool {
-        var codetable: Array<Code> = codetable_Array
-        /*
-         * When a level-1 table is created, the value is 0.
-         * When a level-2 table is created, the value is the maximum code length (threshold code length) of the level-1 table.
-         */
-        var here: Code = here_Code
-        var used: UInt32 = usedNum
-        var left: Int32 = leftNum
-        var min: UInt32 = minNum
-        var (huff,drop,incr,fill,low,len,mask,curr,pos,start,sym): (UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,Int64,Int64,Int64) = (0,0,0,0,0xFFFFFFFF,min,used - 1,root,0,0,0)
-        while (true) {
-            here.bits = UInt8((len - drop) & 0xFF)
-            /* Symbols of Code Length Trees or literal */
-            let getmatch = getMatchSym(sym, matchsym, here, pos, extra, base)
-            here = getmatch[0]
-            pos = getmatch[1]
-            /*
-             * When the code value is in the positive order, the increment is 1.
-             * However, the Huffman encoding saves the value in the reverse order.
-             * Therefore, the increment is 1 << len.
-             * In the level-2 table, the maximum code length of the level-1 table needs to be subtracted from the value drop.
-             */
-            incr = 1 << (len - drop)
-            /* Size of the current code table */
-            fill = 1 << curr
-            /* Saves the size of the current code table, which will be used when calculating the start position of the next code table. */
-            min = fill
-            /* Save the encoding information to the code table (the subscript is the extended virtual code value). */
-            pos = start + Int64(huff >> drop)
-            do {
-                fill -= incr
-                codetable[pos + Int64(fill)] = here
-            } while (fill != 0)
-            /*
-             * Calculate the code value of the next character: In positive order, the code value of the current character plus 1 (huff + 1).
-             * However, the reverse order value is used here.
-             * The calculation logic is as follows: Find the first bit that is 0 from the most significant bit,
-             * set this bit to 1, and set the preceding bits (high bits) to 0.
-             * The search starts from the most significant bit.
-             * Therefore, you can set the most significant bit to 1 and set the other bits to 0.
-             * Then, you can determine whether the most significant bit is 0.
-             */
-            incr = 1 << (len - 1)
-            /* Determine whether a bit is 0. */
-                /* If the previous bit is 1, carry is generated. The next bit needs to be determined. */
-            huff = getHuff(incr,huff)
-            sym++
-            /*
-             * Complete the construction of a character code table.
-             * The number of characters corresponding to the current code length decreases by one.
-             */
-            count[Int64(len)] = count[Int64(len)] - 1
-            if (count[Int64(len)] == 0) {
-                /* End. Encoding information of all characters that appear has been saved to the code table. */
-                if (len == max) { break }
-                /* Obtains the code length of the next character. */
-                len = UInt32(lens[lstart + Int64(work[sym])])
-            }
-            /*
-             * When the code length exceeds the threshold code length,
-             * the level-2 code table is constructed and information about the level-2 code table is initialized.
-             */
-            if (len > root && (huff & mask) != low) {
-                if (drop == 0) { drop = root }
-                /* Start subscript of the next table */
-                start += Int64(min)
-                /* Calculate the size of the level-2 table and save it in the left. */
-                curr = len - drop
-                curr = getLeft(left,curr,drop,max,count)
-                /* Check the size of the code table. */
-                used += 1 << curr
-                if ((tabletype == TYPE_LENS && used > ENOUGH_LENS) || (tabletype == TYPE_DISTS && used > ENOUGH_DISTS)) { return true }
-                /* The level-1 code table stores the information about the next level-2 code table. */
-                low = huff & mask
-                here.option = UInt8(curr & 0xFF)
-                here.bits = UInt8(root & 0xFF)
-                here.value = UInt16(start)
-                codetable[Int64(low)] = here
-                codetable[Int64(low)] = here
-            }
-        }
-        getTable(huff, here, len, drop, codetable)
-        getDistbits(tabletype,root)
-        return false
-    }
-
-    private func getTable(huff: UInt32, hereCode: Code, len: UInt32, drop: UInt32, codetable_Array: Array<Code>): Unit {
-        var here: Code = hereCode
-        var codetable: Array<Code>= codetable_Array
-        if (huff != 0) {
-            here.option = 64
-            here.bits = UInt8((len - drop) & 0xFF)
-            here.value = 0
-            codetable[Int64(huff)] = here
-        }
-    }
-    private func getMatchSym(sym: Int64, matchsym: UInt16, hereCode: Code, posNum: Int64, extra: Array<UInt16>, base: Array<UInt16>): (Code,Int64) {
-        var here: Code = hereCode
-        var pos: Int64 = posNum
-        if (work[sym] + 1 < matchsym) {
-            here.option = 0
-            here.value = work[sym]
-        } else if (work[sym] >= matchsym) {
-            /* length or distance (Reference value + number of extended bit) */
-            pos = Int64(work[sym] - matchsym)
-            here.option = UInt8(extra[pos] & 0xFF)
-            here.value = base[pos]
-        } else {
-            /* Block end symbol */
-            here.option = 32 + 64
-            here.value = 0
-        }
-        return (here, pos)
-    }
-
-    private func getLeft(lefts: Int32, currs: UInt32, drop: UInt32, max: UInt32, count: Array<UInt16>): UInt32 {
-        var left: Int32 = lefts
-        var curr: UInt32 = currs
-        left = Int32(1 << curr)
-        while (curr + drop < max) {
-            left -= Int32(count[Int64(curr + drop)])
-            /* left > 0 indicates that leaf nodes with longer code lengths are stored in the level-2 code table. */
-            if (left <= 0) { break }
-            curr++
-            left <<= 1
-        }
-        return curr
-    }
-
-    private func getDistbits(tabletype: UInt32, root: UInt32): Unit {
-        if (tabletype == TYPE_DISTS) {
-            distbits = root
-        } else {
-            lenbits = root
-        }
-    }
-
-    private func getHuff(incrs: UInt32, huffs: UInt32): UInt32 {
-        var huff: UInt32 = huffs
-        var incr: UInt32 = incrs
-        while ((huff & incr) != 0) { incr >>= 1 }
-        if (incr != 0) {
-            /* High Position 0 (Because the most significant bits are all 1, add 1 and then carry it into 0.)
-             * The bit that does not carry is also set to 0.
-             */
-            huff &= incr - 1
-            /* This position without carrying 1 */
-            huff += incr
-        } else {
-            huff = 0
-        }
-        return huff
-    }
-
-    private func inflateFastBitsFunc(): Unit {
-        if (bits < 15) {
-            hold += UInt32(next_in[pos_in]) << bits
-            pos_in++
-            avail_in--
-            bits += 8
-            hold += UInt32(next_in[pos_in]) << bits
-            pos_in++
-            avail_in--
-            bits += 8
-        }
-    }
-
-    private func inflateFastBitsFunc(hereCode: Code): Code {
-            var here: Code = hereCode
-            if (here.option != 0 && (here.option & 0xF0) == 0) {
-                here = lencodes[Int64(here.value) + Int64(hold & ((1 << UInt32(here.option)) - 1))]
-                hold >>= UInt32(here.bits)
-                bits -= UInt32(here.bits)
-            }
-            return here
-    }
-
-    private func doOption0(here: Code){
-        next_out[pos_out] = UInt8(here.value & 0xFF)
-        pos_out++
-        avail_out--
-    }
-
-    private func doExtraNot0(mExtra:UInt32,mLen:UInt32):(UInt32,UInt32){
-        var len: UInt32 = mLen
-        var extra: UInt32 = mExtra
-        if(extra != 0) {
-            if (bits < extra) {
-                hold += UInt32(next_in[pos_in]) << bits
-                pos_in++
-                avail_in--
-                bits += 8
-            }
-            len += hold & ((1 << extra) - 1)
-            hold >>= extra
-            bits -= extra
-        }
-        return (len,extra)
-    }
-
-    private func afterDistcodes(mHere: Code):Code{
-        var here: Code = mHere
-        hold >>= UInt32(here.bits)
-        bits -= UInt32(here.bits)
-        if ((here.option & 0xF0) == 0) {
-            here = distcodes[Int64(here.value) + Int64(hold & ((1 << UInt32(here.option)) - 1))]
-            hold >>= UInt32(here.bits)
-            bits -= UInt32(here.bits)
-        }
-        return here
-    }
-
-    private func bitsLessextra(extra:UInt32){
-        if (bits < extra) {
-            hold += UInt32(next_in[pos_in]) << bits
-            pos_in++
-            avail_in--
-            bits += 8
-            if (bits < extra) {
-                hold += UInt32(next_in[pos_in]) << bits
-                pos_in++
-                avail_in--
-                bits += 8
-            }
-        }
-    }
-
-    private func wnextEqual0(mExtra:UInt32,mLen:UInt32,copyfrom:UInt32):(UInt32,UInt32){
-        var len: UInt32 = mLen
-        var extra: UInt32 = mExtra
-        if (len > extra) {
-            len -= extra
-        } else {
-            extra = len
-            len = 0
-        }
-        var i: Int64 = Int64(copyfrom)
-        while( i < Int64(copyfrom + extra)) {
-            next_out[pos_out] = window[i]
-            pos_out++
-            avail_out--
-            i++
-        }
-        return (extra,len)
-    }
-
-
-    private func wnextlessExtra(mExtra:UInt32,mLen:UInt32,mCopyfrom:UInt32):(UInt32,UInt32,UInt32){
-        var len: UInt32 = mLen
-        var extra: UInt32 = mExtra
-        var copyfrom: UInt32 = mCopyfrom
-        copyfrom = wsize + wnext - extra
-        extra -= wnext
-        if (extra < len) {
-            len -= extra
-        } else {
-            extra = len
-            len = 0
-        }
-        var i: Int64 = Int64(copyfrom)
-        while(i < Int64(copyfrom + extra)) {
-            next_out[pos_out] = window[i]
-            pos_out++
-            avail_out--
-            i++
-        }
-        if (len > 0) {
-            copyfrom = 0
-            if (len > wnext) {
-                extra = wnext
-                len -= wnext
-            } else {
-                extra = len
-                len = 0
-            }
-            i = Int64(copyfrom)
-            while( i < Int64(copyfrom + extra)) {
-                next_out[pos_out] = window[i]
-                pos_out++
-                avail_out--
-                i++
-            }
-        }
-        return (extra,len,copyfrom)
-    }
-
-
-    private func wnextMoreExtra(mExtra:UInt32,mLen:UInt32,copyfrom:UInt32):(UInt32,UInt32){
-        var len: UInt32 = mLen
-        var extra: UInt32 = mExtra
-        if (extra < len) {
-            len -= extra
-        } else {
-            extra = len
-            len = 0
-        }
-        var i: Int64 = Int64(copyfrom)
-        while(i < Int64(copyfrom + extra)) {
-            next_out[pos_out] = window[i]
-            pos_out++
-            avail_out--
-            i++
-        }
-        return (extra,len)
-    }
-
-    private func doFor(copyfrom:UInt32,len:UInt32){
-        var i: Int64 = Int64(copyfrom)
-        while(i < Int64(copyfrom + len)) {
-            next_out[pos_out] = next_out[i]
-            pos_out++
-            avail_out--
-            i++
-        }
-    }
-
-
-    private func chouTwice(mHere:Code,mLen:UInt32,mDist: UInt32,mExtra: UInt32,mStopError:Int64,mCopyfrom: UInt32):(Code,UInt32,UInt32,UInt32,Int64,UInt32,Int64){
-        var here:Code = mHere
-        var len: UInt32 = mLen
-        var dist: UInt32 = mDist
-        var extra: UInt32 = mExtra
-        var stopError: Int64 = mStopError
-        var copyfrom: UInt32 = mCopyfrom
-         if (dist > dmax) {
-            makeModeAndMessage(BAD,"invalid distance too far back")
-            return (here,len,dist,extra,stopError,copyfrom,1)//表示return true
-        }
-                hold >>= extra
-                bits -= extra
-                if (dist > UInt32(pos_out)) {
-                    extra = dist - UInt32(pos_out)
-                    if (extra > whave) {
-                        makeModeAndMessage(BAD,"invalid distance too far back")
-                        return (here,len,dist,extra,stopError,copyfrom,1)//表示return true
-                    }
-                    if (wnext == 0) {
-                       copyfrom = wsize - extra
-                        let res1 = wnextEqual0(extra,len,copyfrom)
-                        extra = res1[0]
-                        len = res1[1]
-                    } else if (wnext < extra) {
-                       let res2 = wnextlessExtra(extra,len,copyfrom)
-                        extra = res2[0]
-                        len = res2[1]
-                        copyfrom = res2[2]
-                    } else {
-                        copyfrom = wnext - extra
-                        let res3 = wnextMoreExtra(extra,len,copyfrom)
-                        extra = res3[0]
-                        len = res3[1]
-                    }
-                    if (len > 0) {
-                        copyfrom = 0
-                        doFor(copyfrom,len)
-                    }
-                } else {
-                    copyfrom = UInt32(pos_out) - dist
-                    doFor(copyfrom,len)
-                    stopError = 0
-                }
-                return (here,len,dist,extra,stopError,copyfrom,0)//表示return true
-    }
-
-
-
-    private func inflateFastHereFunc(hereCode: Code): Bool {
-            var here: Code = hereCode
-            var dmask: UInt32 = (1 << distbits) - 1
-            var len: UInt32 = 0
-            var dist: UInt32 = 0
-            var extra: UInt32 = 0
-            var stopError: Int64 = 0
-            var copyfrom: UInt32 = 0
-            if (here.option == 0) {
-                doOption0(here)
-            } else if ((here.option & 16) != 0) {
-                len = UInt32(here.value) // /* length */
-                extra = UInt32(here.option & 0x0F)
-                let res0 = doExtraNot0(extra,len)
-                len = res0[0]
-                extra = res0[1]
-                inflateFastBitsFunc()
-                here = distcodes[Int64(hold & dmask)] ///* distances */
-                //这里开始
-                here = afterDistcodes(here)
-                if ((here.option & 16) != 0) {
-                    dist = UInt32(here.value)
-                    extra = UInt32(here.option & 0x0F)
-                    bitsLessextra(extra)
-                    dist += hold & ((1 << extra) - 1)
-                    //这里开始
-                    let resT = chouTwice(here,len,dist,extra,stopError,copyfrom)
-                    here = resT[0]
-                    len = resT[1]
-                    dist = resT[2]
-                    extra = resT[3]
-                    stopError = resT[4]
-                    copyfrom = resT[5]
-                    if(resT[6] == 1){
-                        return true
-                    }
-                } else {
-                    makeModeAndMessage(BAD,"invalid distance code")
-                    return true
-                }
-            } else if ((here.option & 32) != 0) {
-                mode = TYPE
-                return true
-            } else {
-                makeModeAndMessage(BAD,"invalid literal/length code")
-                return true
-            }
-        return false
-    }
-
-    func NAMEAndCOMMENTInnerFunc(): ReturnValue {
-        var copy: Int64 = 0
-        if (avail_in == 0) {
-            return ReturnValue(rtype: BREAK)
-        }
-        copy = 0
-        while (true) {
-            copy++
-            if (copy >= avail_in) {
-                break
-            }
-        }
-        if (ischeck && (flags & 0x0200) != 0) {
-            check = crc32(check, next_in, pos_in, copy)
-        }
-        avail_in -= copy
-        pos_in += copy
-        return ReturnValue(rtype: OTHER)
     }
 }

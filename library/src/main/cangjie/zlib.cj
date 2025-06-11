@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2022-2024. All rights reserved.
+ * Copyright (c) Huawei Technologies Co., Ltd. 2022-2025. All rights reserved.
  */
 
 /**
@@ -10,91 +10,152 @@
 package zlib4cj
 
 import std.collection.*
+import std.io.*
 
 /**
  * This class Provides the overall decompression interface.
  *
  * @since 0.28.4
  */
+
 public class Zlib {
-
-    /**
-     * Compressing data
-     *
-     * @param inbuf Input compression datas, type is Array<UInt8>
-     * @param level Compression level, the default value is LEVEL_DEFAULT_COMPRESSION
-     * @param wrap Compression type, the default value is ZLIB
-     *
-     * @return Buffer Returns a value of the ArrayList<UInt8> type.
-     * @since 0.28.4
-     */
-    public static func compress(inbuf: Array<UInt8>, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wrap!: WrapType = ZLIB): ArrayList<UInt8> {        
-        var deflate: Deflate = Deflate()
-        if (deflate.deflateInit(level:level, wrap:wrap) != Z_OK) {
-            return ArrayList<UInt8>()
+    // 解压接口同步
+    public static func InflateSync(data: Array<Byte>): Array<Byte> {
+        let input = ByteArrayStream()
+        input.write(data)
+        let gzi = InflaterInputStream(input)
+        let out = Array<Byte>(1024, item: 0)
+        let output = ByteArrayStream()
+        var read = gzi.read(out)
+        while (read > 0) {
+            output.write(out[0..read])
+            read = gzi.read(out)
         }
-
-        var outlen: Int64 = deflate.deflateBound(inbuf.size)
-        var outbuf: Array<UInt8> = Array<UInt8>(outlen, item: 0)
-        deflate.setInBuf(inbuf)
-        deflate.setOutBuf(outbuf)
-
-        if (deflate.deflate(Z_FINISH) != Z_STREAM_END) {
-            return ArrayList<UInt8>()
-        }
-
-        if (deflate.deflateEnd() != Z_OK) {
-            return ArrayList<UInt8>()
-        }
-        
-        var retBuf: ArrayList<UInt8> = ArrayList<UInt8>(outbuf[0..deflate.getOutDataLength()])
-        return retBuf
+        return output.readToEnd()
     }
 
-    /**
-     * Decompressing Data
-     *
-     * @param inbuf Input decompressing datas, type is Array<UInt8>
-     * @param wrap Decompressing type, the default value is ZLIB
-     *
-     * @return Buffer Returns a value of the ArrayList<UInt8> type.
-     * @since 0.28.4
-     */
-    public static func uncompress(inbuf: Array<UInt8>, wrap!: WrapType = ZLIB): ArrayList<UInt8> {
-        var inflate: Inflate = Inflate()
-        if (inflate.inflateInit(wrap: wrap) != Z_OK) {
-            return ArrayList<UInt8>()
+    public static func UnZlibSync(data: Array<Byte>): Array<Byte> {
+        let input = ByteArrayStream()
+        input.write(data)
+        let gzi = UnZlibInputStream(input)
+        let out = Array<Byte>(1024, item: 0)
+        let output = ByteArrayStream()
+        var read = gzi.read(out)
+        while (read > 0) {
+            output.write(out[0..read])
+            read = gzi.read(out)
         }
-        
-        var outlen: Int64 = inbuf.size
-        var outBuf: Array<UInt8> = Array<UInt8>(outlen, item: 0)
-        inflate.setInBuf(inbuf)
-        inflate.setOutBuf(outBuf)
+        return output.readToEnd()
+    }
 
-        var ret: UInt32
-        var retBuf: ArrayList<UInt8> = ArrayList<UInt8>()
-        while (true) {
-            ret = inflate.inflate(Z_NO_FLUSH)
-            match {
-                case ret == Z_OK =>
-                    if (inflate.isHaveOutData()) {
-                        retBuf.appendAll(outBuf[0..inflate.getOutDataLength()])
-                        inflate.resetOutBuf()
-                    }
-                case ret == Z_STREAM_END =>
-                    if (inflate.isHaveOutData()) {
-                        retBuf.appendAll(outBuf[0..inflate.getOutDataLength()])
-                        inflate.resetOutBuf()
-                    }
-                    break
-                case _ =>
-                    return ArrayList<UInt8>()
+    public static func GunzipSync(data: Array<Byte>): Array<Byte> {
+        let input = ByteArrayStream()
+        input.write(data)
+        let gzi = GunzipInputStream(input)
+        let out = Array<Byte>(1024, item: 0)
+        let output = ByteArrayStream()
+        var read = gzi.read(out)
+        while (read > 0) {
+            output.write(out[0..read])
+            read = gzi.read(out)
+        }
+        return output.readToEnd()
+    }
+
+    public static func DecompressSync(data: Array<Byte>): Array<Byte> {
+        let input = ByteArrayStream()
+        input.write(data)
+        let gzi = AutoDecompressInputStream(input)
+        let out = Array<Byte>(1024, item: 0)
+        let output = ByteArrayStream()
+        var read = gzi.read(out)
+        while (read > 0) {
+            output.write(out[0..read])
+            read = gzi.read(out)
+        }
+        return output.readToEnd()
+    }   
+
+    // 解压接口异步
+    public static func Inflate(data: Array<Byte>, callback: (Int32, Array<Byte>) -> Unit): Unit {
+        spawn {
+            let input = ByteArrayStream()
+            input.write(data)
+            let inflater = InflaterInputStream(input)
+            let out = Array<Byte>(1024, item: 0)
+            let output = ByteArrayStream()
+            try {
+                var read = inflater.read(out)
+                while (read > 0) {
+                    output.write(out[0..read])
+                    read = inflater.read(out)
+                }
+                callback(inflater.error, output.readToEnd())
+            } catch (e: Zlib4cjException) {
+                callback(inflater.error, Array<Byte>())
             }
         }
-
-        if (inflate.inflateEnd() != Z_OK) {
-            return ArrayList<UInt8>()
-        }
-        return retBuf
+        return
     }
+    public static func UnZlib(data: Array<Byte>, callback: (Int32, Array<Byte>) -> Unit): Unit {
+        spawn {
+            let input = ByteArrayStream()
+            input.write(data)
+            let inflater = UnZlibInputStream(input)
+            let out = Array<Byte>(1024, item: 0)
+            let output = ByteArrayStream()
+            try {
+                var read = inflater.read(out)
+                while (read > 0) {
+                    output.write(out[0..read])
+                    read = inflater.read(out)
+                }
+                callback(inflater.error, output.readToEnd())
+            } catch (e: Zlib4cjException) {
+                callback(inflater.error, Array<Byte>())
+            }
+        }
+        return
+    }
+    public static func Gunzip(data: Array<Byte>, callback: (Int32, Array<Byte>) -> Unit): Unit {
+        spawn {
+            let input = ByteArrayStream()
+            input.write(data)
+            let inflater = GunzipInputStream(input)
+            let out = Array<Byte>(1024, item: 0)
+            let output = ByteArrayStream()
+            try {
+                var read = inflater.read(out)
+                while (read > 0) {
+                    output.write(out[0..read])
+                    read = inflater.read(out)
+                }
+                callback(inflater.error, output.readToEnd())
+            } catch (e: Zlib4cjException) {
+                callback(inflater.error, Array<Byte>())
+            }
+        }
+        return
+    }
+    public static func Decompress(data: Array<Byte>, callback: (Int32, Array<Byte>) -> Unit): Unit {
+        spawn {
+            let input = ByteArrayStream()
+            input.write(data)
+            let inflater = AutoDecompressInputStream(input)
+            let out = Array<Byte>(1024, item: 0)
+            let output = ByteArrayStream()
+            try {
+                var read = inflater.read(out)
+                while (read > 0) {
+                    output.write(out[0..read])
+                    read = inflater.read(out)
+                }
+                callback(inflater.error, output.readToEnd())
+            } catch (e: Zlib4cjException) {
+                callback(inflater.error, Array<Byte>())
+            }
+        }
+        return
+    }   
 }
+

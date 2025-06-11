@@ -1,0 +1,511 @@
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2022-2025. All rights reserved.
+ */
+
+/**
+ * @file
+ *
+ * Defines common constants/type/function for decompression/compression
+ */
+package zlib4cj
+import std.io.*
+
+let DEFAULT_BUFSIZE = 1024
+sealed abstract class Inflater <: Resource  & InputStream {
+    protected var inflater: Inflate
+    protected var buf: Array<Byte>
+    protected var closed: Bool
+    protected var error: Int32
+    protected var closeIn: Bool
+    protected var myinflater: Bool
+
+    protected init(i: Inflate) {
+        this.inflater = i
+        this.buf = Array<Byte>(DEFAULT_BUFSIZE, item: 0)
+        this.closed = false
+        this.error = 0
+        this.closeIn = true
+        this.myinflater = true
+    }
+    protected init(i: Inflate, bufsize: Int64) {
+        this.inflater = i
+        this.buf = Array<Byte>(bufsize, item: 0)
+        this.closed = false
+        this.error = 0
+        this.closeIn = true
+        this.myinflater = true
+    }
+
+    public func getTotalIn(): Int64 {
+        return this.inflater.total_in
+    }
+
+    public func getTotalOut(): Int64 {
+        return this.inflater.total_out
+    }
+    
+    public func getAvailInArray(): Array<Byte> {
+        if (this.inflater.avail_in<=0) {
+            return Array<Byte>()
+        }
+        let tmp = Array<Byte>(this.inflater.avail_in, item: 0)
+        this.inflater.next_in.copyTo(tmp, this.inflater.pos_in, 0, this.inflater.avail_in)
+        return tmp
+    }
+
+    public func getInflater(): Inflate {
+        return this.inflater
+    }
+
+    public open func close(): Unit {
+        this.inflater.inflateEnd()
+        this.closed = true
+    }
+
+    public open func isClosed(): Bool{
+        return this.closed
+    }
+    public func getRemaining(): Int64
+}
+
+public open class InflaterInputStream <: Inflater {
+    private var input: InputStream
+    private var b: Array<Byte>
+    protected var inputLimit: Int64 = 0
+
+    public init(inputStream: InputStream) {
+        this(inputStream, Inflate(-1), DEFAULT_BUFSIZE)
+    }
+
+    public init(inputStream: InputStream, bufferSize: Int64) {
+        this(inputStream, Inflate(-1), bufferSize)
+    }
+
+    protected init(inputStream: InputStream, i: Inflate) {
+        super(i)
+        this.b = Array<Byte>(DEFAULT_BUFSIZE, item: 0)
+        this.input = inputStream
+    }
+
+    protected init(inputStream: InputStream, i: Inflate, bufferSize: Int64) {
+        super(i, bufferSize)
+        this.b = Array<Byte>(bufferSize, item: 0)
+        this.input = inputStream
+    }
+
+    public func read(buffer: Array<Byte>): Int64 {
+        if (error == Z_STREAM_END) {
+            return 0
+        }
+
+        if (this.inflater.avail_in == 0) {
+            if (this.fill() <= 0) {
+                return 0
+            }
+        }
+        inflater.setOutBuf(buffer)
+        while(inflater.avail_out > 0 && this.inflater.avail_in > 0) {
+            this.error = inflater.inflate(Z_NO_FLUSH)
+            if (error >= 0) {
+                if (error == Z_STREAM_END) {
+                    break
+                }
+            } else {
+                throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
+            }
+        }
+        return buffer.size - inflater.avail_out
+    }
+
+    protected func fill() {
+        if (this.closed) {
+            throw IOException("Stream closed")
+        }
+        this.inputLimit = this.input.read(b)
+        if (this.inputLimit <= 0) {
+            return 0
+        } 
+        else if (this.inputLimit == DEFAULT_BUFSIZE) {
+            this.inflater.setInBuf(b)
+            return DEFAULT_BUFSIZE
+        } else {
+            this.inflater.setInBuf(b[0..this.inputLimit])
+            return this.inputLimit
+        }
+    }
+
+    public func getRemaining(): Int64 {
+        return this.inputLimit - this.inflater.pos_in
+    }
+
+    public func close(): Unit {
+        super.close()
+        this.b = Array<Byte>()
+    }
+
+}
+
+public open class InflaterOutputStream <: Resource & OutputStream {
+    private var output: OutputStream
+    private let inAndOut: ByteArrayStream = ByteArrayStream()
+    private var inf: InflaterInputStream 
+    protected var buf: Array<Byte> = Array<Byte>(DEFAULT_BUFSIZE * 8, item: 0)
+    public init(outputStream: OutputStream) {
+        this(outputStream, Inflate(-1))
+    }
+    protected init(outputStream: OutputStream, bufferSize: Int64) {
+        this.inf = InflaterInputStream(inAndOut, Inflate(-1), bufferSize)
+        this.output = outputStream
+    }
+    protected init(outputStream: OutputStream, i: Inflate) {
+        this.inf = InflaterInputStream(inAndOut, i)
+        this.output = outputStream
+    }
+    protected init(outputStream: OutputStream, i: Inflate, bufferSize: Int64) {
+        this.inf = InflaterInputStream(inAndOut, i, bufferSize)
+        this.output = outputStream
+    }
+
+    public override func write(buffer: Array<Byte>) {
+        if (this.inf.isClosed()) {
+            return
+        }
+        if (this.inf.error == Z_STREAM_END) {
+            return
+        }
+        inAndOut.write(buffer)
+        var read = inf.read(buf)
+        while (read > 0) {
+            this.output.write(this.buf[0..read])
+            read = inf.read(buf)
+        }
+    }
+    
+    public func flush(): Unit {
+        if (this.inf.isClosed()) {
+            return
+        }
+        if (this.inf.error == Z_STREAM_END) {
+            return
+        }
+        var read = inf.read(buf)
+        while (read > 0) {
+            this.output.write(this.buf[0..read])
+            read = inf.read(buf)
+        }
+    }
+
+    public open func close(): Unit {
+        this.inf.close()
+    }
+
+    public open func isClosed(): Bool{
+        this.inf.isClosed()
+    }
+
+    public func getTotalIn(): Int64 {
+        return this.inf.inflater.total_in
+    }
+
+    public func getTotalOut(): Int64 {
+        return this.inf.inflater.total_out
+    }
+
+    public func getAvailIn(): Int64 {
+        return this.inf.inflater.avail_in
+    }
+    
+    public func getAvailInArray(): Array<Byte> {
+        if (this.inf.inflater.avail_in<=0) {
+            return Array<Byte>()
+        }
+        let tmp = Array<Byte>(this.inf.inflater.avail_in, item: 0)
+        this.inf.inflater.next_in.copyTo(tmp, this.inf.inflater.pos_in, 0, this.inf.inflater.avail_in)
+        return tmp
+    }
+
+    public func getInflater(): Inflate {
+        return this.inf.inflater
+    }
+    public func getRemaining(): Int64 {
+        return this.inf.getRemaining()
+    }
+}
+
+public class UnZlibInputStream <: InflaterInputStream {
+    public init(inputStream: InputStream) {
+        super(inputStream, Inflate(1))
+    }
+    public init(inputStream: InputStream, bufferSize: Int64) {
+        super(inputStream, Inflate(1), bufferSize)
+    }
+}
+
+public class GunzipInputStream <: InflaterInputStream {  
+    public init(inputStream: InputStream) {
+        super(inputStream, Inflate(2))
+    }
+    public init(inputStream: InputStream, bufferSize: Int64) {
+        super(inputStream, Inflate(2), bufferSize)
+    }
+}
+
+public class UnZlibOutputStream <: InflaterOutputStream {
+    public init(output: OutputStream) {
+        super(output, Inflate(1))
+    }
+    public init(output: OutputStream, bufferSize: Int64) {
+        super(output, Inflate(1), bufferSize)
+    }
+}
+
+public class GunzipOutputStream <: InflaterOutputStream {  
+    public init(output: OutputStream) {
+        super(output, Inflate(2))
+    }
+    public init(output: OutputStream, bufferSize: Int64) {
+        super(output, Inflate(2), bufferSize)
+    }
+}
+
+// Automatically identify compression formats 
+public open class AutoDecompressInputStream <: InputStream & Resource {
+    protected var inflater: Inflate = unsafe { zeroValue<Inflate>()}
+    protected var hasInflater: Bool = false
+    protected var buf: Array<Byte>
+    protected var closed: Bool
+    protected var error: Int32
+    protected var closeIn: Bool
+    private var input: InputStream
+    private var b: Array<Byte>
+    protected var inputLimit: Int64
+
+    public init(inputStream: InputStream) {
+        this(inputStream, DEFAULT_BUFSIZE)
+    }
+
+    protected init(inputStream: InputStream, bufferSize: Int64) {
+        this.buf = Array<Byte>(bufferSize, item: 0)
+        this.closed = false
+        this.error = 0
+        this.closeIn = true
+        this.b = Array<Byte>(bufferSize, item: 0)
+        this.input = inputStream
+        this.inputLimit = 0
+    }
+
+    public func setDictionary(dict: Array<UInt8>): Unit {
+        if (!this.hasInflater) {
+            throw Zlib4cjException("setDictionary: No dictionary")
+        }
+        if (this.inflater.setDictionary(dict) != Z_OK) {
+            throw Zlib4cjException("setDictionary: ${this.inflater.message}")
+        }
+    }
+
+    public func read(buffer: Array<Byte>): Int64 {
+        if (error == Z_STREAM_END || closed) {
+            return 0
+        }
+        if (!hasInflater) {
+            // Automatically detect the compression format
+            let header = this.input.read(this.b[0..3])
+            if (header < 2) {
+                throw IOException("Not enough data to determine compression format")
+            }
+            this.inflater = if (this.b[0] == 0x1F && this.b[1] == 0x8B && this.b[2] == 0x08) {
+                Inflate(2)
+            } else if (
+                (this.b[0] & 15) != 0x08 || (this.b[0] >> 4) > 7 || 
+                Int64(Int64(this.b[0]) << 8 | Int64(this.b[1])) % 31 != 0
+            ) {
+                Inflate(1)
+            } else {
+                Inflate(-1)
+            }
+            this.prefill()
+            this.hasInflater = true
+        }
+        
+        if (this.inflater.avail_in == 0) {
+            if (this.fill() <= 0) {
+                return 0
+            }
+        }
+
+        this.inflater.setOutBuf(buffer)
+        while(this.inflater.avail_out > 0 && this.inflater.avail_in > 0) {
+            this.error = this.inflater.inflate(Z_NO_FLUSH)
+            if (error >= 0) {
+                if (error == Z_STREAM_END) {
+                    break
+                }
+            } else {
+                throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
+            }
+        }
+        return buffer.size - inflater.avail_out
+    }
+
+    protected func prefill() {
+        if (this.closed) {
+            throw IOException("Stream closed")
+        }
+        this.inputLimit = this.input.read(b[3..]) + 3
+        if (this.inputLimit == DEFAULT_BUFSIZE) {
+            this.inflater.setInBuf(b)
+            return DEFAULT_BUFSIZE
+        } else {
+            this.inflater.setInBuf(b[0..this.inputLimit])
+            return this.inputLimit
+        }
+    }
+
+    protected func fill() {
+        if (this.closed) {
+            throw IOException("Stream closed")
+        }
+        this.inputLimit = this.input.read(b)
+        if (this.inputLimit <= 0) {
+            return 0
+        } 
+        else if (this.inputLimit == DEFAULT_BUFSIZE) {
+            this.inflater.setInBuf(b)
+            return DEFAULT_BUFSIZE
+        } else {
+            this.inflater.setInBuf(b[0..this.inputLimit])
+            return this.inputLimit
+        }
+    }
+
+    public func getRemaining(): Int64 {
+        return this.inputLimit - this.inflater.pos_in
+    }
+
+    public func close(): Unit {
+        if (hasInflater) {
+            this.inflater.inflateEnd()
+        }
+        this.closed = true
+        this.b = Array<Byte>()
+    }
+
+    public func getTotalIn(): Int64 {
+        if (hasInflater) {
+            return this.inflater.total_in
+        }
+        return 0
+    }
+
+    public func getTotalOut(): Int64 {
+        if (hasInflater) {
+            return this.inflater.total_out
+        }
+        return 0
+    }
+    
+    public func getAvailInArray(): Array<Byte> {
+        if (!hasInflater) {
+            return Array<Byte>()
+        }
+        if (this.inflater.avail_in<=0) {
+            return Array<Byte>()
+        }
+        let tmp = Array<Byte>(this.inflater.avail_in, item: 0)
+        this.inflater.next_in.copyTo(tmp, this.inflater.pos_in, 0, this.inflater.avail_in)
+        return tmp
+    }
+
+    public func getInflater(): Inflate {
+        if (!hasInflater) {
+            throw Zlib4cjException("Inflater not initialized. Call read() to initialize.")
+        }
+        return this.inflater
+    }
+
+    public open func isClosed(): Bool{
+        return this.closed
+    }
+}
+
+public open class AutoDecompressOutputStream <: Resource & OutputStream {
+    private var output: OutputStream
+    private let inAndOut: ByteArrayStream = ByteArrayStream()
+    private var inf: AutoDecompressInputStream 
+    protected var buf: Array<Byte> = Array<Byte>(DEFAULT_BUFSIZE * 8, item: 0)
+    public init(outputStream: OutputStream) {
+        this(outputStream, DEFAULT_BUFSIZE)
+    }
+
+    protected init(outputStream: OutputStream, bufferSize: Int64) {
+        this.buf = Array<Byte>(bufferSize, item: 0)
+        this.output = outputStream
+        this.inf = AutoDecompressInputStream(inAndOut, bufferSize)  
+    }
+
+    public func setDictionary(dict: Array<UInt8>): Unit {
+        this.inf.setDictionary(dict)
+    }
+
+    public override func write(buffer: Array<Byte>) {
+        if (this.inf.isClosed()) {
+            return
+        }
+        if (this.inf.error == Z_STREAM_END) {
+            return
+        }
+        inAndOut.write(buffer)
+        var read = inf.read(buf)
+        while (read > 0) {
+            this.output.write(this.buf[0..read])
+            read = inf.read(buf)
+        }
+    }
+    
+    public func flush(): Unit {
+        if (this.inf.isClosed()) {
+            return
+        }
+        if (this.inf.error == Z_STREAM_END) {
+            return
+        }
+        var read = inf.read(buf)
+        while (read > 0) {
+            this.output.write(this.buf[0..read])
+            read = inf.read(buf)
+        }
+    }
+
+    public open func close(): Unit {
+        this.inf.close()
+        this.output.flush()        
+    }
+
+    public open func isClosed(): Bool{
+        this.inf.isClosed()
+    }
+
+    public func getTotalIn(): Int64 {
+        return this.inf.inflater.total_in
+    }
+
+    public func getTotalOut(): Int64 {
+        return this.inf.inflater.total_out
+    }
+
+    public func getAvailIn(): Int64 {
+        return this.inf.inflater.avail_in
+    }
+    
+    public func getAvailInArray(): Array<Byte> {
+        this.inf.getAvailInArray()
+    }
+
+    public func getInflater(): Inflate {
+        return this.inf.inflater
+    }
+    public func getRemaining(): Int64 {
+        return this.inf.getRemaining()
+    }
+}
+

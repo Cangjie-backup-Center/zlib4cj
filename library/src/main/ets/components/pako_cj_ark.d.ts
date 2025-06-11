@@ -1,4 +1,4 @@
-export declare class SlowUnGzipOuputStreamToArkts {
+export declare class SlowUnGzipStreamToArkts {
   write(inBuf: Uint8Array): void
   getOutputBytes(): Uint8Array
   getOutputAllBytes(): Uint8Array
@@ -8,13 +8,25 @@ export declare class SlowUnGzipOuputStreamToArkts {
   getRemainLength(): number
 }
 
-export declare class FastUnGzipOuputStreamToArkts {
+export declare class FastUnGzipStreamToArkts {
   doUnCompress(): void
   finish(): void
   getRandomString(): string
 }
 
-export declare class SlowGzipOuputStreamToArkts {
+export declare class FastInflateStreamToArkts {
+  doUnCompress(): void
+  finish(): void
+  getRandomString(): string
+}
+
+export declare class FastUnZlibStreamToArkts {
+  doUnCompress(): void
+  finish(): void
+  getRandomString(): string
+}
+
+export declare class SlowGzipStreamToArkts {
   write(inBuf: Uint8Array): void
   getOutputBytes(): Uint8Array
   getOutputAllBytes(): Uint8Array
@@ -24,7 +36,19 @@ export declare class SlowGzipOuputStreamToArkts {
   getRemainLength(): number
 }
 
-export declare class FastGzipOuputStreamToArkts {
+export declare class FastGzipStreamToArkts {
+  doCompress(): void
+  finish(): void
+  getRandomString(): string
+}
+
+export declare class FastDeflateStreamToArkts {
+  doCompress(): void
+  finish(): void
+  getRandomString(): string
+}
+
+export declare class FastZlibStreamToArkts {
   doCompress(): void
   finish(): void
   getRandomString(): string
@@ -32,16 +56,15 @@ export declare class FastGzipOuputStreamToArkts {
 
 
 export declare interface CustomLib {
-  deflate(src: Uint8Array, level?: number): Uint8Array
-  deflateRaw(src: Uint8Array, level?: number): Uint8Array
-  gzip(src: Uint8Array, level?: number): Uint8Array
-  inflate(src: Uint8Array): Uint8Array
-  inflateRaw(src: Uint8Array): Uint8Array
-  ungzip(src: Uint8Array): Uint8Array
-  SlowGzipOuputStreamToArkts: {new (level: number): SlowGzipOuputStreamToArkts}
-  FastGzipOuputStreamToArkts: {new (level: number): FastGzipOuputStreamToArkts}
-  SlowUnGzipOuputStreamToArkts: {new (): SlowUnGzipOuputStreamToArkts}
-  FastUnGzipOuputStreamToArkts: {new (): FastUnGzipOuputStreamToArkts}
+  SlowGzipStreamToArkts: {new (level: number): SlowGzipStreamToArkts}
+  SlowUnGzipStreamToArkts: {new (): SlowUnGzipStreamToArkts}
+
+  FastGzipStreamToArkts: {new (level: number): FastGzipStreamToArkts}
+  FastDeflateStreamToArkts: {new (level: number): FastDeflateStreamToArkts}
+  FastZlibStreamToArkts: {new (level: number): FastZlibStreamToArkts}
+  FastUnGzipStreamToArkts: {new (): FastUnGzipStreamToArkts}
+  FastInflateStreamToArkts: {new (): FastInflateStreamToArkts}
+  FastUnZlibStreamToArkts: {new (): FastUnZlibStreamToArkts}
 }
 
 
