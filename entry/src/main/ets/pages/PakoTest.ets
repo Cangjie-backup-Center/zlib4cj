@@ -157,17 +157,31 @@ struct deflateDemo {
   }
 
   DeflateTest1() {
-    // let chunk1 = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    // let chunk2 = new Uint8Array([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
-    //
-    // let deflateOptions:pako.DeflateOptions = { level: 3 };
-    // const deflate: pako.Deflate = new pako.Deflate(deflateOptions);
-    // deflate.push(chunk1, false);
-    // deflate.push(chunk2, true);
-    // let deflateArray: Uint8Array | undefined = deflate.result
-    // this.Deflate1 = deflateArray?.toString()
-    // let err: string | number = deflate.err != constants.Z_OK ? deflate.msg : constants.Z_OK
-    // prompt.showToast({ message: "" + err, duration: 4000 })
+    /* // arkts demo
+    let chunk1 = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    let chunk2 = new Uint8Array([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+
+    let deflateOptions:pako.DeflateOptions = { level: 3 };
+    const deflate: pako.Deflate = new pako.Deflate(deflateOptions);
+    deflate.push(chunk1, false);
+    deflate.push(chunk2, true);
+    let deflateArray: Uint8Array | undefined = deflate.result
+    this.Deflate1 = deflateArray?.toString()
+    let err: string | number = deflate.err != constants.Z_OK ? deflate.msg : constants.Z_OK
+    prompt.showToast({ message: "" + err, duration: 4000 })
+    */
+
+    /* // cangjie demo
+    let chunk1 = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    let chunk2 = new Uint8Array([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+    let level = 3
+    const deflate: pako.Deflate = new pako.FastDeflaterOutputStream4cj(level);
+    deflate.push(chunk1);
+    deflate.push(chunk2);
+    deflate.onEnd()
+    let deflateArray: Uint8Array = deflate.result
+    this.Deflate1 = deflateArray.toString()
+    */
     prompt.showToast({ message: "暂不支持流式压缩", duration: 4000 })
   }
 
@@ -195,16 +209,30 @@ struct deflateDemo {
   }
 
   InflateInflateTest() {
-    // const chunk1 = new Uint8Array([120, 94, 99, 100, 98, 102, 97, 101, 99, 231, 224])
-    // const chunk2 = new Uint8Array([228, 226, 230, 225, 229, 227, 23, 16, 20, 18, 6, 0, 5, 69, 0, 191]);
-    // const inflate: pako.Inflate = new pako.Inflate();
-    //
-    // inflate.push(chunk1, false);
-    // inflate.push(chunk2, true); // true -> last chunk
-    //
-    // let err: string | number = inflate.err != constants.Z_OK ? inflate.msg : constants.Z_OK
-    // this.Inflate = inflate.result?.toString()
-    // prompt.showToast({ message: "" + err, duration: 4000 })
+    /** // arkts demo
+    const chunk1 = new Uint8Array([120, 94, 99, 100, 98, 102, 97, 101, 99, 231, 224])
+    const chunk2 = new Uint8Array([228, 226, 230, 225, 229, 227, 23, 16, 20, 18, 6, 0, 5, 69, 0, 191]);
+    const inflate: pako.Inflate = new pako.Inflate();
+
+    inflate.push(chunk1, false);
+    inflate.push(chunk2, true); // true -> last chunk
+
+    let err: string | number = inflate.err != constants.Z_OK ? inflate.msg : constants.Z_OK
+    this.Inflate = inflate.result?.toString()
+    prompt.showToast({ message: "" + err, duration: 4000 })
+   */
+
+    /** // cangjie demo
+     const chunk1 = new Uint8Array([120, 94, 99, 100, 98, 102, 97, 101, 99, 231, 224])
+     const chunk2 = new Uint8Array([228, 226, 230, 225, 229, 227, 23, 16, 20, 18, 6, 0, 5, 69, 0, 191]);
+     const inflate: zlib4cj.FastInflaterOutputStream4cj = new zlib4cj.FastInflaterOutputStream4cj();
+
+     inflate.push(chunk1);
+     inflate.push(chunk2); // true -> last chunk
+     inflate.onEnd();
+
+     this.Inflate = inflate.result.toString();
+     */
     prompt.showToast({ message: "暂不支持流式解压", duration: 4000 })
   }
 
