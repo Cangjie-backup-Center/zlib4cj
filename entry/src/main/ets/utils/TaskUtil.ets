@@ -17,6 +17,25 @@ export const ZLIB: string = "ZLIB"
 
 export const UNZLIB: string = "UNZLIB"
 
+//-------------------------------------------------------------
+export const DEFLATEInputStream: string = "DEFLATEInputStream"
+export const DEFLATEOutputStream: string = "DEFLATEOutputStream"
+
+export const GZIPInputStream: string = "GZIPInputStream"
+export const GZIPOutputStream: string = "GZIPOutputStream"
+
+export const ZLIBInputStream: string = "ZLIBInputStream"
+export const ZLIBOutputStream: string = "ZLIBOutputStream"
+
+export const INFLATEInputStream: string = "INFLATEInputStream"
+export const INFLATEOutputStream: string = "INFLATEOutputStream"
+
+export const UNGZIPInputStream: string = "UNGZIPInputStream"
+export const UNGZIPOutputStream: string = "UNGZIPOutputStream"
+
+export const UNZLIBInputStream: string = "UNZLIBInputStream"
+export const UNZLIBOutputStream: string = "UNZLIBOutputStream"
+
 // 添加 StringTestResult 接口定义
 export interface StringTestResult {
   compressTime: number
@@ -39,6 +58,15 @@ export interface PerformanceResults {
   unzlib: Time
   inflate: Time
   ungzip: Time
+}
+
+export interface PerformanceResultsLP {
+  deflate: TestResult
+  zlib: TestResult
+  gzip: TestResult
+  unzlib: TestResult
+  inflate: TestResult
+  ungzip: TestResult
 }
 
 export interface Time {

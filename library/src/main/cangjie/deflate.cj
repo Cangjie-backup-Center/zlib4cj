@@ -507,15 +507,6 @@ public class Deflate <: Stream {
         }
     }
 
-    /* rank Z_BLOCK between Z_NO_FLUSH and Z_PARTIAL_FLUSH */
-    func RANK(f: Int32): Int32{
-        //return ((f * 2) - (f > 4 ? 9 : 0))
-        if (f > 4) {
-            return (f * 2) - 9
-        }
-        return f * 2
-    }
-
     /**
      * Compressing data.
      *
@@ -555,9 +546,7 @@ public class Deflate <: Stream {
          else if (strm->avail_in == 0 && RANK(flush) <= RANK(old_flush) &&
                flush != Z_FINISH) {
          */
-        //else if (avail_in == 0 && flush != Z_FINISH) {
-        else if (avail_in == 0 && flush != Z_FINISH && flush != Z_PARTIAL_FLUSH) {//TODO:lipei------------------
-        //else if (avail_in == 0 && RANK(flush) <= RANK(old_flush)  && flush != Z_FINISH) {
+        else if (avail_in == 0 && flush != Z_FINISH) {
             /* to do: Repeated useless Z_FINISH calls return Z_STREAM_END */
             message = erroMsg(Z_BUF_ERROR)
             return Z_BUF_ERROR
@@ -853,8 +842,6 @@ public class Deflate <: Stream {
         if (this.wrap > 0) {
             this.wrap = -this.wrap
         }
-        //TODO:lipei-------------------------
-        //if (pending != 0 && flush != Z_PARTIAL_FLUSH) {//TODO:lipei-------------------------
         if (pending != 0) {
             return Z_OK
         }

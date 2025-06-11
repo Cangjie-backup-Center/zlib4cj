@@ -64,8 +64,6 @@ public func uncompress_zlib(srcFile: InputStream, destFile: OutputStream): Unit 
     decompressInputStream.close()
 }
 
-
-//public func compress_Deflate(srcFile: InputStream, destFile: OutputStream): Unit {
 func compress_Deflate(srcFile: InputStream, destFile: OutputStream): Unit {
 
     var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
@@ -74,7 +72,7 @@ func compress_Deflate(srcFile: InputStream, destFile: OutputStream): Unit {
     while (true) {
         var readNum = srcFile.read(tempBuf)
         if (readNum > 0) {
-            compressOutputStream.write(tempBuf.slice(0, readNum).toArray())
+            compressOutputStream.write(tempBuf.slice(0, readNum))
         } else {
             break
         }
@@ -91,7 +89,7 @@ public func uncompress_Deflate(srcFile: InputStream, destFile: OutputStream): Un
         if (readNum <= 0) {
             break
         }
-        destFile.write(tempBuf.slice(0, readNum).toArray())
+        destFile.write(tempBuf.slice(0, readNum))
     }
     decompressInputStream.close()
 }
@@ -104,7 +102,7 @@ func gzipCompress(srcFile: InputStream, out: File): Unit {
     while (true) {
         var readNum = srcFile.read(tempBuf)
         if (readNum > 0) {
-            compressOutputStream.write(tempBuf.slice(0, readNum).toArray())
+            compressOutputStream.write(tempBuf.slice(0, readNum))
         } else {
             break
         }
@@ -122,7 +120,7 @@ func gzipUncompress(srcFile: InputStream, destFile: OutputStream): Unit {
         if (readNum <= 0) {
             break
         }
-        destFile.write(tempBuf.slice(0, readNum).toArray())
+        destFile.write(tempBuf.slice(0, readNum))
     }
     decompressInputStream.close()
 }

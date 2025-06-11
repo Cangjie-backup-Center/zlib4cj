@@ -37,20 +37,6 @@ import ohos.base.Color
 import ohos.hilog.*
 import ohos.file_fs
 
-let  Buffer100M = Array<Byte>(1024 * 1024 * 100, item: 0)
-
-func FileCopy(file: File, buffer: Array<Byte>): Int64 {
-    let buf = Array<Byte>(1024, item: 0)
-    var readSize = file.read(buf)
-    var index = 0
-    while (readSize > 0) {
-        buf.copyTo(buffer, 0, index, readSize)
-        index += readSize
-        readSize = file.read(buf)
-    }
-    return index
-}
-
 @HybridComponentEntry
 @Component
 class Zlib4cj_page2 {

@@ -12,6 +12,9 @@
     "pages/All/fflateStringAllTest",
     "pages/part/fflateArrayBufferTest",
     "pages/All/fflateArrayBufferAllTest",
-    "pages/All/fflateAllTest"
+    "pages/All/fflateAllTest",
+    "pages/part/zlib4cjTest",
+    "pages/part/zlib4cjTestOnce",
+    "pages/part/zlib4cjTestFast"
   ]
 }
