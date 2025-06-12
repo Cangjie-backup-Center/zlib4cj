@@ -15,7 +15,7 @@
 
 import pako, { constants } from 'pako';
 import prompt from '@ohos.promptAction';
-import { zlib4cj } from 'library';
+import { zlib4cj } from '@cangjie-tpc/zlib4cj';
 
 @Entry
 @Component
@@ -175,7 +175,7 @@ struct deflateDemo {
     let chunk1 = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     let chunk2 = new Uint8Array([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
     let level = 3
-    const deflate: pako.Deflate = new pako.FastDeflaterOutputStream4cj(level);
+    const deflate: pako.Deflate = new zlib4cj.FastDeflaterOutputStream4cj(level);
     deflate.push(chunk1);
     deflate.push(chunk2);
     deflate.onEnd()

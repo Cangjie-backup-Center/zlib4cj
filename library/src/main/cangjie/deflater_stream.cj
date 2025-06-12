@@ -11,7 +11,7 @@ package zlib4cj
 
 import std.io.*
 
-public open class CompressOutputStream {
+open class CompressOutputStream {
     let out : OutputStream
     let deflater: Deflate
     var buf: Array<Byte>

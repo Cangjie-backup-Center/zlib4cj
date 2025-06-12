@@ -14,10 +14,27 @@ import compress.zlib.WrapType as StdxWrapType
 import compress.zlib.CompressLevel
 import std.io.*
 import std.fs.*
+import std.time.*
 import std.random.*
 import std.sync.*
 import std.collection.*
 import ohos.hilog.Hilog
+
+func Int64ToCompressLevel(level: Int64): CompressLevel {
+    if (level < 0 || level > 9) {
+        return CompressLevel.DefaultCompression
+    } else if (level < 3) {
+        return CompressLevel.BestSpeed
+    }else if (level < 6) {
+        return CompressLevel.DefaultCompression
+    } else {
+        return CompressLevel.BestCompression
+    }
+}
+let random = Random()
+func GetRandomString(): String {
+    "${DateTime.now().toUnixTimeStamp().toMilliseconds()}${random.nextUInt64()}"
+}
 
 // 定义共享类
 let arkts_buffer_size = 8192
@@ -124,7 +141,7 @@ public class SlowUnGzipStreamToArkts {
     }
 }
 
-let random = Random()
+
 
 let prefixPath = "/data/storage/el2/base/haps/entry/temp/"
 
@@ -134,7 +151,7 @@ public class FastUnGzipStreamToArkts {
     let inputStr: String
     let outStr: String
     public init() {
-        this.name = random.nextUInt64().toString()
+        this.name = GetRandomString()
         this.inputStr = "${prefixPath}${this.name}"
         this.outStr = "${prefixPath}${this.name}.temp"
     }
@@ -144,16 +161,24 @@ public class FastUnGzipStreamToArkts {
     }
 
     public func finish(): Unit {
-        File.delete(inputStr)
-        File.delete(outStr)
+        if (File.exists(inputStr)) {
+            File.delete(inputStr)
+        }
+        if (File.exists(outStr)) {
+            File.delete(outStr)
+        }
     }
 
-    public func doUnCompress(): Unit {
-        let input = File(inputStr, OpenOption.Open(true, false))
-        let out_ = File(outStr, OpenOption.CreateOrTruncate(true))
-        uncompress(input, out_)
-        input.close()
-        out_.close()
+    public func execute(): Unit {
+        try {
+            let input = File(inputStr, OpenOption.Open(true, false))
+            let out_ = File(outStr, OpenOption.CreateOrTruncate(true))
+            uncompress(input, out_)
+            input.close()
+            out_.close()
+        } catch (e: Exception) {
+            this.finish()
+        }
     }
 
     func uncompress(srcFile: InputStream, destFile: OutputStream): Unit {
@@ -176,7 +201,7 @@ public class FastInflateStreamToArkts {
     let inputStr: String
     let outStr: String
     public init() {
-        this.name = random.nextUInt64().toString()
+        this.name = GetRandomString()
         this.inputStr = "${prefixPath}${this.name}"
         this.outStr = "${prefixPath}${this.name}.temp"
     }
@@ -186,16 +211,24 @@ public class FastInflateStreamToArkts {
     }
 
     public func finish(): Unit {
-        File.delete(inputStr)
-        File.delete(outStr)
+        if (File.exists(inputStr)) {
+            File.delete(inputStr)
+        }
+        if (File.exists(outStr)) {
+            File.delete(outStr)
+        }
     }
 
-    public func doUnCompress(): Unit {
-        let input = File(inputStr, OpenOption.Open(true, false))
-        let out_ = File(outStr, OpenOption.CreateOrTruncate(true))
-        uncompress(input, out_)
-        input.close()
-        out_.close()
+    public func execute(): Unit {
+        try{
+            let input = File(inputStr, OpenOption.Open(true, false))
+            let out_ = File(outStr, OpenOption.CreateOrTruncate(true))
+            uncompress(input, out_)
+            input.close()
+            out_.close()
+        } catch (e: Exception) {
+            this.finish()
+        }
     }
 
     func uncompress(srcFile: InputStream, destFile: OutputStream): Unit {
@@ -217,8 +250,10 @@ public class FastGzipStreamToArkts {
     let name: String
     let inputStr: String
     let outStr: String
-    public init() {
-        this.name = random.nextUInt64().toString()
+    let level: Int64
+    public init(level: Int64) {
+        this.level = level
+        this.name = GetRandomString()
         this.inputStr = "${prefixPath}${this.name}"
         this.outStr = "${prefixPath}${this.name}.temp"
     }
@@ -228,21 +263,30 @@ public class FastGzipStreamToArkts {
     }
 
     public func finish(): Unit {
-        File.delete(inputStr)
-        File.delete(outStr)
+        if (File.exists(inputStr)) {
+            File.delete(inputStr)
+        }
+        if (File.exists(outStr)) {
+            File.delete(outStr)
+        }
     }
 
-    public func doCompress(): Unit {
-        let input = File(inputStr, OpenOption.Open(true, false))
-        let out_ = File(outStr, OpenOption.CreateOrTruncate(true))
-        compress(input, out_)
-        input.close()
-        out_.close()
+    public func execute(): Unit {
+        try{
+            let input = File(inputStr, OpenOption.Open(true, false))
+            let out_ = File(outStr, OpenOption.CreateOrTruncate(true))
+            compress(input, out_)
+            input.close()
+            out_.close()
+        } catch (e: Exception) {
+            this.finish()
+        }
     }
 
     func compress(srcFile: File, out: File): Unit {
         var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
-        var compressOutputStream: ZlibCompressOutputStream = ZlibCompressOutputStream(out, wrap: StdxWrapType.GzipFormat, bufLen: 10000)
+        var compressOutputStream: ZlibCompressOutputStream =
+            ZlibCompressOutputStream(out, wrap: StdxWrapType.GzipFormat, compressLevel: Int64ToCompressLevel(this.level), bufLen: 10000)
         while (true) {
             var readNum = srcFile.read(tempBuf)
             if (readNum > 0) {
@@ -261,8 +305,10 @@ public class FastDeflateStreamToArkts {
     let name: String
     let inputStr: String
     let outStr: String
-    public init() {
-        this.name = random.nextUInt64().toString()
+    let level: Int64
+    public init(level: Int64) {
+        this.level = level
+        this.name = GetRandomString()
         this.inputStr = "${prefixPath}${this.name}"
         this.outStr = "${prefixPath}${this.name}.temp"
     }
@@ -272,21 +318,30 @@ public class FastDeflateStreamToArkts {
     }
 
     public func finish(): Unit {
-        File.delete(inputStr)
-        File.delete(outStr)
+        if (File.exists(inputStr)) {
+            File.delete(inputStr)
+        }
+        if (File.exists(outStr)) {
+            File.delete(outStr)
+        }
     }
 
-    public func doCompress(): Unit {
-        let input = File(inputStr, OpenOption.Open(true, false))
-        let out_ = File(outStr, OpenOption.CreateOrTruncate(true))
-        compress(input, out_)
-        input.close()
-        out_.close()
+    public func execute(): Unit {
+        try{
+            let input = File(inputStr, OpenOption.Open(true, false))
+            let out_ = File(outStr, OpenOption.CreateOrTruncate(true))
+            compress(input, out_)
+            input.close()
+            out_.close()
+        } catch (e: Exception) {
+            this.finish()
+        }
     }
 
     func compress(srcFile: File, out: File): Unit {
         var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
-        var compressOutputStream: ZlibCompressOutputStream = ZlibCompressOutputStream(out, wrap: StdxWrapType.DeflateFormat, bufLen: 10000)
+        var compressOutputStream: ZlibCompressOutputStream = 
+                ZlibCompressOutputStream(out, wrap: StdxWrapType.DeflateFormat, compressLevel: Int64ToCompressLevel(this.level),bufLen: 10000)
         while (true) {
             var readNum = srcFile.read(tempBuf)
             if (readNum > 0) {
@@ -308,7 +363,7 @@ public class FastZlibStreamToArkts {
     let level: Int64
     public init(level: Int64) {
         this.level = level
-        this.name = random.nextUInt64().toString()
+        this.name = GetRandomString()
         this.inputStr = "${prefixPath}${this.name}"
         this.outStr = "${prefixPath}${this.name}.temp"
     }
@@ -318,27 +373,35 @@ public class FastZlibStreamToArkts {
     }
 
     public func finish(): Unit {
-        File.delete(inputStr)
-        File.delete(outStr)
+        if (File.exists(inputStr)) {
+            File.delete(inputStr)
+        }
+        if (File.exists(outStr)) {
+            File.delete(outStr)
+        }
     }
 
-    public func doCompress(): Unit {
-        let input = File(inputStr, OpenOption.Open(true, false))
-        let out_ = File(outStr, OpenOption.CreateOrTruncate(true))
-        var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
-        let output = ZlibOutputStream(out_, this.level)
-        while (true) {
-            var readNum = input.read(tempBuf)
-            if (readNum > 0) {
-                output.write(tempBuf.slice(0, readNum))
-            } else {
-                break
+    public func execute(): Unit {
+        try{
+            let input = File(inputStr, OpenOption.Open(true, false))
+            let out_ = File(outStr, OpenOption.CreateOrTruncate(true))
+            var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
+            let output = ZlibOutputStream(out_, this.level)
+            while (true) {
+                var readNum = input.read(tempBuf)
+                if (readNum > 0) {
+                    output.write(tempBuf.slice(0, readNum))
+                } else {
+                    break
+                }
             }
+            output.flush()
+            output.close()
+            input.close()
+            out_.close()
+        } catch (e: Exception) {
+            this.finish()
         }
-        output.flush()
-        output.close()
-        input.close()
-        out_.close()
     }
 }
 
@@ -348,7 +411,7 @@ public class FastUnZlibStreamToArkts {
     let inputStr: String
     let outStr: String
     public init() {
-        this.name = random.nextUInt64().toString()
+        this.name = GetRandomString()
         this.inputStr = "${prefixPath}${this.name}"
         this.outStr = "${prefixPath}${this.name}.temp"
     }
@@ -358,16 +421,24 @@ public class FastUnZlibStreamToArkts {
     }
 
     public func finish(): Unit {
-        File.delete(inputStr)
-        File.delete(outStr)
+        if (File.exists(inputStr)) {
+            File.delete(inputStr)
+        }
+        if (File.exists(outStr)) {
+            File.delete(outStr)
+        }
     }
 
-    public func doUnCompress(): Unit {
-        let input = File(inputStr, OpenOption.Open(true, false))
-        let out_ = File(outStr, OpenOption.CreateOrTruncate(true))
-        uncompress(input, out_)
-        input.close()
-        out_.close()
+    public func execute(): Unit {
+        try {
+            let input = File(inputStr, OpenOption.Open(true, false))
+            let out_ = File(outStr, OpenOption.CreateOrTruncate(true))
+            uncompress(input, out_)
+            input.close()
+            out_.close()
+        } catch (e: Exception) {
+            this.finish()
+        }
     }
 
     func uncompress(srcFile: InputStream, destFile: OutputStream): Unit {

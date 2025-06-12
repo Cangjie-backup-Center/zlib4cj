@@ -2,10 +2,7 @@
 import { PerformanceResults, PerformanceResultsLP } from './TaskUtil'
 import  "@ohos.util"
 
-import { DeflaterOutputStream4cj, GzipOutputStream4cj, ZlibOutputStream4cj } from 'library';
-import { DeflaterInputStream4cj, GzipInputStream4cj, ZlibInputStream4cj } from 'library';
-import { InflaterOutputStream4cj, UnGzipOutputStream4cj, UnZlibOutputStream4cj } from 'library';
-import { InflaterInputStream4cj, UnGzipInputStream4cj, UnZlibInputStream4cj } from 'library';
+import { zlib4cj } from '@cangjie-tpc/zlib4cj';
 
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { buffer, util } from '@kit.ArkTS';
@@ -93,7 +90,7 @@ export async function DeflaterOutputStreamTestTask(inputData: Uint8Array): Promi
   // 测试 DEFLATEInputStream
   const deflateStart = Date.now()
   //const deflated = zlib4cj.deflateRaw(inputData)
-  let gcj = new DeflaterOutputStream4cj();
+  let gcj = new zlib4cj.DeflaterOutputStream4cj();
   gcj.push(inputData)
   gcj.onEnd(1)
 
@@ -119,7 +116,7 @@ export async function GzipOutputStreamTestTask(inputData: Uint8Array): Promise<C
 
   // 测试 DEFLATEInputStream
   const deflateStart = Date.now()
-  let gcj = new GzipOutputStream4cj();
+  let gcj = new zlib4cj.GzipOutputStream4cj();
   gcj.push(inputData)
   gcj.onEnd(1)
 
@@ -144,7 +141,7 @@ export async function ZlibOutputStreamTestTask(inputData: Uint8Array): Promise<C
   }
 
   const deflateStart = Date.now()
-  let gcj = new ZlibOutputStream4cj();
+  let gcj = new zlib4cj.ZlibOutputStream4cj();
   gcj.push(inputData)
   gcj.onEnd(1)
 
@@ -171,7 +168,7 @@ export async function DeflaterInputStreamTestTask(inputData: Uint8Array): Promis
 
   // 测试 DEFLATEInputStream
   const deflateStart = Date.now()
-  let gcj = new DeflaterInputStream4cj(inputData);
+  let gcj = new zlib4cj.DeflaterInputStream4cj(inputData);
   let data2 = gcj.pushOnce();
 
   gcj.onEnd(1)
@@ -198,7 +195,7 @@ export async function GzipInputStreamTestTask(inputData: Uint8Array): Promise<Co
 
   // 测试 DEFLATEInputStream
   const deflateStart = Date.now()
-  let gcj = new GzipInputStream4cj(inputData);
+  let gcj = new zlib4cj.GzipInputStream4cj(inputData);
   let data2 = gcj.pushOnce();
 
   gcj.onEnd(1)
@@ -225,7 +222,7 @@ export async function ZlibInputStreamTestTask(inputData: Uint8Array): Promise<Co
 
   // 测试 DEFLATEInputStream
   const deflateStart = Date.now()
-  let gcj = new ZlibInputStream4cj(inputData);
+  let gcj = new zlib4cj.ZlibInputStream4cj(inputData);
   let data2 = gcj.pushOnce();
 
   gcj.onEnd(1)
@@ -256,7 +253,7 @@ export async function InflaterOutputStreamTestTask(inputData: Uint8Array): Promi
 
   // 测试 DEFLATEInputStream
   const deflateStart = Date.now()
-  let gcj = new InflaterOutputStream4cj();
+  let gcj = new zlib4cj.InflaterOutputStream4cj();
   gcj.push(inputData)
   gcj.onEnd(1)
 
@@ -279,7 +276,7 @@ export async function UnGzipOutputStreamTestTask(inputData: Uint8Array): Promise
   }
 
   const deflateStart = Date.now()
-  let gcj = new UnGzipOutputStream4cj();
+  let gcj = new zlib4cj.UnGzipOutputStream4cj();
   gcj.push(inputData)
   gcj.onEnd(1)
 
@@ -302,7 +299,7 @@ export async function UnZlibOutputStreamTestTask(inputData: Uint8Array): Promise
   }
 
   const deflateStart = Date.now()
-  let gcj = new UnZlibOutputStream4cj();
+  let gcj = new zlib4cj.UnZlibOutputStream4cj();
   gcj.push(inputData)
   gcj.onEnd(1)
 
@@ -326,7 +323,7 @@ export async function InflaterInputStreamTestTask(inputData: Uint8Array): Promis
   }
 
   const deflateStart = Date.now()
-  let gcj = new InflaterInputStream4cj(inputData);
+  let gcj = new zlib4cj.InflaterInputStream4cj(inputData);
   let data2 = gcj.pushOnce();
 
   gcj.onEnd(1)
@@ -350,7 +347,7 @@ export async function UnGzipInputStreamTestTask(inputData: Uint8Array): Promise<
   }
 
   const deflateStart = Date.now()
-  let gcj = new UnGzipInputStream4cj(inputData);
+  let gcj = new zlib4cj.UnGzipInputStream4cj(inputData);
   let data2 = gcj.pushOnce();
 
   gcj.onEnd(1)
@@ -374,7 +371,7 @@ export async function UnZlibInputStreamTestTask(inputData: Uint8Array): Promise<
   }
 
   const deflateStart = Date.now()
-  let gcj = new UnZlibInputStream4cj(inputData);
+  let gcj = new zlib4cj.UnZlibInputStream4cj(inputData);
   let data2 = gcj.pushOnce();
 
   gcj.onEnd(1)
