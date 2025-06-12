@@ -103,6 +103,18 @@ struct Index {
         }
 
         Row() {
+          Button("pako-流式测试")
+            .borderRadius(8)
+            .margin(20)
+            .fontSize(15)
+            .fontWeight(FontWeight.Bold)
+            .margin({ top: 32 })
+            .padding({ left: 10 })
+            .width('150')
+            .height('50')
+            .onClick((event?: ClickEvent) => {
+              router.pushUrl({url: 'pages/part/pakoTestStream'})
+            })
           Button("zlib4cj-流式互操作测试")
             .borderRadius(8)
             .margin(20)
