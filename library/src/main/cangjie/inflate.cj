@@ -209,7 +209,7 @@ public class Inflate <: Stream {
     private var was: UInt32 = 0
     private var hbuf: Array<UInt8> = Array<UInt8>(4, item: 0)
     private var finished = false
-
+    var initout: Int64 = 0
     public init (wrap: Int64) {
         this(15, wrap)
     }
@@ -220,7 +220,7 @@ public class Inflate <: Stream {
         if (wrap <= 0) {
             nowrap = true
         } else if (wrap == 1) {
-            
+
         } else if (wrap == 2) {
            w = w + 16
         } else {
@@ -319,7 +319,9 @@ public class Inflate <: Stream {
         var link: Code = Code(0,0,0)
         var buf: Array<UInt8>
         var error: Bool
-        var initout: Int64 = avail_out
+        if (mode != CHECK) {
+            initout = avail_out
+        }
         var initin: Int64 = avail_in
         while (true) {
             if(mode == HEAD) {
@@ -347,7 +349,7 @@ public class Inflate <: Stream {
                 if (let Some(v) <- head) {
                     v.done = -1
                 }
-                if (wrap == ZLIB) {
+                if ((wrap & 1) != 0) {
                     if ((((getBits(8) << 8) + (hold >> 8)) % 31) != 0) {
                         message = "incorrect header check"
                         mode = BAD
@@ -373,13 +375,14 @@ public class Inflate <: Stream {
                 flags = 0          /* indicate zlib header */
                 check = adler32(0, Array<UInt8>(), 0, 0)
                 adler = check
-                mode = if ((hold & 0x200) != 0) { 
+                mode = if ((hold & 0x200) != 0) {
                     DICTID
-                } else { 
-                    TYPE 
+                } else {
+                    TYPE
                 }
                 initBits()
             }
+            // #ifdef GUNZIP
             if (mode == FLAGS) {
                 // println("FLAGS, hold: ${this.hold}, bits: ${this.bits}")
                 if (needBits(16)) {
@@ -390,7 +393,7 @@ public class Inflate <: Stream {
                     message = "unknown compression method"
                     mode = BAD
                     continue
-                } 
+                }
                 if ((flags & 0xE000) != 0) {
                     message = "unknown header flags set"
                     mode = BAD
@@ -478,7 +481,7 @@ public class Inflate <: Stream {
                                 }
                             }
                         }
-                        
+
                         if ((this.wrap & 4) != 0 && (flags & 0x0200) != 0) {
                             check = crc32(check, next_in, pos_in - copy, copy)
                         }
@@ -544,7 +547,7 @@ public class Inflate <: Stream {
                                 }
                             }
                         }
-                    } while(len != 0 && copy < Int64(have)) 
+                    } while(len != 0 && copy < Int64(have))
                     if ((this.wrap & 4) != 0 && (flags & 0x0200) != 0) {
                         check = crc32(check, next_in, pos_in, copy)
                     }
@@ -583,6 +586,7 @@ public class Inflate <: Stream {
                 adler = check
                 mode = TYPE
             }
+            // #ifdef GUNZIP end
             if (mode == DICTID) {
                 // println("DICTID, hold: ${this.hold}, bits: ${this.bits}")
                 /* Obtains the dictionary verification value. */
@@ -658,7 +662,7 @@ public class Inflate <: Stream {
                     message = "invalid stored block lengths"
                     mode = BAD
                     continue
-                } 
+                }
                 length = hold & 0xFFFF
                 initBits()
                 mode = COPY_
@@ -668,7 +672,7 @@ public class Inflate <: Stream {
                 this.mode = COPY_
             }
             if (mode == COPY_) {
-                // println("COPY_, hold: ${this.hold}, bits: ${this.bits}") 
+                // println("COPY_, hold: ${this.hold}, bits: ${this.bits}")
                 mode = COPY
             }
             if (mode == COPY) {
@@ -761,7 +765,7 @@ public class Inflate <: Stream {
                 while (have < nlen + ndist) {
                     while (true) {
                         here = lencodes[Int64(getBits(lenbits))]
-                        if (UInt32(here.bits) <= bits) {  
+                        if (UInt32(here.bits) <= bits) {
                             break
                         }
                         if (pullByte()) { // TODO BUG SEE
@@ -852,7 +856,7 @@ public class Inflate <: Stream {
                     }
                 }
             }
-            if (mode == LEN_) { 
+            if (mode == LEN_) {
                 // println("LEN_, hold: ${this.hold}, bits: ${this.bits}")
                 mode = LEN
             }
@@ -1096,9 +1100,11 @@ public class Inflate <: Stream {
                         }
                     }
                     initBits()
-                } 
-                if (this.wrap != GZIP) {
+                }
+                if (this.wbits == 31) {
                     mode = LENGTH
+                } else{
+                    mode = DONE
                 }
             }
             if (mode == LENGTH) {
