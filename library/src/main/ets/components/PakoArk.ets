@@ -1944,11 +1944,23 @@ namespace zlib4cj {
         return gzipout.result;
     }
 
+    export async function deflateAsync(data: Uint8Array, level?: number): Promise<Uint8Array> {
+        return new Promise((resolve) => {
+            resolve(deflate(data, level));
+        });
+    }
+
     export function deflateRaw(data: Uint8Array, level?: number): Uint8Array {
         let gzipout = new FastDeflateStream4cj(level ?? 6);
         gzipout.push(data)
         gzipout.onEnd(0)
         return gzipout.result;
+    }
+
+    export async function deflateRawAsync(data: Uint8Array, level?: number): Promise<Uint8Array> {
+        return new Promise((resolve) => {
+            resolve(deflateRaw(data, level));
+        });
     }
 
     export function gzip(data: Uint8Array, level?: number): Uint8Array {
@@ -1958,11 +1970,23 @@ namespace zlib4cj {
         return gzipout.result;
     }
 
+    export async function gzipAsync(data: Uint8Array, level?: number): Promise<Uint8Array> {
+        return new Promise((resolve) => {
+            resolve(gzip(data, level));
+        });
+    }
+
     export function inflate(data: Uint8Array): Uint8Array {
         let gzipout = new FastUnZlibStream4cj()
         gzipout.push(data)
         gzipout.onEnd(0)
         return gzipout.result;
+    }
+
+    export async function inflateAsync(data: Uint8Array): Promise<Uint8Array> {
+        return new Promise((resolve) => {
+            resolve(inflate(data));
+        });
     }
 
     export function inflateRaw(data: Uint8Array): Uint8Array {
@@ -1972,11 +1996,23 @@ namespace zlib4cj {
         return gzipout.result;
     }
 
+    export async function inflateRawAsync(data: Uint8Array): Promise<Uint8Array> {
+        return new Promise((resolve) => {
+            resolve(inflateRaw(data));
+        });
+    }
+
     export function ungzip(data: Uint8Array): Uint8Array {
         let ungzipout = new FastUnGzipStream4cj();
         ungzipout.push(data)
         ungzipout.onEnd(0)
         return ungzipout.result;
+    }
+
+    export async function ungzipAsync(data: Uint8Array): Promise<Uint8Array> {
+        return new Promise((resolve) => {
+            resolve(ungzip(data));
+        });
     }
 
     type DeflateType = 0 | 1 | 2
@@ -1991,72 +2027,72 @@ namespace zlib4cj {
         type?: DeflateType
         fastType?: boolean
     }
-    //
-    // class Deflate {
-    //     err: number;
-    //     msg: string;
-    //     result: Uint8Array;
-    //     stream: FastStream
-    //     constructor(options?: DeflateOptions) {
-    //         this.err = 0
-    //         this.msg = ''
-    //         this.result = new Uint8Array
-    //         if (options == undefined) {
-    //             this.stream = new FastDeflateStream4cj(6)
-    //         } else {
-    //             let type = options.type == undefined ? 0 : options.type
-    //             let fastType = options.fastType == undefined ? true : options.fastType
-    //             if (type == 0) {
-    //                 this.stream = fastType ? new FastDeflateStream4cj(options.level ?? 6) : new FastDeflateStream4cj(options.level ?? 6)
-    //             } else if (type == 1) {
-    //                 this.stream = new FastZlibStream4cj(options.level ?? 6)
-    //             } else {
-    //                 this.stream = new FastGzipStream4cj(options.level ?? 6)
-    //             }
-    //         }
-    //     }
-    //     public push(data: Uint8Array, mode: boolean): boolean {
-    //         this.stream.push(data)
-    //         if (mode) {
-    //             this.stream.onEnd(0)
-    //             this.result = this.stream.result
-    //         }
-    //         return true
-    //     }
-    // }
-    //
-    // class Inflate {
-    //     err: number;
-    //     msg: string;
-    //     result: Uint8Array;
-    //     stream: FastStream
-    //     constructor(options?: InflateOptions){
-    //         this.err = 0
-    //         this.msg = ''
-    //         this.result = new Uint8Array
-    //         if (options == undefined) {
-    //             this.stream = new FastInflateStream4cj()
-    //         } else {
-    //             if (options.type == 0) {
-    //                 this.stream = new FastInflateStream4cj()
-    //             } else if (options.type == 1) {
-    //                 this.stream = new FastUnZlibStream4cj()
-    //             } else {
-    //                 this.stream = new FastUnGzipStream4cj()
-    //             }
-    //         }
-    //     }
-    //     // header?: Header | undefined;  // TODO
-    //
-    //     public push(data: Uint8Array, mode: boolean): boolean {
-    //         this.stream.push(data)
-    //         if (mode) {
-    //             this.stream.onEnd(0)
-    //             this.result = this.stream.result
-    //         }
-    //         return true
-    //     }
-    // }
+
+    class Deflate {
+        err: number;
+        msg: string;
+        result: Uint8Array;
+        stream: FastStream
+        constructor(options?: DeflateOptions) {
+            this.err = 0
+            this.msg = ''
+            this.result = new Uint8Array
+            if (options == undefined) {
+                this.stream = new FastDeflateStream4cj(6)
+            } else {
+                let type = options.type == undefined ? 0 : options.type
+                let fastType = options.fastType == undefined ? true : options.fastType
+                if (type == 0) {
+                    this.stream = fastType ? new FastDeflateStream4cj(options.level ?? 6) : new FastDeflateStream4cj(options.level ?? 6)
+                } else if (type == 1) {
+                    this.stream = new FastZlibStream4cj(options.level ?? 6)
+                } else {
+                    this.stream = new FastGzipStream4cj(options.level ?? 6)
+                }
+            }
+        }
+        public push(data: Uint8Array, mode: boolean): boolean {
+            this.stream.push(data)
+            if (mode) {
+                this.stream.onEnd(0)
+                this.result = this.stream.result
+            }
+            return true
+        }
+    }
+
+    class Inflate {
+        err: number;
+        msg: string;
+        result: Uint8Array;
+        stream: FastStream
+        constructor(options?: InflateOptions){
+            this.err = 0
+            this.msg = ''
+            this.result = new Uint8Array
+            if (options == undefined) {
+                this.stream = new FastInflateStream4cj()
+            } else {
+                if (options.type == 0) {
+                    this.stream = new FastInflateStream4cj()
+                } else if (options.type == 1) {
+                    this.stream = new FastUnZlibStream4cj()
+                } else {
+                    this.stream = new FastUnGzipStream4cj()
+                }
+            }
+        }
+        // header?: Header | undefined;  // TODO
+
+        public push(data: Uint8Array, mode: boolean): boolean {
+            this.stream.push(data)
+            if (mode) {
+                this.stream.onEnd(0)
+                this.result = this.stream.result
+            }
+            return true
+        }
+    }
 }
 
 export { zlib4cj };
