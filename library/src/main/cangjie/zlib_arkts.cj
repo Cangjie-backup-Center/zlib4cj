@@ -195,13 +195,13 @@ public class FastDeflaterInputStreamToArkts {
 
     func deflaterCompress(srcFile: File, out: File): Unit {
         let len: Int64 = 1024
-        var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
+        var tempBuf: Array<UInt8> = Array<UInt8>(len, item: 0)
         let deflater: DeflaterInputStream = DeflaterInputStream(srcFile)
         while (true) {
             var readNum = deflater.read(tempBuf)
-            if (readNum > 0 && readNum >= 1024) {
+            if (readNum > 0 && readNum >= len) {
                 out.write(tempBuf)
-            } else if (readNum > 0 && readNum < 1024) {
+            } else if (readNum > 0 && readNum < len) {
                 out.write(tempBuf.slice(0, readNum).toArray())
                 break
             } else {
@@ -245,13 +245,13 @@ public class FastGzipInputStreamToArkts {
 
     func gzipCompress(srcFile: File, out: File): Unit {
         let len: Int64 = 1024
-        var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
+        var tempBuf: Array<UInt8> = Array<UInt8>(len, item: 0)
         let deflater: GzipInputStream = GzipInputStream(srcFile)
         while (true) {
             var readNum = deflater.read(tempBuf)
-            if (readNum > 0 && readNum >= 1024) {
+            if (readNum > 0 && readNum >= len) {
                 out.write(tempBuf)
-            } else if (readNum > 0 && readNum < 1024) {
+            } else if (readNum > 0 && readNum < len) {
                 out.write(tempBuf.slice(0, readNum).toArray())
                 break
             } else {
@@ -295,13 +295,13 @@ public class FastZlibInputStreamToArkts {
 
     func zlibCompress(srcFile: File, out: File): Unit {
         let len: Int64 = 1024
-        var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
+        var tempBuf: Array<UInt8> = Array<UInt8>(len, item: 0)
         let deflater: ZlibInputStream = ZlibInputStream(srcFile)
         while (true) {
             var readNum = deflater.read(tempBuf)
-            if (readNum > 0 && readNum >= 1024) {
+            if (readNum > 0 && readNum >= len) {
                 out.write(tempBuf)
-            } else if (readNum > 0 && readNum < 1024) {
+            } else if (readNum > 0 && readNum < len) {
                 out.write(tempBuf.slice(0, readNum).toArray())
                 break
             } else {
@@ -487,7 +487,6 @@ public class FastInflaterInputStreamToArkts {
     }
 
     func inflaterUnCompress(srcFile: File, out: File): Unit {
-        let len: Int64 = 1024
         var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
         let deflater: InflaterInputStream = InflaterInputStream(srcFile)
         while (true) {
@@ -533,7 +532,6 @@ public class FastUnGzipInputStreamToArkts {
     }
 
     func gzipUnCompress(srcFile: File, out: File): Unit {
-        let len: Int64 = 1024
         var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
         let deflater: GunzipInputStream = GunzipInputStream(srcFile)
         while (true) {
@@ -580,13 +578,13 @@ public class FastUnZlibInputStreamToArkts {
 
     func zlibUnCompress(srcFile: File, out: File): Unit {
         let len: Int64 = 1024
-        var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
+        var tempBuf: Array<UInt8> = Array<UInt8>(len, item: 0)
         let deflater: UnZlibInputStream = UnZlibInputStream(srcFile)
         while (true) {
             var readNum = deflater.read(tempBuf)
-            if (readNum > 0 && readNum >= 1024) {
+            if (readNum > 0 && readNum >= len) {
                 out.write(tempBuf)
-            } else if (readNum > 0 && readNum < 1024) {
+            } else if (readNum > 0 && readNum < len) {
                 out.write(tempBuf.slice(0, readNum).toArray())
                 //break
             } else {
