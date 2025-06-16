@@ -1223,7 +1223,7 @@ public class Inflate <: Stream {
                 return Z_DATA_ERROR
             }
         }
-        updateWindow(dict, 0, dict.size)
+        updateWindow(dict, dict.size, dict.size)
         havedict = true
         message = ""
         return Z_OK
