@@ -455,9 +455,6 @@ public class Deflate <: Stream {
         }
         this.sym_buf = this.pending_buf //TODO + this.lit_bufsize 
 
-        //TODO:lipei-------------------------
-        //this.sym_buf = Array<UInt8>(this.lit_bufsize * 4, item:0)
-
         this.sym_end = (this.lit_bufsize - 1) * 3;
         this.level = Int64(level)
         this.strategy = UInt32(strategy)
@@ -507,15 +504,6 @@ public class Deflate <: Stream {
         }
     }
 
-    /* rank Z_BLOCK between Z_NO_FLUSH and Z_PARTIAL_FLUSH */
-    func RANK(f: Int32): Int32{
-        //return ((f * 2) - (f > 4 ? 9 : 0))
-        if (f > 4) {
-            return (f * 2) - 9
-        }
-        return f * 2
-    }
-
     /**
      * Compressing data.
      *
@@ -525,10 +513,6 @@ public class Deflate <: Stream {
      * @since 0.24.2
      */
     public func deflate(flush: Int32): Int32 {
-        //if (total_out == 29696) {
-        //    println("【deflate】--------------------------------------")
-        //}
-        //println("【deflate】----------------------------total_out = ${total_out}")
         if (deflateStateCheck() == 1 || flush > Z_BLOCK || flush < Z_NO_FLUSH) {
             return Z_STREAM_ERROR
         }
@@ -555,9 +539,7 @@ public class Deflate <: Stream {
          else if (strm->avail_in == 0 && RANK(flush) <= RANK(old_flush) &&
                flush != Z_FINISH) {
          */
-        //else if (avail_in == 0 && flush != Z_FINISH) {
-        else if (avail_in == 0 && flush != Z_FINISH && flush != Z_PARTIAL_FLUSH) {//TODO:lipei------------------
-        //else if (avail_in == 0 && RANK(flush) <= RANK(old_flush)  && flush != Z_FINISH) {
+        else if (avail_in == 0 && flush != Z_FINISH) {
             /* to do: Repeated useless Z_FINISH calls return Z_STREAM_END */
             message = erroMsg(Z_BUF_ERROR)
             return Z_BUF_ERROR
@@ -853,8 +835,6 @@ public class Deflate <: Stream {
         if (this.wrap > 0) {
             this.wrap = -this.wrap
         }
-        //TODO:lipei-------------------------
-        //if (pending != 0 && flush != Z_PARTIAL_FLUSH) {//TODO:lipei-------------------------
         if (pending != 0) {
             return Z_OK
         }
@@ -933,9 +913,6 @@ public class Deflate <: Stream {
                     wraplen += gzhead_comment.size
                 }
 
-                //wraplen += gzhead.extra.size
-                //wraplen += gzhead.name.size
-                //wraplen += gzhead.comment.size
                 if (gzhead.hcrc != 0) {
                     wraplen += 2
                 }
@@ -1049,15 +1026,6 @@ public class Deflate <: Stream {
     }
 
     private func putByte(data: UInt8): Unit {
-        //println("----------------------------pending_buf.size = ${pending_buf.size}")
-        //println("----------------------------pending_start = ${pending_start}")
-        //println("----------------------------pending = ${pending}")
-        //println("----------------------------pending_start + pending = ${pending_start + pending}")
-
-        //println("----------------------------pending_buf[${pending_start + pending}] = ${data}")
-        //if (pending_start + pending == 2) {
-        //    println("------------------------${pending}----pending_buf[${pending_start + pending}] = ${data}")
-        //}
         pending_buf[Int64(pending_start + pending)] = data
         pending++
     }
@@ -1107,10 +1075,6 @@ public class Deflate <: Stream {
     }
 
     private func tallyDistance(distance: UInt32, length: UInt32): Bool {
-        //TODO:
-        let sym_next_py = sym_next
-        let sym_next_py_0 = sym_next - lit_bufsize
-
         var dist: UInt32 = distance
         pending_buf[sym_next] = UInt8(dist & 0xFF)
         sym_next++
@@ -1120,22 +1084,15 @@ public class Deflate <: Stream {
         sym_next++
         dist--
         dyn_ltree[Int64(length_code[Int64(length)]) + Int64(LITERALS) + 1].freq_code++
-        //TODO:---lipei--------
         if (dist < 256) {
             dyn_dtree[Int64(dist_code[Int64(dist)])].freq_code++
         } else {
             dyn_dtree[Int64(dist_code[256 + Int64(dist >> 7)])].freq_code++
         }
-        //return sym_next == sym_end
-        //TODO:
         return sym_next == sym_end + lit_bufsize
     }
 
     private func tallyLiteral(c: UInt8): Bool {
-        //TODO:
-        let sym_next_py = sym_next
-        let sym_next_py_0 = sym_next - lit_bufsize
-
         sym_buf[sym_next] = 0
         sym_next++
         sym_buf[sym_next] = 0
@@ -1143,8 +1100,6 @@ public class Deflate <: Stream {
         sym_buf[sym_next] = c
         sym_next++
         dyn_ltree[Int64(c)].freq_code++
-        //return sym_next == sym_end
-        //TODO:
         return sym_next == sym_end + lit_bufsize
     }
 
@@ -1375,10 +1330,6 @@ public class Deflate <: Stream {
                 hash_head = that.insertString(that.strstart)
             }
 
-            //TODO:
-            let s_prev_length = that.prev_length
-            let s_match_length = that.match_length
-
             that.prev_length = that.match_length
             that.prev_start = if (that.match_start > 0) { UInt32(that.match_start) } else { 0 }
             that.match_length = MIN_MATCH - 1
@@ -1393,36 +1344,8 @@ public class Deflate <: Stream {
             if (that.prev_length >= MIN_MATCH && that.match_length <= that.prev_length) {
                 var max_insert: UInt32 = that.strstart + that.lookahead - MIN_MATCH
 
-                    //TODO: lipei-----------------------
-                    //println("[deflateSlow]----[49140]-----------------------------------------------sym_next_py = ${that.sym_next}")
-                    //println("[deflateSlow]----[${49140 - that.lit_bufsize}]-----sym_next = ${that.sym_next - that.lit_bufsize}")
-                    //let str: String = "[deflateSlow]---------sym_next = ${that.sym_next - that.lit_bufsize}\n"
-                    //let str: String = "[deflateSlow]---------that.strstart = ${that.strstart}\n"
-                    //let str: String = "[deflateSlow]---------that.lookahead = ${that.lookahead}\n"
-                    //let str: String = "[deflateSlow]-------sym_next = ${that.sym_next - that.lit_bufsize} =-that.strstart = ${that.strstart} =-that.lookahead = ${that.lookahead}\n"
-                    //File.writeTo(bugfix_bigfile, str.toArray())
-                //TODO: lipei-----------------------
-                //println("----------------------------strstart = ${that.strstart}")
-                //println("---------sym_next = ${that.sym_next - that.lit_bufsize}")
-                //println("-----------------------------------------------lookahead = ${that.lookahead}")
-                //if (that.strstart >= 60785) {
-                //    println("[deflateSlow]-----------------------------------------------strstart = ${that.strstart}")
-                //}
-                ////if (that.lookahead == 289 && that.sym_next == 45048 && that.strstart == 65247) {
-                //if (that.lookahead <= 42) {
-                //    println("[deflateSlow]-----------------------------------------------lookahead = ${that.lookahead}")
-                //}
-                //if (that.sym_next >= 49137 + that.lit_bufsize) {
-                //    let sb_py_0 = that.sym_next - that.lit_bufsize
-                //    let sb_py = that.sym_next
-                //    let s_prev_length = that.prev_length
-                //    let s_match_length = that.match_length
-                //    println("[deflateSlow]-----------------------------------------------sym_next = ${that.sym_next - that.lit_bufsize}")
-                //}
-
                 bflush = that.tallyDistance(that.strstart - 1 - that.prev_start, that.prev_length - MIN_MATCH)
                 that.lookahead -= that.prev_length - 1
-                //TODO:--lipei
                 that.prev_length -= 2
                 do {
                     that.strstart++
@@ -1432,8 +1355,6 @@ public class Deflate <: Stream {
                         that.head[Int64(that.ins_h)] = UInt16(that.strstart)
                     }
                     that.prev_length--
-                //} while (that.prev_length > 2)
-                //TODO:--lipei
                 } while (that.prev_length != 0)
                 that.match_available = false
                 that.match_length = MIN_MATCH - 1
@@ -1662,9 +1583,6 @@ public class Deflate <: Stream {
         opt_len = 0
         static_len = 0
         sym_next = lit_bufsize
-
-        //TODO: lipei----------------
-        //sym_next = 0
     }
 
     private func bitsReverse(code: UInt32, len: Int32): UInt32 {
@@ -2034,16 +1952,11 @@ public class Deflate <: Stream {
         var dist: UInt32
         var sx: Int64 = lit_bufsize
 
-        //TODO:lipei------------------------
-        //var sx: Int64 = 0
-
         var lc: Int64
         var code: Int64
         var extra: UInt32
         var index: Int64
         if (sym_next != lit_bufsize) {
-        //TODO:lipei------------------------
-        //if (sym_next != 0) {
             do {
                 dist = UInt32(sym_buf[sx]) & 0xFF
                 sx++
