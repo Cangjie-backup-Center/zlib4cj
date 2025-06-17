@@ -77,7 +77,7 @@ sealed abstract class Inflater <: Resource {
 }
 
 public open class InflaterInputStream <: Inflater & InputStream {
-    var dictArray: ?Array<UInt8> = None
+    var dictArray: Array<UInt8> = Array<UInt8>()
     private var input: InputStream
     private var b: Array<Byte>
     protected var inputLimit: Int64 = 0
@@ -119,12 +119,8 @@ public open class InflaterInputStream <: Inflater & InputStream {
                 if (error == Z_STREAM_END) {
                     break
                 }
-                if (error == Z_NEED_DICT) {
-                    if (let Some(v) <- dictArray) {
-                        this.inflater.setDictionary(v)
-                    } else {
-                        throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
-                    }
+                if (error == Z_NEED_DICT && dictArray.size > 0) {
+                    this.inflater.setDictionary(dictArray)
                 }
             } else {
                 throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
@@ -174,7 +170,7 @@ public class UnZlibInputStream <: InflaterInputStream {
             return
         }
         if (ret == Z_STREAM_ERROR) {
-            this.dictArray = Some(dict)
+            this.dictArray = dict
             return
         }
         throw Zlib4cjException("setDictionary: ${this.inflater.message}")
@@ -460,7 +456,7 @@ public open class InflaterOutputStream <: Inflater & OutputStream {
         }
         this.inflater.setInBuf(buffer)
         this.inputLimit = buffer.size
-        while (this.inflater.avail_in > 0) {
+        while (this.inflater.avail_in > 0 && this.error != Z_STREAM_END) {
             deflateFunc()
         }
     }
