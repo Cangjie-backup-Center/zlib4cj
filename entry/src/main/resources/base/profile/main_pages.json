@@ -15,6 +15,9 @@
     "pages/All/fflateAllTest",
     "pages/part/zlib4cjTest",
     "pages/part/zlib4cjTestOnce",
-    "pages/part/zlib4cjTestFast"
+    "pages/part/zlib4cjTestFast",
+    "pages/calgary/fflateTest",
+    "pages/calgary/zlib4cjTest",
+    "pages/calgary/pakoTest"
   ]
 }
