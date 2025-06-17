@@ -480,7 +480,7 @@ public open class InflaterOutputStream <: Inflater & OutputStream {
     }
 
     public func flush(): Unit {
-        while (this.inflater.avail_in > 0) {
+        while (this.inflater.avail_in > 0 && this.error != Z_STREAM_END) {
             deflateFunc()
         }
         this.out.flush()
