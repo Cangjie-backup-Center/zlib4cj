@@ -112,7 +112,7 @@ ${presult.unzlib.time}ns (解压速率: ${(size/presult.deflate.time * p).toFixe
 
       this.currentStatus = '测试完成'
       this.performanceResults = results.join('\n')
-      hilog.error(999, "zlib4cj", this.performanceResults)
+      hilog.error(0x00123, 'calgary', results.join('\n').toString());
     } catch (error) {
       this.currentStatus = '测试失败'
       this.performanceResults = `测试失败: ${error.message}`
