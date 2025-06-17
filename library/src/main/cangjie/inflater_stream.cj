@@ -11,7 +11,7 @@ package zlib4cj
 import std.io.*
 
 let DEFAULT_BUFSIZE = 1024
-sealed abstract class Inflater <: Resource  & InputStream {
+sealed abstract class Inflater <: Resource {
     protected var inflater: Inflate
     protected var buf: Array<Byte>
     protected var closed: Bool
@@ -43,7 +43,9 @@ sealed abstract class Inflater <: Resource  & InputStream {
     public func getTotalOut(): Int64 {
         return this.inflater.total_out
     }
-    
+    public func getAvailIn(): Int64 {
+        return this.inflater.avail_in
+    }
     public func getAvailInArray(): Array<Byte> {
         if (this.inflater.avail_in<=0) {
             return Array<Byte>()
@@ -66,9 +68,16 @@ sealed abstract class Inflater <: Resource  & InputStream {
         return this.closed
     }
     public func getRemaining(): Int64
+
+    public open func setDictionary(dict: Array<UInt8>): Unit {
+        if (this.inflater.setDictionary(dict) != Z_OK) {
+            throw Zlib4cjException("setDictionary: ${this.inflater.message}")
+        }
+    }
 }
 
-public open class InflaterInputStream <: Inflater {
+public open class InflaterInputStream <: Inflater & InputStream {
+    var dictArray: ?Array<UInt8> = None
     private var input: InputStream
     private var b: Array<Byte>
     protected var inputLimit: Int64 = 0
@@ -110,6 +119,13 @@ public open class InflaterInputStream <: Inflater {
                 if (error == Z_STREAM_END) {
                     break
                 }
+                if (error == Z_NEED_DICT) {
+                    if (let Some(v) <- dictArray) {
+                        this.inflater.setDictionary(v)
+                    } else {
+                        throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
+                    }
+                }
             } else {
                 throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
             }
@@ -142,94 +158,6 @@ public open class InflaterInputStream <: Inflater {
         super.close()
         this.b = Array<Byte>()
     }
-
-}
-
-public open class InflaterOutputStream <: Resource & OutputStream {
-    private var output: OutputStream
-    private let inAndOut: ByteArrayStream = ByteArrayStream()
-    private var inf: InflaterInputStream 
-    protected var buf: Array<Byte> = Array<Byte>(DEFAULT_BUFSIZE * 8, item: 0)
-    public init(outputStream: OutputStream) {
-        this(outputStream, Inflate(-1))
-    }
-    protected init(outputStream: OutputStream, bufferSize: Int64) {
-        this.inf = InflaterInputStream(inAndOut, Inflate(-1), bufferSize)
-        this.output = outputStream
-    }
-    protected init(outputStream: OutputStream, i: Inflate) {
-        this.inf = InflaterInputStream(inAndOut, i)
-        this.output = outputStream
-    }
-    protected init(outputStream: OutputStream, i: Inflate, bufferSize: Int64) {
-        this.inf = InflaterInputStream(inAndOut, i, bufferSize)
-        this.output = outputStream
-    }
-
-    public override func write(buffer: Array<Byte>) {
-        if (this.inf.isClosed()) {
-            return
-        }
-        if (this.inf.error == Z_STREAM_END) {
-            return
-        }
-        inAndOut.write(buffer)
-        var read = inf.read(buf)
-        while (read > 0) {
-            this.output.write(this.buf[0..read])
-            read = inf.read(buf)
-        }
-    }
-    
-    public func flush(): Unit {
-        if (this.inf.isClosed()) {
-            return
-        }
-        if (this.inf.error == Z_STREAM_END) {
-            return
-        }
-        var read = inf.read(buf)
-        while (read > 0) {
-            this.output.write(this.buf[0..read])
-            read = inf.read(buf)
-        }
-    }
-
-    public open func close(): Unit {
-        this.inf.close()
-    }
-
-    public open func isClosed(): Bool{
-        this.inf.isClosed()
-    }
-
-    public func getTotalIn(): Int64 {
-        return this.inf.inflater.total_in
-    }
-
-    public func getTotalOut(): Int64 {
-        return this.inf.inflater.total_out
-    }
-
-    public func getAvailIn(): Int64 {
-        return this.inf.inflater.avail_in
-    }
-    
-    public func getAvailInArray(): Array<Byte> {
-        if (this.inf.inflater.avail_in<=0) {
-            return Array<Byte>()
-        }
-        let tmp = Array<Byte>(this.inf.inflater.avail_in, item: 0)
-        this.inf.inflater.next_in.copyTo(tmp, this.inf.inflater.pos_in, 0, this.inf.inflater.avail_in)
-        return tmp
-    }
-
-    public func getInflater(): Inflate {
-        return this.inf.inflater
-    }
-    public func getRemaining(): Int64 {
-        return this.inf.getRemaining()
-    }
 }
 
 public class UnZlibInputStream <: InflaterInputStream {
@@ -238,6 +166,18 @@ public class UnZlibInputStream <: InflaterInputStream {
     }
     public init(inputStream: InputStream, bufferSize: Int64) {
         super(inputStream, Inflate(1), bufferSize)
+    }
+
+    public func setDictionary(dict: Array<UInt8>): Unit {
+        let ret = this.inflater.setDictionary(dict)
+        if (ret == Z_OK) {
+            return
+        }
+        if (ret == Z_STREAM_ERROR) {
+            this.dictArray = Some(dict)
+            return
+        }
+        throw Zlib4cjException("setDictionary: ${this.inflater.message}")
     }
 }
 
@@ -250,25 +190,6 @@ public class GunzipInputStream <: InflaterInputStream {
     }
 }
 
-public class UnZlibOutputStream <: InflaterOutputStream {
-    public init(output: OutputStream) {
-        super(output, Inflate(1))
-    }
-    public init(output: OutputStream, bufferSize: Int64) {
-        super(output, Inflate(1), bufferSize)
-    }
-}
-
-public class GunzipOutputStream <: InflaterOutputStream {  
-    public init(output: OutputStream) {
-        super(output, Inflate(2))
-    }
-    public init(output: OutputStream, bufferSize: Int64) {
-        super(output, Inflate(2), bufferSize)
-    }
-}
-
-// Automatically identify compression formats 
 public open class AutoDecompressInputStream <: InputStream & Resource {
     protected var inflater: Inflate = unsafe { zeroValue<Inflate>()}
     protected var hasInflater: Bool = false
@@ -506,6 +427,109 @@ public open class AutoDecompressOutputStream <: Resource & OutputStream {
     }
     public func getRemaining(): Int64 {
         return this.inf.getRemaining()
+    }
+}
+
+public open class InflaterOutputStream <: Inflater & OutputStream {
+    var dictArray: Array<UInt8> = Array<UInt8>()
+    var out : OutputStream
+    protected var inputLimit: Int64 = 0
+    public init(out: OutputStream) {
+        this(out, Inflate(-1), DEFAULT_BUFSIZE)
+    }
+
+    init(out: OutputStream, i: Inflate) {
+        this(out, i, DEFAULT_BUFSIZE)
+    }
+
+    init(out: OutputStream, i: Inflate, bufferSize: Int64) {
+        super(i)
+        this.out = out
+        this.buf = Array<Byte>(DEFAULT_BUFSIZE, item: 0)
+        this.closed = false
+        this.error = 0
+        this.myinflater = true
+    }
+
+    public func write(buffer: Array<Byte>): Unit {
+        if (error == Z_STREAM_END) {
+            return
+        }
+        while (this.inflater.avail_in > 0) {
+            deflateFunc()
+        }
+        this.inflater.setInBuf(buffer)
+        this.inputLimit = buffer.size
+        while (this.inflater.avail_in > 0) {
+            deflateFunc()
+        }
+    }
+
+    func deflateFunc(): Unit {
+        inflater.setOutBuf(buf)
+        while(inflater.avail_out > 0 && this.inflater.avail_in > 0) {
+            this.error = inflater.inflate(Z_NO_FLUSH)
+            if (error >= 0) {
+                if (error == Z_STREAM_END) {
+                    break
+                }
+                if (error == Z_NEED_DICT && this.dictArray.size > 0) {
+                    this.inflater.setDictionary(this.dictArray)
+                }
+            } else {
+                throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
+            }
+        }
+        this.out.write(this.buf[0..(this.buf.size - this.inflater.avail_out)])  
+    }
+
+    public func flush(): Unit {
+        while (this.inflater.avail_in > 0) {
+            deflateFunc()
+        }
+        this.out.flush()
+    }
+
+    public func getRemaining(): Int64 {
+        return this.inputLimit - this.inflater.pos_in
+    }
+    public func getErrorCode(): Int32 {
+        return this.error
+    }
+    public open func setDictionary(dict: Array<UInt8>): Unit {
+        if (this.inflater.setDictionary(dict) != Z_OK) {
+            throw Zlib4cjException("setDictionary: ${this.inflater.message}")
+        }
+    }
+}
+
+public class UnZlibOutputStream <: InflaterOutputStream {
+    public init(output: OutputStream) {
+        super(output, Inflate(1))
+    }
+    public init(output: OutputStream, bufferSize: Int64) {
+        super(output, Inflate(1), bufferSize)
+    }
+
+    public func setDictionary(dict: Array<UInt8>): Unit {
+        let ret = this.inflater.setDictionary(dict)
+        if (ret == Z_OK) {
+            return
+        }
+        if (ret == Z_STREAM_ERROR) {
+            this.dictArray = dict
+            return
+        }
+        throw Zlib4cjException("setDictionary: ${this.inflater.message}")
+    }
+}
+
+public class GunzipOutputStream <: InflaterOutputStream {  
+    public init(output: OutputStream) {
+        super(output, Inflate(2))
+    }
+    public init(output: OutputStream, bufferSize: Int64) {
+        super(output, Inflate(2), bufferSize)
     }
 }
 
