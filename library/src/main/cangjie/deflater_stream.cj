@@ -72,7 +72,7 @@ open class CompressOutputStream {
 
     public func write(buffer: Array<Byte>): Unit {
         if (this.deflater.finished) {
-            throw IOException("Stream closed")
+            return
         }
         else if (buffer.size == 0) {
             return
@@ -156,7 +156,6 @@ open class CompressOutputStream {
         if (this.ownDeflate) {
             this.deflater.deflateEnd()
         }
-        println("close deflater total_out: ${this.deflater.total_out}")
     }
 
     public func finish(): Unit {
@@ -292,7 +291,7 @@ public open class CompressInputStream {
 
     public func read(buffer: Array<Byte>, onceInput!: Bool = true): Int64 {
         if (this.deflater.finished) {
-            throw IOException("Stream closed")
+            return -1
         }
         else if (buffer.size == 0) {
             return 0
@@ -405,7 +404,6 @@ public open class CompressInputStream {
         if (this.ownDeflate) {
             this.deflater.deflateEnd()
         }
-        println("close deflater total_out: ${this.deflater.total_out}")
     }
 
     public func finish(): Unit {
