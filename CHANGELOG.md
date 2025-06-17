@@ -1,3 +1,9 @@
+## v1.1.0
+- 支持DEFLATE、zlib、gzip格式压缩方式
+- 支持DEFLATE、zlib、gzip流式压缩和解压
+- 支持DEFLATE、zlib设置字典压缩和解压
+- 支持解压时自动识别格式解压
+
 ## v1.0.3
 - 适配仓颉新版本 0.60.5
 

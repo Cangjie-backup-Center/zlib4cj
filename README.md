@@ -16,9 +16,11 @@
 
 ### 特性
 
-- 🚀 支持压缩和解压功能
-- 💪 支持流式压缩
-- 🚀 支持混合工程
+- 🚀 支持DEFLATE、zlib、gzip格式压缩方式
+- 💪 支持DEFLATE、zlib、gzip流式压缩和解压
+- 🚀 支持DEFLATE、zlib设置字典压缩和解压
+- 🚀 支持解压时自动识别格式解压
+- 🚀 支持arkts和仓颉互操作混合工程
 
 ## <img alt="" src="./doc/assets/readme-icon-framework.png" style="display: inline-block;" width=3%/> 架构
 
