@@ -325,14 +325,12 @@ public class Inflate <: Stream {
         var initin: Int64 = avail_in
         while (true) {
             if(mode == HEAD) {
-                // println("HEAD, hold: ${this.hold}, bits: ${this.bits}")
                 /* Format of the parsing header: zlib gzip deflate */
                 if (wrap == DEFLATE) {
                     mode = TYPEDO
                     continue
                 }
                 if (needBits(16)) {
-                    // println("1111, hold: ${this.hold}, bits: ${this.bits}")
                     return Z_BUF_ERROR
                 }
                 if ((wrap & 2) != 0 && hold == 0x8B1F) {
@@ -384,7 +382,6 @@ public class Inflate <: Stream {
             }
             // #ifdef GUNZIP
             if (mode == FLAGS) {
-                // println("FLAGS, hold: ${this.hold}, bits: ${this.bits}")
                 if (needBits(16)) {
                     return Z_BUF_ERROR
                 }
@@ -410,7 +407,6 @@ public class Inflate <: Stream {
                 mode = TIME
             }
             if (mode == TIME) {
-                // println("TIME, hold: ${this.hold}, bits: ${this.bits}")
                 if (needBits(32)) {
                     return Z_BUF_ERROR
                 }
@@ -425,7 +421,6 @@ public class Inflate <: Stream {
                 mode = OS
             }
             if (mode == OS) {
-                // println("OS, hold: ${this.hold}, bits: ${this.bits}")
                 if (needBits(16)) {
                     return Z_BUF_ERROR
                 }
@@ -441,7 +436,6 @@ public class Inflate <: Stream {
                 mode = EXLEN
             }
             if (mode == EXLEN) {
-                // println("EXLEN, hold: ${this.hold}, bits: ${this.bits}")
                 if ((flags & 0x0400) != 0) {
                     if (needBits(16)) {
                         return Z_BUF_ERROR
@@ -463,7 +457,6 @@ public class Inflate <: Stream {
                 mode = EXTRA
             }
             if (mode == EXTRA) {
-                // println("EXTRA, hold: ${this.hold}, bits: ${this.bits}")
                 if ((flags & 0x0400) != 0) {
                     copy = Int64(length)
                     if (copy > avail_in) {
@@ -497,7 +490,6 @@ public class Inflate <: Stream {
                 mode = NAME
             }
             if (mode == NAME) {
-                // println("NAME, hold: ${this.hold}, bits: ${this.bits}")
                 if ((flags & 0x0800) != 0) {
                     if (avail_in == 0) {
                         break // TODO
@@ -530,7 +522,6 @@ public class Inflate <: Stream {
                 mode = COMMENT
             }
             if (mode == COMMENT) {
-                // println("COMMENT, hold: ${this.hold}, bits: ${this.bits}")
                 if ((flags & 0x1000) != 0) {
                     if (avail_in == 0) {
                         break // TODO
@@ -565,10 +556,8 @@ public class Inflate <: Stream {
                 mode = HCRC
             }
             if (mode == HCRC) {
-                // println("HCRC, hold: ${this.hold}, bits: ${this.bits}")
                 if ((flags & 0x0200) != 0) {
                     if ( needBits(16)){
-                        // println("------6, hold: ${this.hold}, bits: ${this.bits}")
                         return Z_BUF_ERROR
                     }
                     if ((this.wrap & 4) != 0 && hold != (check & 0xFFFF)) {
@@ -588,7 +577,6 @@ public class Inflate <: Stream {
             }
             // #ifdef GUNZIP end
             if (mode == DICTID) {
-                // println("DICTID, hold: ${this.hold}, bits: ${this.bits}")
                 /* Obtains the dictionary verification value. */
                 if (needBits(32)) {
                     break
@@ -599,7 +587,6 @@ public class Inflate <: Stream {
                 mode = DICT
             }
             if (mode == DICT) {
-                // println("DICT, hold: ${this.hold}, bits: ${this.bits}")
                 /* Determines whether to set the dictionary. If the dictionary is not set, Z_NEED_DICT is returned. */
                 if (!havedict) {
                     return Z_NEED_DICT
@@ -609,14 +596,12 @@ public class Inflate <: Stream {
                 mode = TYPE
             }
             if (mode == TYPE) {
-                // println("TYPE, hold: ${this.hold}, bits: ${this.bits}")
                 if (flush == Z_BLOCK || flush == Z_TREES) {
                     break
                 }
                 mode = TYPEDO
             }
             if (mode == TYPEDO) {
-                // println("TYPEDO, hold: ${this.hold}, bits: ${this.bits}")
                 /* Identify the compressed block type: direct storage, static huffman compression, and dynamic huffman compression. */
                 if (last) {
                     byteBits()
@@ -652,7 +637,6 @@ public class Inflate <: Stream {
                 }
             }
             if (mode == STORED) {
-                // println("STORED, hold: ${this.hold}, bits: ${this.bits}")
                 /* Decompress the compressed block in the storage format: Obtain the data length and check the correctness. */
                 byteBits()
                 if (needBits(32)) {
@@ -672,11 +656,9 @@ public class Inflate <: Stream {
                 this.mode = COPY_
             }
             if (mode == COPY_) {
-                // println("COPY_, hold: ${this.hold}, bits: ${this.bits}")
                 mode = COPY
             }
             if (mode == COPY) {
-                // println("COPY, hold: ${this.hold}, bits: ${this.bits}")
                 /* Decompress Storage Format Compressed Blocks: Copying Data */
                 copy = Int64(length)
                 if (copy > 0) {
@@ -699,7 +681,6 @@ public class Inflate <: Stream {
                 continue
             }
             if (mode == TABLE) {
-                // println("TABLE, hold: ${this.hold}, bits: ${this.bits}")
                 /*
                     * Decompress the dynamic huffman tree:
                     * parse the code length sequence length corresponding to the three trees.
@@ -722,7 +703,6 @@ public class Inflate <: Stream {
                 }
             }
             if (mode == LENLENS) {
-                // println("LENLENS, hold: ${this.hold}, bits: ${this.bits}")
                 /*
                 * Decompress the dynamic huffman tree:
                 * Obtain the code length sequence of the cl tree and construct the decompressed code table.
@@ -755,7 +735,6 @@ public class Inflate <: Stream {
                 }
             }
             if (mode == CODELENS) {
-                // println("CODELENS, hold: ${this.hold}, bits: ${this.bits}")
                 /*
                     * Decompress the dynamic huffman tree:
                     * Decompress the code length sequence of the literal/length and
@@ -857,11 +836,9 @@ public class Inflate <: Stream {
                 }
             }
             if (mode == LEN_) {
-                // println("LEN_, hold: ${this.hold}, bits: ${this.bits}")
                 mode = LEN
             }
             if (mode == LEN) {
-                // println("LEN, hold: ${this.hold}, bits: ${this.bits}, option: ${here.option}, bits: ${here.bits}")
                 /* Decompress compressed blocks: Decompress length or original characters. */
                 if (avail_in >= 6 && avail_out >= 258) {
                     inflateFast()
@@ -870,10 +847,8 @@ public class Inflate <: Stream {
                     }
                     continue
                 }
-                // println("LEN2, hold: ${this.hold}, bits: ${this.bits}, option: ${here.option}, bits: ${here.bits}")
                 back = 0
                 var isbreak = false
-                // // println("hold: ${this.hold}, bits: ${this.bits}, hold: ${this.hold}, bits: ${this.bits}")
                 while (true) {
                     here = lencodes[Int64(getBits(lenbits))]  // 定位到这里hold的值不对了, 28 正确为15
                     if (UInt32(here.bits) <= bits) {
@@ -887,7 +862,6 @@ public class Inflate <: Stream {
                 if (isbreak) {
                     break
                 }
-                // println("LEN3, hold: ${this.hold}, bits: ${this.bits}, option: ${here.option}, bits: ${here.bits}")
                 if (here.option != 0 && (here.option & 0xF0) == 0) {
                     /* here is the link node of the level-2 table. */
                     link = here
@@ -907,7 +881,6 @@ public class Inflate <: Stream {
                     dropBits(UInt32(link.bits))
                     back += Int32(link.bits)
                 }
-                // println("LEN4, hold: ${this.hold}, bits: ${this.bits}, option: ${here.option}, bits: ${here.bits}")
                 dropBits(UInt32(here.bits))
                 back += Int32(here.bits)
                 length = UInt32(here.value)
@@ -927,10 +900,8 @@ public class Inflate <: Stream {
                     extra = UInt32(here.option & 0x0F)
                     mode = LENEXT
                 }
-                // // println("LEN5, hold: ${this.hold}, bits: ${this.bits}, option: ${here.option}, bits: ${here.bits}")
             }
             if (mode == LENEXT) {
-                // println("LENEXT, hold: ${this.hold}, bits: ${this.bits}")
                 /* Decompress the compressed block: Decompress the extension bit of the length. */
                 if (extra != 0) {
                     if (needBits(extra)) {
@@ -944,7 +915,6 @@ public class Inflate <: Stream {
                 mode = DIST
             }
             if (mode == DIST) {
-                // println("DIST, hold: ${this.hold}, bits: ${this.bits}")
                 /* Decompressing a compressed block: decompressing distance. */
                 var isbreak = false
                 while (true) {
@@ -993,7 +963,6 @@ public class Inflate <: Stream {
                 }
             }
             if (mode == DISTEXT) {
-                // println("DISTEXT, hold: ${this.hold}, bits: ${this.bits}")
                 /* Decompress the compressed block: decompress the extended bit of the distance. */
                 if (extra != 0) {
                     if (needBits(extra)) {
@@ -1011,7 +980,6 @@ public class Inflate <: Stream {
                 }
             }
             if (mode == MATCH) {
-                // println("MATCH, hold: ${this.hold}, bits: ${this.bits}")
                 /* Decompress compressed blocks: Copy matching data. */
                 if (avail_out == 0) {
                     break
@@ -1058,7 +1026,6 @@ public class Inflate <: Stream {
                 }
             }
             if (mode == LIT) {
-                // println("LIT, hold: ${this.hold}, bits: ${this.bits}")
                 /* Decompress compressed blocks: Copy original characters. */
                 if (avail_out == 0) {
                     break
@@ -1069,11 +1036,9 @@ public class Inflate <: Stream {
                 mode = LEN
             }
             if (mode == CHECK) {
-                // println("CHECK, hold: ${this.hold}, bits: ${this.bits}")
                 /* Check the verification value. */
                 if (this.wrap != DEFLATE) {
                     if (needBits(32)){
-                        // println("------7, hold: ${this.hold}, bits: ${this.bits}")
                         return Z_BUF_ERROR
                     }
                     var newdatalen: Int64 = initout - avail_out
@@ -1108,11 +1073,9 @@ public class Inflate <: Stream {
                 }
             }
             if (mode == LENGTH) {
-                // println("LENGTH, hold: ${this.hold}, bits: ${this.bits}")
                 /* Check Length */
                 if (flags != 0 && this.wrap != DEFLATE) {
                     if (needBits(32)) {
-                        // println("------8, hold: ${this.hold}, bits: ${this.bits}")
                         return Z_BUF_ERROR
                     }
                     if ((this.wrap & 4) != 0 && hold != UInt32(total & 0xFFFFFFFF)) {
@@ -1125,13 +1088,11 @@ public class Inflate <: Stream {
                 mode = DONE
             }
             if (mode == DONE) {
-                // println("DONE, hold: ${this.hold}, bits: ${this.bits}")
                 message = "inflate completed"
                 ret = Z_STREAM_END
                 break  // TODO inf_leave
             }
             if (mode == BAD) {
-                // println("BAD, hold: ${this.hold}, bits: ${this.bits}")
                 ret = Z_DATA_ERROR
                 break  // TODO inf_leave
             }
@@ -1219,7 +1180,6 @@ public class Inflate <: Stream {
             dictid = adler32(dictid, dict, 0, dict.size)
             if (dictid != check) {
                 message = "dictionary data error"
-                // println("====------99, hold: ${this.hold}, bits: ${this.bits}")
                 return Z_DATA_ERROR
             }
         }
@@ -1266,7 +1226,6 @@ public class Inflate <: Stream {
             return Z_STREAM_ERROR
         }
         if (avail_in == 0 && bits < 8) {
-            // println("------10, hold: ${this.hold}, bits: ${this.bits}")
             return Z_BUF_ERROR
         }
 
@@ -1294,7 +1253,6 @@ public class Inflate <: Stream {
 
         /* return no joy or set up to restart inflate() on a new block */
         if (have != 4) {
-            // println("====------999, hold: ${this.hold}, bits: ${this.bits}")
             return Z_DATA_ERROR
         }
 
@@ -1599,7 +1557,6 @@ public class Inflate <: Stream {
                 try {
                     hold += UInt32(next_in[pos_in]) << bits
                 } catch (e: IndexOutOfBoundsException) {
-                    println("IndexOutOfBoundsException")
                     throw e
                 }
                 pos_in++
