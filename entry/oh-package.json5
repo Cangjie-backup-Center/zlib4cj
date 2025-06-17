@@ -11,10 +11,10 @@
   "dependencies": {
     "libark_interop_loader.so": "file:./src/main/cangjie/loader",
     "cjhyapiregister": "file:./har/CJHyAPIRegister-v1.0.1.har",
-    "@cangjie-tpc/zlib4cj": "file:../library",
+    "cjhybridview": "file:./har/CJHybridView-v1.0.4.har",
     "pako": "2.1.0",
     "pako_arkts": "^1.0.1",
-    "cjhybridview": "file:./har/CJHybridView-v1.0.4.har",
-    "fflate": "0.8.2"
+    "fflate": "0.8.2",
+    "@cangjie-tpc/zlib4cj": "file:../library"
   }
 }

@@ -3,7 +3,7 @@ import hilog from '@ohos.hilog';
 
 import { requireCJLib } from "libark_interop_loader.so";
 import { fileIo } from '@kit.CoreFileKit';
-import { register_hsp_api } from 'cjhyapiregister';
+// import { register_hsp_api } from 'cjhyapiregister';
 
 import {
   zlib4cj
@@ -11,7 +11,7 @@ import {
 
 
 
-register_hsp_api()
+// register_hsp_api()
 
 
 namespace zlib_cj {

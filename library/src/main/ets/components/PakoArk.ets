@@ -1902,7 +1902,7 @@ namespace zlib4cj {
     }
 
     export class FastGzipStream4cj extends FastStream {
-        public constructor(level: number) {
+        public constructor(level?: number) {
             super(new global_cjLib.FastGzipStreamToArkts(level??6))
         }
     }
@@ -1914,7 +1914,7 @@ namespace zlib4cj {
     }
 
     export class FastDeflateStream4cj extends FastStream {
-        public constructor(level: number) {
+        public constructor(level?: number) {
             super(new global_cjLib.FastDeflateStreamToArkts(level??6))
         }
     }
@@ -1926,7 +1926,7 @@ namespace zlib4cj {
     }
 
     export class FastZlibStream4cj extends FastStream {
-        public constructor(level: number) {
+        public constructor(level?: number) {
             super(new global_cjLib.FastZlibStreamToArkts(level??6))
         }
     }
@@ -1938,7 +1938,7 @@ namespace zlib4cj {
     }
 
     export function deflate(data: Uint8Array, level?: number): Uint8Array {
-        let gzipout = new FastZlibStream4cj(level ?? 6);
+        let gzipout = new FastZlibStream4cj(level);
         gzipout.push(data)
         gzipout.onEnd(0)
         return gzipout.result;
@@ -1951,7 +1951,7 @@ namespace zlib4cj {
     }
 
     export function deflateRaw(data: Uint8Array, level?: number): Uint8Array {
-        let gzipout = new FastDeflateStream4cj(level ?? 6);
+        let gzipout = new FastDeflateStream4cj(level);
         gzipout.push(data)
         gzipout.onEnd(0)
         return gzipout.result;
@@ -1964,7 +1964,7 @@ namespace zlib4cj {
     }
 
     export function gzip(data: Uint8Array, level?: number): Uint8Array {
-        let gzipout = new FastGzipStream4cj(level ?? 6);
+        let gzipout = new FastGzipStream4cj(level);
         gzipout.push(data)
         gzipout.onEnd(0)
         return gzipout.result;
