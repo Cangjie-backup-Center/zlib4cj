@@ -21,6 +21,21 @@ struct Index {
           .fontWeight(FontWeight.Bold)
 
         Row(){
+          Button("典型fflate").borderRadius(8).margin(20).fontSize(15).fontWeight(FontWeight.Bold).margin({ top: 32 }).padding({ left: 10 }).width('30%').height('50')
+            .onClick((event?: ClickEvent) => {
+              router.pushUrl({url: 'pages/calgary/fflateTest'})
+            })
+          Button("典型pako").borderRadius(8).margin(20).fontSize(15).fontWeight(FontWeight.Bold).margin({ top: 32 }).padding({ left: 10 }).width('30%').height('50')
+            .onClick((event?: ClickEvent) => {
+              router.pushUrl({url: 'pages/calgary/pakoTest'})
+            })
+          Button("典型zlib4cj").borderRadius(8).margin(20).fontSize(15).fontWeight(FontWeight.Bold).margin({ top: 32 }).padding({ left: 10 }).width('30%').height('50')
+            .onClick((event?: ClickEvent) => {
+              router.pushUrl({url: 'pages/calgary/zlib4cjTest'})
+            })
+        }
+
+        Row(){
           Button("fflate 测试")
             .borderRadius(8)
             .margin(20)

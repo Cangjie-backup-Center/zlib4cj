@@ -2,11 +2,9 @@
 import { PerformanceResults, PerformanceResultsLP } from './TaskUtil'
 import  "@ohos.util"
 
-import { FastDeflaterOutputStream4cj, FastGzipOutputStream4cj, FastZlibOutputStream4cj } from 'library';
 import { zlib_cj } from 'library';  //deflater, gzip, zlib
-import { DeflaterInputStream4cj, GzipInputStream4cj, ZlibInputStream4cj } from 'library';
-import { InflaterOutputStream4cj, UnGzipOutputStream4cj, UnZlibOutputStream4cj } from 'library';
-import { InflaterInputStream4cj, UnGzipInputStream4cj, UnZlibInputStream4cj } from 'library';
+import { zlib4cj } from 'library';
+
 
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { buffer, util } from '@kit.ArkTS';

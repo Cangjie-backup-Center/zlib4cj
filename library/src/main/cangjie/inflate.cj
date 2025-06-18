@@ -744,7 +744,7 @@ public class Inflate <: Stream {
                 while (have < nlen + ndist) {
                     while (true) {
                         here = lencodes[Int64(getBits(lenbits))]
-                        if (UInt32(here.bits) <= bits) {  
+                        if (UInt32(here.bits) <= bits) {
                             break
                         }
                         if (pullByte()) { // TODO BUG SEE

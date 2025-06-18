@@ -36,6 +36,8 @@ public class InflaterOutputStreamToArkts {
         this.out.close()
     }
 
+    public func finish(): Unit {}
+
 }
 
 @Interop[ArkTS]
@@ -64,6 +66,8 @@ public class UnGzipOutputStreamToArkts {
         this.out.close()
     }
 
+    public func finish(): Unit {}
+
 }
 
 @Interop[ArkTS]
@@ -91,6 +95,8 @@ public class UnZlibOutputStreamToArkts {
     public func close(): Unit {
         this.out.close()
     }
+
+    public func finish(): Unit {}
 
 }
 

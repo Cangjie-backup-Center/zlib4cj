@@ -230,7 +230,7 @@ export async function InflaterOutStreamTestTask(inputData: Uint8Array): Promise<
     ungzip: { time: 0 , ratio: 0 },
     unzlib: { time: 0 , ratio: 0 }
   }
-  //hilog.error(123, 'lyq', "[InflaterOutStream-解压]------------------inputData.byteLength = " + inputData.byteLength)
+  hilog.error(123, 'lyq', "[InflaterOutStream-解压]------------------inputData.byteLength = " + inputData.byteLength)
 
   const deflateStart = Date.now()
   const gcj = zlib_cj.inflaterOut(inputData)
@@ -238,7 +238,7 @@ export async function InflaterOutStreamTestTask(inputData: Uint8Array): Promise<
   results.inflate.time = Date.now() - deflateStart
   //results.inflate.ratio = (gcj.result.length / inputData.length) * 100
   results.inflate.ratio = gcj.byteLength
-  //hilog.error(123, 'lyq', "[InflaterOutStream-解压]------------------gcj.byteLength = " + gcj.byteLength)
+  hilog.error(123, 'lyq', "[InflaterOutStream-解压]------------------gcj.byteLength = " + gcj.byteLength)
 
   return results
 }
