@@ -1,6 +1,6 @@
 {
   "module": {
-    "name": "library",
+    "name": "libzlib4cj",
     "type": "har",
     "deviceTypes": [
       "default",

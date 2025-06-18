@@ -38,7 +38,7 @@
       ]
     },
     {
-      "name": "library",
+      "name": "libzlib4cj",
       "srcPath": "./library",
     }
   ]
