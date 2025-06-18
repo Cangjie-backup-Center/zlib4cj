@@ -21,12 +21,12 @@
       path-option = [ "${X86_64_DARWIN_TPC_MACRO_LIBS}" ]
 
 [dependencies]
-  [dependencies.cj_res_library]
+  [dependencies.cj_res_libzlib4cj]
     path = "./cj_res"
     version = "1.0.0"
 
 [package]
-  cjc-version = "0.48.2"
+  cjc-version = "0.53.20"
   compile-option = "--debug-macro"
   description = "zlib is a library"
   link-option = ""
@@ -34,7 +34,7 @@
   output-type = "dynamic"
   src-dir = "."
   target-dir = ""
-  version = "1.0.0"
+  version = "1.1.0"
   [package.package-configuration]
   [package.scripts]
 
