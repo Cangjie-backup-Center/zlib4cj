@@ -31,6 +31,7 @@ func Int64ToCompressLevel(level: Int64): CompressLevel {
         return CompressLevel.BestCompression
     }
 }
+
 let random = Random()
 func GetRandomString(): String {
     "${DateTime.now().toUnixTimeStamp().toMilliseconds()}${random.nextUInt64()}"
@@ -252,7 +253,11 @@ public class FastGzipStreamToArkts {
     let outStr: String
     let level: Int64
     public init(level: Int64) {
-        this.level = level
+        this.level = if (level < 0 || level > 9) {
+            6
+        } else{
+            level
+        }
         this.name = GetRandomString()
         this.inputStr = "${prefixPath}${this.name}"
         this.outStr = "${prefixPath}${this.name}.temp"
@@ -307,7 +312,11 @@ public class FastDeflateStreamToArkts {
     let outStr: String
     let level: Int64
     public init(level: Int64) {
-        this.level = level
+        this.level = if (level < 0 || level > 9) {
+            6
+        } else{
+            level
+        }
         this.name = GetRandomString()
         this.inputStr = "${prefixPath}${this.name}"
         this.outStr = "${prefixPath}${this.name}.temp"
@@ -362,7 +371,11 @@ public class FastZlibStreamToArkts {
     let outStr: String
     let level: Int64
     public init(level: Int64) {
-        this.level = level
+        this.level = if (level < 0 || level > 9) {
+            6
+        } else{
+            level
+        }
         this.name = GetRandomString()
         this.inputStr = "${prefixPath}${this.name}"
         this.outStr = "${prefixPath}${this.name}.temp"
