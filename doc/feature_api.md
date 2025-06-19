@@ -345,7 +345,7 @@ public open class CompressOutputStream  {
     public init init (out: OutputStream, deflater: Deflate, size: Int64, aotuOutClose: Bool)
 
     /*
-     * 功能 - 设置字典
+     * 功能 - 设置字典, 支持deflate和zlib的字典设置, gzip不支持
      * 
      * 参数 dict - 字典数组
      * 返回值 Int32 - 成功返回Z_OK
@@ -513,6 +513,14 @@ public open class CompressInputStream  {
      * 参数 aotuOutClose - 是否关闭输入流
      */
     public init init (input: InputStream, deflater: Deflate, size: Int64, aotuOutClose: Bool)
+
+    /*
+     * 功能 - 设置字典, 支持deflate和zlib的字典设置, gzip不支持
+     * 
+     * 参数 dict - 字典数组
+     * 返回值 Int32 - 成功返回Z_OK
+     */
+    public func setDictionary (dict: Array < UInt8 >) : Int32
 
     /*
      * 功能 - 从输入流中读取已经压缩的数据
@@ -850,7 +858,7 @@ public open class AutoDecompressInputStream <: InputStream {
     public init init (inputStream: InputStream)
 
     /*
-     * 功能 - 设置字典
+     * 功能 - 设置字典, 支持deflate和zlib的字典设置, gzip不支持
      * 
      * 参数 dict - 设置字典
      * 返回值 Unit - Unit
@@ -931,7 +939,7 @@ public open class AutoDecompressOutputStream <: Resource & OutputStream {
     public init init (inputStream: OutputStream)
 
     /*
-     * 功能 - 设置字典
+     * 功能 - 设置字典, 支持deflate和zlib的字典设置, gzip不支持
      * 
      * 参数 dict - 设置字典
      * 返回值 Unit - Unit
@@ -1003,6 +1011,95 @@ public open class AutoDecompressOutputStream <: Resource & OutputStream {
     public open func isClosed () : Bool
 }
 
+```
+
+##### 1.4.9 Inflater类
+```cangjie
+sealed abstract class Inflater <: Resource {
+    /*
+     * 构造函数 
+     * 参数 inflate - inflate解压类
+     */
+    public init init (inflate: Inflate)
+
+    /*
+     * 构造函数 
+     * 参数 inflate - inflate解压类
+     * 参数 bufsize - 缓存大小
+     */
+    public init init (inflate: Inflate, bufsize: Int64)
+
+    /*
+     * 返回总输入数据字节数 
+     * 返回值 Int64 - 返回总输入数据字节数 
+     */ 
+    public func getTotalIn(): Int64
+
+    /*
+     * 返回总输出数数据字节数 
+     * 返回值 Int64 - 返回总输出数数据字节数 
+     */ 
+    public func getTotalOut(): Int64 
+
+    /*
+     * 功能 - 获取未解压的总数据长度
+     * 
+     * 返回值 Int64 - 未解压的总数据长度
+     */
+    public func getAvailIn () : Int64
+
+    /*
+     * 功能 - 获取未解压的数组
+     * 
+     * 返回值 Array < Byte > - 未解压的数组
+     */
+    public func getAvailInArray () : Array < Byte >
+
+    /*
+     * 功能 - 获取解压类
+     * 
+     * 返回值 Inflate - 获取解压类 
+     */
+    public func getInflater () : Inflate
+
+    /*
+     * 功能 - 资源关闭
+     * 
+     * 返回值 Unit - Unit
+     */
+    public func close () : Unit
+
+    /*
+     * 功能 - 资源是否关闭
+     * 
+     * 返回值 Bool - 输出流是否关闭
+     */
+    public open func isClosed () : Bool
+
+    /*
+     * 功能 - 
+     * 
+     * 参数 buffer - 读取的已解压的数据流
+     * 返回值 Int64 - 已解压数据流长度
+     */
+    public func read (buffer: Array < Byte >) : Int64
+
+    /*
+     * 功能 - 获取未读取完毕的输入流长度
+     * 
+     * 返回值 Int64 - 未读取完毕的输入流长度
+     */
+    public func getRemaining () : Int64
+
+    /*
+     * 功能 - 设置字典, 支持deflate和zlib的字典设置, gzip不支持
+     * 
+     * 参数 dict - 字典数组
+     * 返回值 Int32 - 成功返回Z_OK
+     */
+    public func setDictionary (dict: Array < UInt8 >) : Unit
+    
+}
 ```
 
 #### 1.5 全局方法

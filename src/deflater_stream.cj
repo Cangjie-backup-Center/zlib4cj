@@ -292,6 +292,10 @@ public open class CompressInputStream {
         }
     }
 
+    public func setDictionary(dict: Array<UInt8>): Int32 {
+        return this.deflater.setDictionary(dict)
+    }
+
     public func read(buffer: Array<Byte>, onceInput!: Bool = true): Int64 {
         if (this.deflater.finished) {
             return -1
