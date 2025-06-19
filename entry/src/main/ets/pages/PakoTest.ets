@@ -15,7 +15,7 @@
 
 import pako, { constants } from 'pako';
 import prompt from '@ohos.promptAction';
-import { zlib4cj } from 'library';
+import { zlib4cj } from '@cangjie-tpc/zlib4cj';
 
 @Entry
 @Component

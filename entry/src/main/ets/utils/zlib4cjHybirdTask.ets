@@ -2,7 +2,7 @@
 import { PerformanceResults, PerformanceResultsLP } from './TaskUtil'
 import  "@ohos.util"
 
-import { zlib4cj } from 'library';
+import { zlib4cj } from '@cangjie-tpc/zlib4cj';
 
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { buffer, util } from '@kit.ArkTS';

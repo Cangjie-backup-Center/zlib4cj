@@ -1,7 +1,7 @@
 // 将任务函数定义为独立的函数
 import { PerformanceResults } from './TaskUtil'
 import  "@ohos.util"
-import { zlib4cj } from 'library';
+import { zlib4cj } from '@cangjie-tpc/zlib4cj';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { buffer, util } from '@kit.ArkTS';
 import { GlobalContext } from '../entryability/GlobalContext';

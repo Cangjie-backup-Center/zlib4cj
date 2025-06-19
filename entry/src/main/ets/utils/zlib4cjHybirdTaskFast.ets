@@ -2,8 +2,8 @@
 import { PerformanceResults, PerformanceResultsLP } from './TaskUtil'
 import  "@ohos.util"
 
-import { zlib_cj } from 'library';  //deflater, gzip, zlib
-import { zlib4cj } from 'library';
+import { zlib_cj } from '@cangjie-tpc/zlib4cj';  //deflater, gzip, zlib
+import { zlib4cj } from '@cangjie-tpc/zlib4cj';
 
 
 import { fileIo as fs } from '@kit.CoreFileKit';

@@ -4,7 +4,7 @@ import { deflateSync, inflateSync, gzipSync, gunzipSync, zlibSync, unzlibSync} f
 import pako from 'pako';
 
 //import { zlib4cj } from '@cangjie-tpc/zlib4cj';
-import { zlib4cj } from 'library';
+import { zlib4cj } from '@cangjie-tpc/zlib4cj';
 
 import hilog from '@ohos.hilog';
 
