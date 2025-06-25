@@ -119,8 +119,12 @@ public open class InflaterInputStream <: Inflater & InputStream {
                 if (error == Z_STREAM_END) {
                     break
                 }
-                if (error == Z_NEED_DICT && dictArray.size > 0) {
-                    this.inflater.setDictionary(dictArray)
+                if (error == Z_NEED_DICT) {
+                    if (dictArray.size > 0) {
+                        this.inflater.setDictionary(dictArray)
+                    } else {
+                        throw Zlib4cjException("inflate error: ${error}, ${erroMsg(error)}, but no dictionary set")
+                    }
                 }
             } else {
                 throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
@@ -136,7 +140,7 @@ public open class InflaterInputStream <: Inflater & InputStream {
         this.inputLimit = this.input.read(b)
         if (this.inputLimit <= 0) {
             return 0
-        } 
+        }
         else if (this.inputLimit == DEFAULT_BUFSIZE) {
             this.inflater.setInBuf(b)
             return DEFAULT_BUFSIZE
@@ -177,7 +181,7 @@ public class UnZlibInputStream <: InflaterInputStream {
     }
 }
 
-public class GunzipInputStream <: InflaterInputStream {  
+public class GunzipInputStream <: InflaterInputStream {
     public init(inputStream: InputStream) {
         super(inputStream, Inflate(2))
     }
@@ -233,7 +237,7 @@ public open class AutoDecompressInputStream <: InputStream & Resource {
             this.inflater = if (this.b[0] == 0x1F && this.b[1] == 0x8B && this.b[2] == 0x08) {
                 Inflate(2)
             } else if (
-                (this.b[0] & 15) != 0x08 || (this.b[0] >> 4) > 7 || 
+                (this.b[0] & 15) != 0x08 || (this.b[0] >> 4) > 7 ||
                 Int64(Int64(this.b[0]) << 8 | Int64(this.b[1])) % 31 != 0
             ) {
                 Inflate(1)
@@ -243,7 +247,7 @@ public open class AutoDecompressInputStream <: InputStream & Resource {
             this.prefill()
             this.hasInflater = true
         }
-        
+
         if (this.inflater.avail_in == 0) {
             if (this.fill() <= 0) {
                 return 0
@@ -285,7 +289,7 @@ public open class AutoDecompressInputStream <: InputStream & Resource {
         this.inputLimit = this.input.read(b)
         if (this.inputLimit <= 0) {
             return 0
-        } 
+        }
         else if (this.inputLimit == DEFAULT_BUFSIZE) {
             this.inflater.setInBuf(b)
             return DEFAULT_BUFSIZE
@@ -320,7 +324,7 @@ public open class AutoDecompressInputStream <: InputStream & Resource {
         }
         return 0
     }
-    
+
     public func getAvailInArray(): Array<Byte> {
         if (!hasInflater) {
             return Array<Byte>()
@@ -348,7 +352,7 @@ public open class AutoDecompressInputStream <: InputStream & Resource {
 public open class AutoDecompressOutputStream <: Resource & OutputStream {
     private var output: OutputStream
     private let inAndOut: ByteArrayStream = ByteArrayStream()
-    private var inf: AutoDecompressInputStream 
+    private var inf: AutoDecompressInputStream
     protected var buf: Array<Byte> = Array<Byte>(DEFAULT_BUFSIZE * 8, item: 0)
     public init(outputStream: OutputStream) {
         this(outputStream, DEFAULT_BUFSIZE)
@@ -357,7 +361,7 @@ public open class AutoDecompressOutputStream <: Resource & OutputStream {
     protected init(outputStream: OutputStream, bufferSize: Int64) {
         this.buf = Array<Byte>(bufferSize, item: 0)
         this.output = outputStream
-        this.inf = AutoDecompressInputStream(inAndOut, bufferSize)  
+        this.inf = AutoDecompressInputStream(inAndOut, bufferSize)
     }
 
     public func setDictionary(dict: Array<UInt8>): Unit {
@@ -378,7 +382,7 @@ public open class AutoDecompressOutputStream <: Resource & OutputStream {
             read = inf.read(buf)
         }
     }
-    
+
     public func flush(): Unit {
         if (this.inf.isClosed()) {
             return
@@ -395,7 +399,7 @@ public open class AutoDecompressOutputStream <: Resource & OutputStream {
 
     public open func close(): Unit {
         this.inf.close()
-        this.output.flush()        
+        this.output.flush()
     }
 
     public open func isClosed(): Bool{
@@ -413,7 +417,7 @@ public open class AutoDecompressOutputStream <: Resource & OutputStream {
     public func getAvailIn(): Int64 {
         return this.inf.inflater.avail_in
     }
-    
+
     public func getAvailInArray(): Array<Byte> {
         this.inf.getAvailInArray()
     }
@@ -469,8 +473,12 @@ public open class InflaterOutputStream <: Inflater & OutputStream {
                 if (error == Z_STREAM_END) {
                     break
                 }
-                if (error == Z_NEED_DICT && this.dictArray.size > 0) {
-                    this.inflater.setDictionary(this.dictArray)
+                if (error == Z_NEED_DICT) {
+                    if (dictArray.size > 0) {
+                        this.inflater.setDictionary(dictArray)
+                    } else {
+                        throw Zlib4cjException("inflate error: ${error}, ${erroMsg(error)}, but no dictionary set")
+                    }
                 }
             } else {
                 throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")

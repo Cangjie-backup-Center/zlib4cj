@@ -941,7 +941,7 @@ public class Deflate <: Stream {
         if (status < INIT_STATE || status > FINISH_STATE || dict.size == 0) {
             return Z_STREAM_ERROR
         }
-        var tmpwrap: Int64 = wrap
+        var wrap: Int64 = this.wrap
         match (wrap) {
             case 2 =>
                 return Z_STREAM_ERROR
@@ -969,8 +969,6 @@ public class Deflate <: Stream {
             }
             start = dict.size - Int64(w_size)
         }
-
-        wrap = DEFLATE
 
         var avail: Int64 = avail_in
         var posin: Int64 = pos_in
@@ -1005,7 +1003,7 @@ public class Deflate <: Stream {
         next_in = next
         avail_in = avail
         pos_in = posin
-        wrap = tmpwrap
+        this.wrap = wrap
         return Z_OK
     }
 
