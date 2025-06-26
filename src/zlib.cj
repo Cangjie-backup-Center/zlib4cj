@@ -27,7 +27,8 @@ public enum ZlibType {
 
 public class Zlib {
 
-    public static func Compress(wrap: ZlibType, data: Array<Byte>,
+    public static func Compress(data: Array<Byte>, 
+                                wrap!: ZlibType = ZlibType.DEFLATE, 
                                 bufferSize!: Int64 = 1024,
                                 level!: Int64 = 6,
                                 memLevel!: UInt32 = DEF_MEM_LEVEL,
@@ -120,9 +121,17 @@ public class Zlib {
         return out.readToEnd()
     }
 
-    public static func Decompress(wrap: ZlibType, data: Array<Byte>, dict!: ?Array<Byte> = None): Array<Byte> {
+    public static func Decompress(data: Array<Byte>, 
+                                    wrap!: ZlibType = ZlibType.AUTO_DETECT, 
+                                    bufferSize!: Int64 = 1024, 
+                                    dict!: ?Array<Byte> = None): Array<Byte> {
         if (data.size == 0) {
             return []
+        }
+        let bufsize = if (bufferSize <= 0) {
+            1024
+        } else {
+            bufferSize
         }
         let inf = match (wrap) {
             case ZLIB => Inflate(1)
@@ -142,7 +151,7 @@ public class Zlib {
                 }
         }
         let out = ByteArrayStream()
-        let buffer = Array<Byte>(1024, item: 0)
+        let buffer = Array<Byte>(bufsize, item: 0)
         var error = Z_OK
         inf.setInBuf(data)
         while (inf.avail_in > 0 && error != Z_STREAM_END) {

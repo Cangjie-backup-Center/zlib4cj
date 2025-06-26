@@ -36,17 +36,17 @@ sealed abstract class Inflater <: Resource {
         this.myinflater = true
     }
 
-    public func getTotalIn(): Int64 {
+    public open func getTotalIn(): Int64 {
         return this.inflater.total_in
     }
 
-    public func getTotalOut(): Int64 {
+    public open func getTotalOut(): Int64 {
         return this.inflater.total_out
     }
-    public func getAvailIn(): Int64 {
+    public open func getAvailIn(): Int64 {
         return this.inflater.avail_in
     }
-    public func getAvailInArray(): Array<Byte> {
+    public open func getAvailInArray(): Array<Byte> {
         if (this.inflater.avail_in<=0) {
             return Array<Byte>()
         }
@@ -55,7 +55,7 @@ sealed abstract class Inflater <: Resource {
         return tmp
     }
 
-    public func getInflater(): Inflate {
+    public open func getInflater(): Inflate {
         return this.inflater
     }
 
@@ -352,84 +352,151 @@ public open class AutoDecompressInputStream <: InputStream & Resource {
     }
 }
 
-public open class AutoDecompressOutputStream <: Resource & OutputStream {
-    private var output: OutputStream
-    private let inAndOut: ByteArrayStream = ByteArrayStream()
-    private var inf: AutoDecompressInputStream
-    protected var buf: Array<Byte> = Array<Byte>(DEFAULT_BUFSIZE * 8, item: 0)
-    public init(outputStream: OutputStream) {
-        this(outputStream, DEFAULT_BUFSIZE)
+public open class AutoDecompressOutputStream <: Inflater & OutputStream {
+    var dictArray: Array<UInt8> = Array<UInt8>()
+    var out : OutputStream
+    protected var inputLimit: Int64 = 0
+    var isAuto = false
+    let autoArr = Array<Byte>(3, item: 0)
+    var autoindex = 0
+    public init(out: OutputStream) {
+        this(out, unsafe { zeroValue<Inflate>()}, DEFAULT_BUFSIZE)
     }
 
-    protected init(outputStream: OutputStream, bufferSize: Int64) {
-        this.buf = Array<Byte>(bufferSize, item: 0)
-        this.output = outputStream
-        this.inf = AutoDecompressInputStream(inAndOut, bufferSize)
+    init(out: OutputStream, i: Inflate, bufferSize: Int64) {
+        super(i, bufferSize)
+        this.out = out
     }
 
-    public func setDictionary(dict: Array<UInt8>): Unit {
-        this.inf.setDictionary(dict)
-    }
-
-    public override func write(buffer: Array<Byte>) {
-        if (this.inf.isClosed()) {
+    public func write(buffer: Array<Byte>): Unit {
+        if (error == Z_STREAM_END) {
             return
         }
-        if (this.inf.error == Z_STREAM_END) {
+        if (buffer.size == 0) {
             return
         }
-        inAndOut.write(buffer)
-        var read = inf.read(buf)
-        while (read > 0) {
-            this.output.write(this.buf[0..read])
-            read = inf.read(buf)
+        var bufferOff = 0
+        if (!this.isAuto) {
+            if (autoindex < 3) {
+                let start = autoindex
+                for (j in start..3) {
+                    this.autoArr[j] = buffer[bufferOff]
+                    bufferOff++
+                    this.autoindex++
+                }
+            }
+            if (this.autoindex == 3) {
+                this.inflater = if (this.autoArr[0] == 0x1F && this.autoArr[1] == 0x8B && this.autoArr[2] == 0x08) {
+                    Inflate(2)
+                } else if (
+                    (this.autoArr[0] & 15) != 8 ||
+                    (this.autoArr[0] >> 4) > 7 ||
+                    Int64(Int64(this.autoArr[0]) << 8 | Int64(this.autoArr[1])) % 31 != 0
+                ) {
+                    Inflate(-1)
+                } else {
+                    Inflate(1)
+                }
+                this.isAuto = true
+            }
+            if (!this.isAuto) {
+                return
+            }
         }
+
+        while (this.inflater.avail_in > 0) {
+            deflateFunc()
+        }
+        if (bufferOff == 3) {
+            this.inflater.setInBuf(buffer)
+        }
+        else if (bufferOff != 0) {
+            let tempArr = Array<Byte>(buffer.size - bufferOff + 3, item: 0)
+            this.autoArr.copyTo(tempArr, 0, 0, 3)
+            buffer.copyTo(tempArr, bufferOff, 3, buffer.size - bufferOff)
+            this.inflater.setInBuf(tempArr)
+        } else {
+            this.inflater.setInBuf(buffer)
+        }
+        this.inputLimit = buffer.size
+        while (this.inflater.avail_in > 0 && this.error != Z_STREAM_END) {
+            deflateFunc()
+        }
+    }
+
+    func deflateFunc(): Unit {
+        inflater.setOutBuf(buf)
+        while(inflater.avail_out > 0 && this.inflater.avail_in > 0) {
+            this.error = inflater.inflate(Z_NO_FLUSH)
+            if (error >= 0) {
+                if (error == Z_STREAM_END) {
+                    break
+                }
+                if (error == Z_NEED_DICT) {
+                    if (dictArray.size > 0) {
+                        if (this.inflater.setDictionary(dictArray) != Z_OK) {
+                            throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
+                        }
+                    } else {
+                        throw Zlib4cjException("inflate error: ${error}, ${erroMsg(error)}, but no dictionary set")
+                    }
+                }
+            } else {
+                throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
+            }
+        }
+        this.out.write(this.buf[0..(this.buf.size - this.inflater.avail_out)])  
     }
 
     public func flush(): Unit {
-        if (this.inf.isClosed()) {
+        if (!this.isAuto) {
             return
         }
-        if (this.inf.error == Z_STREAM_END) {
-            return
+        while (this.inflater.avail_in > 0 && this.error != Z_STREAM_END) {
+            deflateFunc()
         }
-        var read = inf.read(buf)
-        while (read > 0) {
-            this.output.write(this.buf[0..read])
-            read = inf.read(buf)
+        this.out.flush()
+    }
+
+    public open func getTotalIn(): Int64 {
+        if (!this.isAuto) {
+            return 0
         }
+        return this.inflater.total_in
     }
 
-    public open func close(): Unit {
-        this.inf.close()
-        this.output.flush()
+    public open func getTotalOut(): Int64 {
+        if (!this.isAuto) {
+            return 0
+        }
+        return this.inflater.total_out
+    }
+    public open func getAvailIn(): Int64 {
+        if (!this.isAuto) {
+            return 0
+        }
+        return this.inflater.avail_in
+    }
+    public open func getAvailInArray(): Array<Byte> {
+        if (this.inflater.avail_in<=0 || !this.isAuto) {
+            return Array<Byte>()
+        }
+        let tmp = Array<Byte>(this.inflater.avail_in, item: 0)
+        this.inflater.next_in.copyTo(tmp, this.inflater.pos_in, 0, this.inflater.avail_in)
+        return tmp
     }
 
-    public open func isClosed(): Bool{
-        this.inf.isClosed()
-    }
-
-    public func getTotalIn(): Int64 {
-        return this.inf.inflater.total_in
-    }
-
-    public func getTotalOut(): Int64 {
-        return this.inf.inflater.total_out
-    }
-
-    public func getAvailIn(): Int64 {
-        return this.inf.inflater.avail_in
-    }
-
-    public func getAvailInArray(): Array<Byte> {
-        this.inf.getAvailInArray()
-    }
-
-    public func getInflater(): Inflate {
-        return this.inf.inflater
-    }
     public func getRemaining(): Int64 {
-        return this.inf.getRemaining()
+        if (!this.isAuto) {
+            return 0
+        }
+        return this.inputLimit - this.inflater.pos_in
+    }
+    public func getErrorCode(): Int32 {
+        return this.error
+    }
+    public open func setDictionary(dict: Array<UInt8>): Unit {
+        this.dictArray = dict
     }
 }
 
@@ -446,16 +513,15 @@ public open class InflaterOutputStream <: Inflater & OutputStream {
     }
 
     init(out: OutputStream, i: Inflate, bufferSize: Int64) {
-        super(i)
+        super(i, bufferSize)
         this.out = out
-        this.buf = Array<Byte>(DEFAULT_BUFSIZE, item: 0)
-        this.closed = false
-        this.error = 0
-        this.myinflater = true
     }
 
     public func write(buffer: Array<Byte>): Unit {
         if (error == Z_STREAM_END) {
+            return
+        }
+        if (buffer.size == 0) {
             return
         }
         while (this.inflater.avail_in > 0) {

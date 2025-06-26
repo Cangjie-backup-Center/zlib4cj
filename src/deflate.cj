@@ -1539,10 +1539,10 @@ public class Deflate <: Stream {
         }
         do {
             var match_pos: UInt32 = cur_match
-            if (window[Int64(match_pos + best_len)] != window[Int64(cur_pos + best_len)]
-             || window[Int64(match_pos + best_len - 1)] != window[Int64(cur_pos + best_len - 1)]
-             || window[Int64(match_pos)] != window[Int64(cur_pos)]
-             || window[Int64(match_pos + 1)] != window[Int64(cur_pos + 1)]) {
+            if (window[Int64(match_pos + best_len)] != window[Int64(cur_pos + best_len)] || 
+                window[Int64(match_pos + best_len - 1)] != window[Int64(cur_pos + best_len - 1)] || 
+                window[Int64(match_pos)] != window[Int64(cur_pos)] || 
+                window[Int64(match_pos + 1)] != window[Int64(cur_pos + 1)]) {
                 cur_match = UInt32(prev[Int64(cur_match & w_mask)])
                 chain_length--
                 /* The break code is added to the language bug. To do: The code is deleted after this problem is solved. */
