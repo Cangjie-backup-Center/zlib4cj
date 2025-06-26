@@ -11,7 +11,7 @@ package zlib4cj
 
 import std.io.*
 
-public open class CompressOutputStream {
+public open class CompressOutputStream <: OutputStream{
     let out : OutputStream
     let deflater: Deflate
     var buf: Array<Byte>
@@ -49,7 +49,7 @@ public open class CompressOutputStream {
         this(out, deflater, size, 6, false, aotuOutClose)
     }
 
-    init(out: OutputStream, deflater: Deflate, size: Int64, 
+    init(out: OutputStream, deflater: Deflate, size: Int64,
         level: UInt64, ownDeflate: Bool, aotuOutClose: Bool) {
         this.out = out
         this.deflater = deflater
@@ -114,7 +114,7 @@ public open class CompressOutputStream {
             while (true) {
                 this.deflater.setOutBuf(this.buf)
                 this.error = this.deflater.deflate(Z_SYNC_FLUSH)
-                
+
                 let len = this.deflater.pos_out
                 if (len > 0) {
                     this.out.write(this.buf[0..len])
@@ -197,6 +197,11 @@ public class DeflaterOutputStream <: CompressOutputStream {
         super(out)
         this.deflater.deflateInit(level, -15)
     }
+
+    public init(out: OutputStream, level: Int64, buffersize: Int64) {
+        super(out, Deflate(), buffersize)
+        this.deflater.deflateInit(level, -15)
+    }
 }
 
 public class GzipOutputStream <: CompressOutputStream {
@@ -223,10 +228,7 @@ public class ZlibOutputStream <: CompressOutputStream {
     }
 }
 
-// DEFLATE zlib gzip
-
-
-public open class CompressInputStream {
+public open class CompressInputStream <: InputStream {
     let input: InputStream
     //从输入流中读取数据，存在 this.buf 中，用于后续压缩。
     var inbuf: Array<Byte>
@@ -273,7 +275,7 @@ public open class CompressInputStream {
         this(input, deflater, size, 6, false, aotuOutClose)
     }
 
-    init(input: InputStream, deflater: Deflate, size: Int64, 
+    init(input: InputStream, deflater: Deflate, size: Int64,
         level: UInt64, ownDeflate: Bool, aotuOutClose: Bool) {
         this.input = input
         //this.out = ByteArrayStream()
@@ -296,7 +298,7 @@ public open class CompressInputStream {
         return this.deflater.setDictionary(dict)
     }
 
-    public func read(buffer: Array<Byte>, onceInput!: Bool = true): Int64 {
+    public func read(buffer: Array<Byte>): Int64 {
         if (this.deflater.finished) {
             return -1
         }
@@ -320,12 +322,12 @@ public open class CompressInputStream {
             var n: Int64 = 0
             if (this.deflater.avail_in <= 0) {
                 n = this.input.read(this.inbuf)
-                if (n <= 0 && onceInput) {
+                if (n <= 0) {
                     //已到达输入流的末尾
                     this.finish()
                 } else if (n > 0) {
                     this.deflater.setInBuf(this.inbuf, 0, n)
-                } else if (n <= 0 && !onceInput) {//从 arkts 流端多次向 InputStream 中写入待压缩数据
+                } else if (n <= 0) {//从 arkts 流端多次向 InputStream 中写入待压缩数据
                     return cnt
                 }
             }
@@ -343,7 +345,7 @@ public open class CompressInputStream {
                     this.deflater.resetOutBuf()
                 }
                 if (err == Z_OK) {}
-                else if (err == Z_OK && n <= 0 && !onceInput) {//从 arkts 流端多次向 InputStream 中写入待压缩数据
+                else if (err == Z_OK && n <= 0) {//从 arkts 流端多次向 InputStream 中写入待压缩数据
                     return cnt
                 }
                 else if (err == Z_STREAM_END) {
@@ -367,53 +369,53 @@ public open class CompressInputStream {
         return cnt
     }
 
-    public  func flush(): Unit {
-        if (this.closed) {
-            return
-        }
-        if (syncFlush && !deflater.finished) {
-            while (cnt < sum) {
-                this.deflater.setOutBuf(this.buf, cnt, sum - cnt)
-                let err = this.deflater.deflate(Z_SYNC_FLUSH)
-                
-                let len = this.deflater.pos_out - cnt
-                if (len > 0) {
-                    cnt += len
-                    this.deflater.resetOutBuf()
-                }
-                if (err == Z_OK) {}
-                else if (err == Z_STREAM_END) {
-                    break
-                }
-                else if (err == Z_BUF_ERROR) {
-                    if (this.deflater.avail_out <= 0 && Z_SYNC_FLUSH != Z_FINISH) {
-                        break
-                    }
-                }
-                else {
-                    throw IOException(deflater.message)
-                }
-                if (this.deflater.pos_out < this.buf.size) {
-                    break
-                }
-                if (err == Z_STREAM_END) {
-                    break
-                }
-            }
-        }
-    }
+    // public  func flush(): Unit {
+    //     if (this.closed) {
+    //         return
+    //     }
+    //     if (syncFlush && !deflater.finished) {
+    //         while (cnt < sum) {
+    //             this.deflater.setOutBuf(this.buf, cnt, sum - cnt)
+    //             let err = this.deflater.deflate(Z_SYNC_FLUSH)
+
+    //             let len = this.deflater.pos_out - cnt
+    //             if (len > 0) {
+    //                 cnt += len
+    //                 this.deflater.resetOutBuf()
+    //             }
+    //             if (err == Z_OK) {}
+    //             else if (err == Z_STREAM_END) {
+    //                 break
+    //             }
+    //             else if (err == Z_BUF_ERROR) {
+    //                 if (this.deflater.avail_out <= 0 && Z_SYNC_FLUSH != Z_FINISH) {
+    //                     break
+    //                 }
+    //             }
+    //             else {
+    //                 throw IOException(deflater.message)
+    //             }
+    //             if (this.deflater.pos_out < this.buf.size) {
+    //                 break
+    //             }
+    //             if (err == Z_STREAM_END) {
+    //                 break
+    //             }
+    //         }
+    //     }
+    // }
 
     public func close(): Unit {
         if (this.closed) {
             return
         }
-        this.finish()
+        // this.finish()
         if (this.ownDeflate) {
             this.deflater.deflateEnd()
         }
     }
 
-    public func finish(): Unit {
+    func finish(): Unit {
         if (this.closed) {
             return
         }
@@ -440,7 +442,6 @@ public open class CompressInputStream {
         }
     }
 }
-
 
 public class DeflaterInputStream <: CompressInputStream {
     public init(input: InputStream) {

@@ -274,10 +274,22 @@ public func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int64)
     var len: Int64 = length
     while (len >= 8) {
         len -= 8
-        for(_ in 0..8) {
-            crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
-            startpos++
-        }
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
     }
     while (len > 0) {
         len--
@@ -304,5 +316,62 @@ class Zlib4cjException <: Exception {
         } else {
             return "Zlib4cjException: ${message}"
         }
+    }
+}
+
+public class GZIPHeader {
+    var text: Int32
+    var fhcrc: Bool
+    var time: Int64
+    var xflags: Int32
+    var os: Int32
+    var extra: ?Array<Byte>
+    var extra_len: UInt32
+    var extra_max: UInt32
+    var name: ?Array<Byte>
+    var name_max: UInt32
+    var comment: ?Array<Byte>
+    var comm_max: UInt32
+    var hcrc: Int32
+    var crc: Int64
+    var done: Int64
+    var mtime: Int64
+
+    public init() {
+        this.text = 0
+        this.fhcrc = false
+        this.time = 0
+        this.xflags = 0
+        this.os = 255
+        this.extra = None
+        this.extra_len = 0
+        this.extra_max = 0
+        this.name = None
+        this.name_max = 0
+        this.comment = None
+        this.comm_max = 0
+        this.hcrc = 0
+        this.crc = 0
+        this.done = 0
+        this.mtime = 0
+    }
+
+    public init(text: Int32, fhcrc: Bool, time: Int64, xflags: Int32, os: Int32) {
+        this.text = text
+        this.fhcrc = fhcrc
+        this.time = time
+        this.xflags = xflags
+        this.os = os
+        this.extra = None
+        this.extra_len = 0
+        this.extra_max = 0
+        this.name = None
+        this.name_max = 0
+        this.comment = None
+        this.comm_max = 0
+        this.hcrc = 0
+        this.crc = 0
+        this.done = 0
+        this.mtime = time
     }
 }

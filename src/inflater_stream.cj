@@ -121,7 +121,9 @@ public open class InflaterInputStream <: Inflater & InputStream {
                 }
                 if (error == Z_NEED_DICT) {
                     if (dictArray.size > 0) {
-                        this.inflater.setDictionary(dictArray)
+                        if (this.inflater.setDictionary(dictArray) != Z_OK) {
+                            throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
+                        }
                     } else {
                         throw Zlib4cjException("inflate error: ${error}, ${erroMsg(error)}, but no dictionary set")
                     }
@@ -237,12 +239,13 @@ public open class AutoDecompressInputStream <: InputStream & Resource {
             this.inflater = if (this.b[0] == 0x1F && this.b[1] == 0x8B && this.b[2] == 0x08) {
                 Inflate(2)
             } else if (
-                (this.b[0] & 15) != 0x08 || (this.b[0] >> 4) > 7 ||
+                (this.b[0] & 15) != 8 ||
+                (this.b[0] >> 4) > 7 ||
                 Int64(Int64(this.b[0]) << 8 | Int64(this.b[1])) % 31 != 0
             ) {
-                Inflate(1)
-            } else {
                 Inflate(-1)
+            } else {
+                Inflate(1)
             }
             this.prefill()
             this.hasInflater = true
@@ -475,7 +478,9 @@ public open class InflaterOutputStream <: Inflater & OutputStream {
                 }
                 if (error == Z_NEED_DICT) {
                     if (dictArray.size > 0) {
-                        this.inflater.setDictionary(dictArray)
+                        if (this.inflater.setDictionary(dictArray) != Z_OK) {
+                            throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
+                        }
                     } else {
                         throw Zlib4cjException("inflate error: ${error}, ${erroMsg(error)}, but no dictionary set")
                     }

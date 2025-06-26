@@ -18,144 +18,159 @@ import std.io.*
  * @since 0.28.4
  */
 
+public enum ZlibType {
+    | ZLIB
+    | GZIP
+    | DEFLATE
+    | AUTO_DETECT
+}
+
 public class Zlib {
-    // 解压接口同步
-    public static func InflateSync(data: Array<Byte>): Array<Byte> {
-        let input = ByteArrayStream()
-        input.write(data)
-        let gzi = InflaterInputStream(input)
-        let out = Array<Byte>(1024, item: 0)
-        let output = ByteArrayStream()
-        var read = gzi.read(out)
-        while (read > 0) {
-            output.write(out[0..read])
-            read = gzi.read(out)
-        }
-        return output.readToEnd()
-    }
 
-    public static func UnZlibSync(data: Array<Byte>): Array<Byte> {
-        let input = ByteArrayStream()
-        input.write(data)
-        let gzi = UnZlibInputStream(input)
-        let out = Array<Byte>(1024, item: 0)
-        let output = ByteArrayStream()
-        var read = gzi.read(out)
-        while (read > 0) {
-            output.write(out[0..read])
-            read = gzi.read(out)
+    public static func Compress(wrap: ZlibType, data: Array<Byte>,
+                                bufferSize!: Int64 = 1024,
+                                level!: Int64 = 6,
+                                memLevel!: UInt32 = DEF_MEM_LEVEL,
+                                strategy!: UInt32 = Z_DEFAULT_STRATEGY,
+                                dict!: ?Array<Byte> = None
+                                ): Array<Byte> {
+        if (data.size == 0) {
+            return []
         }
-        return output.readToEnd()
-    }
-
-    public static func GunzipSync(data: Array<Byte>): Array<Byte> {
-        let input = ByteArrayStream()
-        input.write(data)
-        let gzi = GunzipInputStream(input)
-        let out = Array<Byte>(1024, item: 0)
-        let output = ByteArrayStream()
-        var read = gzi.read(out)
-        while (read > 0) {
-            output.write(out[0..read])
-            read = gzi.read(out)
+        let lev = if (level < 0 || level > 9) {
+            6
+        } else {
+            level
         }
-        return output.readToEnd()
-    }
-
-    public static func DecompressSync(data: Array<Byte>): Array<Byte> {
-        let input = ByteArrayStream()
-        input.write(data)
-        let gzi = AutoDecompressInputStream(input)
-        let out = Array<Byte>(1024, item: 0)
-        let output = ByteArrayStream()
-        var read = gzi.read(out)
-        while (read > 0) {
-            output.write(out[0..read])
-            read = gzi.read(out)
+        let mem = if (memLevel < 1 || memLevel > 9) {
+            DEF_MEM_LEVEL
+        } else {
+            memLevel
         }
-        return output.readToEnd()
-    }   
-
-    // 解压接口异步
-    public static func Inflate(data: Array<Byte>, callback: (Int32, Array<Byte>) -> Unit): Unit {
-        spawn {
-            let input = ByteArrayStream()
-            input.write(data)
-            let inflater = InflaterInputStream(input)
-            let out = Array<Byte>(1024, item: 0)
-            let output = ByteArrayStream()
-            try {
-                var read = inflater.read(out)
-                while (read > 0) {
-                    output.write(out[0..read])
-                    read = inflater.read(out)
-                }
-                callback(inflater.error, output.readToEnd())
-            } catch (e: Zlib4cjException) {
-                callback(inflater.error, Array<Byte>())
+        let str = if (strategy < 0 || strategy > 4) {
+            Z_DEFAULT_STRATEGY
+        } else {
+            strategy
+        }
+        let bufsize = if (bufferSize <= 0) {
+            1024
+        } else {
+            bufferSize
+        }
+        let def: Deflate = Deflate()
+        match (wrap) {
+            case ZLIB => def.deflateInit2(lev, 15, mem, str)
+            case GZIP => def.deflateInit2(lev, 15 + 16, mem, str)
+            case DEFLATE => def.deflateInit2(lev, -15, mem, str)
+            case AUTO_DETECT => def.deflateInit2(lev, -15, mem, str)
+        }
+        if (let Some(v) <- dict) {
+            if (def.setDictionary(v) != Z_OK) {
+                throw Zlib4cjException("deflate error: ${def.message}")
             }
         }
-        return
-    }
-    public static func UnZlib(data: Array<Byte>, callback: (Int32, Array<Byte>) -> Unit): Unit {
-        spawn {
-            let input = ByteArrayStream()
-            input.write(data)
-            let inflater = UnZlibInputStream(input)
-            let out = Array<Byte>(1024, item: 0)
-            let output = ByteArrayStream()
-            try {
-                var read = inflater.read(out)
-                while (read > 0) {
-                    output.write(out[0..read])
-                    read = inflater.read(out)
+        let out = ByteArrayStream()
+        var error = Z_OK
+        let buffer = Array<Byte>(bufsize, item: 0)
+        def.setInBuf(data)
+        while(def.avail_in > 0) {
+            def.setOutBuf(buffer)
+            error = def.deflate(Z_NO_FLUSH)
+            let len = def.pos_out
+            if (len > 0) {
+                out.write(buffer[0..len])
+                def.resetOutBuf()
+            }
+            if (error == Z_OK) {}
+            else if (error == Z_STREAM_END) {
+                break
+            }
+            else if (error == Z_BUF_ERROR) {
+                if (def.avail_out <= 0 ) {
+                    break
                 }
-                callback(inflater.error, output.readToEnd())
-            } catch (e: Zlib4cjException) {
-                callback(inflater.error, Array<Byte>())
+            }
+            else {
+                throw IOException(def.message)
             }
         }
-        return
-    }
-    public static func Gunzip(data: Array<Byte>, callback: (Int32, Array<Byte>) -> Unit): Unit {
-        spawn {
-            let input = ByteArrayStream()
-            input.write(data)
-            let inflater = GunzipInputStream(input)
-            let out = Array<Byte>(1024, item: 0)
-            let output = ByteArrayStream()
-            try {
-                var read = inflater.read(out)
-                while (read > 0) {
-                    output.write(out[0..read])
-                    read = inflater.read(out)
+        def.resetOutBuf()
+        def.setOutBuf(buffer)
+        while (true) {
+            error = def.deflate(Z_FINISH)
+            let len = def.pos_out
+            if (len > 0) {
+                out.write(buffer[0..len])
+                def.resetOutBuf()
+            }
+            if (error == Z_OK) {}
+            else if (error == Z_STREAM_END) {
+                break
+            }
+            else if (error == Z_BUF_ERROR) {
+                if (def.avail_out <= 0 && Z_FINISH != Z_FINISH) {
+                    break
                 }
-                callback(inflater.error, output.readToEnd())
-            } catch (e: Zlib4cjException) {
-                callback(inflater.error, Array<Byte>())
+            }
+            else {
+                throw IOException(def.message)
             }
         }
-        return
+        def.deflateEnd()
+        return out.readToEnd()
     }
-    public static func Decompress(data: Array<Byte>, callback: (Int32, Array<Byte>) -> Unit): Unit {
-        spawn {
-            let input = ByteArrayStream()
-            input.write(data)
-            let inflater = AutoDecompressInputStream(input)
-            let out = Array<Byte>(1024, item: 0)
-            let output = ByteArrayStream()
-            try {
-                var read = inflater.read(out)
-                while (read > 0) {
-                    output.write(out[0..read])
-                    read = inflater.read(out)
-                }
-                callback(inflater.error, output.readToEnd())
-            } catch (e: Zlib4cjException) {
-                callback(inflater.error, Array<Byte>())
-            }
+
+    public static func Decompress(wrap: ZlibType, data: Array<Byte>, dict!: ?Array<Byte> = None): Array<Byte> {
+        if (data.size == 0) {
+            return []
         }
-        return
+        let inf = match (wrap) {
+            case ZLIB => Inflate(1)
+            case GZIP => Inflate(2)
+            case DEFLATE => Inflate(-1)
+            case AUTO_DETECT =>
+                if (data[0] == 0x1F && data[1] == 0x8B && data[2] == 0x08) {
+                    Inflate(2)
+                } else if (
+                    (data[0] & 15) != 8 ||
+                    (data[0] >> 4) > 7 ||
+                    Int64(Int64(data[0]) << 8 | Int64(data[1])) % 31 != 0
+                ) {
+                    Inflate(-1)
+                } else {
+                    Inflate(1)
+                }
+        }
+        let out = ByteArrayStream()
+        let buffer = Array<Byte>(1024, item: 0)
+        var error = Z_OK
+        inf.setInBuf(data)
+        while (inf.avail_in > 0 && error != Z_STREAM_END) {
+            inf.setOutBuf(buffer)
+            while(inf.avail_out > 0 && inf.avail_in > 0) {
+                error = inf.inflate(Z_NO_FLUSH)
+                if (error >= 0) {
+                    if (error == Z_STREAM_END) {
+                        break
+                    }
+                    if (error == Z_NEED_DICT) {
+                        if (let Some(v) <- dict) {
+                            if (inf.setDictionary(v) != Z_OK) {
+                                throw Zlib4cjException("inflate error: ${error}, ${inf.message}")
+                            }
+                        } else {
+                            throw Zlib4cjException("inflate error: ${error}, ${erroMsg(error)}, but no dictionary set")
+                        }
+                    }
+                } else {
+                    throw Zlib4cjException("inflate error: ${error}, ${inf.message}")
+                }
+            }
+            out.write(buffer[0..(buffer.size - inf.avail_out)])
+        }
+        inf.inflateEnd()
+        inf.end()
+        return out.readToEnd()
     }   
 }
 
