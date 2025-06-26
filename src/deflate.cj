@@ -60,13 +60,6 @@ let dad_len = 1
 
 type CTData = Array<UInt16>
 
-let NULL_ARR_UINT8 = Array<UInt8>()
-let NULL_ARR_UINT16 = Array<UInt16>()
-let NULL_ARR_UINT32 = Array<UInt32>()
-let NULL_ARR_UCTData = Array<CTData>()
-let default_crc32 = crc32(0, NULL_ARR_UINT8, 0, 0)
-let default_adler32 = adler32(0, NULL_ARR_UINT8, 0, 0)
-
 class StaticTreeDesc {
     StaticTreeDesc(var static_tree: Array<CTData>, var extra_bits: Array<UInt8>, var extra_base: UInt32, var max_element: UInt32, var max_length: UInt32) {}
 }
@@ -331,9 +324,9 @@ public class Deflate <: Stream {
     /* Compression Policy */
     private var strategy: UInt32 = Z_DEFAULT_STRATEGY
 
-    private var dyn_ltree: Array<CTData> = NULL_ARR_UCTData
-    private var dyn_dtree: Array<CTData> = NULL_ARR_UCTData
-    private var bl_tree: Array<CTData> = NULL_ARR_UCTData
+    private var dyn_ltree: Array<CTData> = NULL_ARR_CTData
+    private var dyn_dtree: Array<CTData> = NULL_ARR_CTData
+    private var bl_tree: Array<CTData> = NULL_ARR_CTData
 
     private var l_desc: TreeDescription = TreeDescription(dyn_ltree, 0, static_l_desc)
     private var d_desc: TreeDescription = TreeDescription(dyn_dtree, 0, static_d_desc)
@@ -505,9 +498,9 @@ public class Deflate <: Stream {
             INIT_STATE
         }
         this.adler = if (this.wrap == 2) {
-            default_crc32
+            DEFAULT_CRC32
         } else {
-            default_adler32
+            DEFAULT_ADLER32
         }
         this.last_flush = -2
         return Z_OK
@@ -589,7 +582,7 @@ public class Deflate <: Stream {
                 putShortMSB(UInt16(adler >> 16))
                 putShortMSB(UInt16(adler & 0xFFFF))
             }
-            adler = default_adler32
+            adler = DEFAULT_ADLER32
             status = BUSY_STATE
             flushPending()
             if (pending != 0) {
@@ -599,7 +592,7 @@ public class Deflate <: Stream {
         }
         // start GZIP
         if (status == GZIP_STATE) {
-            adler = default_crc32
+            adler = DEFAULT_CRC32
             /* to do: Currently, the done flag is used. Then, check whether the done flag has other functions. */
             putByte(31)
             putByte(139)
@@ -765,7 +758,7 @@ public class Deflate <: Stream {
                 }
                 putByte(UInt8(adler & 0xFF))
                 putByte(UInt8((adler >> 8) & 0xFF))
-                adler = default_crc32
+                adler = DEFAULT_CRC32
             }
             status = BUSY_STATE
             flushPending()

@@ -48,7 +48,7 @@ sealed abstract class Inflater <: Resource {
     }
     public open func getAvailInArray(): Array<Byte> {
         if (this.inflater.avail_in<=0) {
-            return Array<Byte>()
+            return NULL_ARR_UINT8
         }
         let tmp = Array<Byte>(this.inflater.avail_in, item: 0)
         this.inflater.next_in.copyTo(tmp, this.inflater.pos_in, 0, this.inflater.avail_in)
@@ -77,7 +77,7 @@ sealed abstract class Inflater <: Resource {
 }
 
 public open class InflaterInputStream <: Inflater & InputStream {
-    var dictArray: Array<UInt8> = Array<UInt8>()
+    var dictArray: Array<UInt8> = NULL_ARR_UINT8
     private var input: InputStream
     private var b: Array<Byte>
     protected var inputLimit: Int64 = 0
@@ -158,7 +158,7 @@ public open class InflaterInputStream <: Inflater & InputStream {
 
     public func close(): Unit {
         super.close()
-        this.b = Array<Byte>()
+        this.b = NULL_ARR_UINT8
     }
 }
 
@@ -311,7 +311,7 @@ public open class AutoDecompressInputStream <: InputStream & Resource {
             this.inflater.inflateEnd()
         }
         this.closed = true
-        this.b = Array<Byte>()
+        this.b = NULL_ARR_UINT8
     }
 
     public func getTotalIn(): Int64 {
@@ -330,10 +330,10 @@ public open class AutoDecompressInputStream <: InputStream & Resource {
 
     public func getAvailInArray(): Array<Byte> {
         if (!hasInflater) {
-            return Array<Byte>()
+            return NULL_ARR_UINT8
         }
         if (this.inflater.avail_in<=0) {
-            return Array<Byte>()
+            return NULL_ARR_UINT8
         }
         let tmp = Array<Byte>(this.inflater.avail_in, item: 0)
         this.inflater.next_in.copyTo(tmp, this.inflater.pos_in, 0, this.inflater.avail_in)
@@ -353,7 +353,7 @@ public open class AutoDecompressInputStream <: InputStream & Resource {
 }
 
 public open class AutoDecompressOutputStream <: Inflater & OutputStream {
-    var dictArray: Array<UInt8> = Array<UInt8>()
+    var dictArray: Array<UInt8> = NULL_ARR_UINT8
     var out : OutputStream
     protected var inputLimit: Int64 = 0
     var isAuto = false
@@ -479,7 +479,7 @@ public open class AutoDecompressOutputStream <: Inflater & OutputStream {
     }
     public open func getAvailInArray(): Array<Byte> {
         if (this.inflater.avail_in<=0 || !this.isAuto) {
-            return Array<Byte>()
+            return NULL_ARR_UINT8
         }
         let tmp = Array<Byte>(this.inflater.avail_in, item: 0)
         this.inflater.next_in.copyTo(tmp, this.inflater.pos_in, 0, this.inflater.avail_in)
@@ -501,7 +501,7 @@ public open class AutoDecompressOutputStream <: Inflater & OutputStream {
 }
 
 public open class InflaterOutputStream <: Inflater & OutputStream {
-    var dictArray: Array<UInt8> = Array<UInt8>()
+    var dictArray: Array<UInt8> = NULL_ARR_UINT8
     var out : OutputStream
     protected var inputLimit: Int64 = 0
     public init(out: OutputStream) {

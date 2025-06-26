@@ -282,7 +282,7 @@ public open class CompressInputStream <: InputStream {
         this.deflater = deflater
         //从输入流中读取数据，存在 this.buf 中，用于后续压缩。
         this.inbuf = Array<Byte>(size, item: 0)
-        this.buf = Array<Byte>()
+        this.buf = NULL_ARR_UINT8
         this.closed = false
         this.syncFlush = false
         this.ownDeflate = ownDeflate

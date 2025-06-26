@@ -17,7 +17,7 @@ package zlib4cj
 public open class Stream {
 
     /* Input buffer */
-    protected var next_in: Array<UInt8> = Array<UInt8>()
+    protected var next_in: Array<UInt8> = NULL_ARR_UINT8
 
     /* Read cursor in next_in */
     protected var pos_in: Int64 = 0
@@ -29,7 +29,7 @@ public open class Stream {
     protected var total_in: Int64 = 0
 
     /* Output buffer */
-    protected var next_out: Array<UInt8> = Array<UInt8>()
+    protected var next_out: Array<UInt8> = NULL_ARR_UINT8
 
     /* Write Cursor in next_out */
     protected var pos_out: Int64 = 0

@@ -304,6 +304,13 @@ let DEFLATE = 0
 let ZLIB = 1
 let GZIP = 2
 
+let NULL_ARR_UINT8 = Array<UInt8>()
+let NULL_ARR_UINT16 = Array<UInt16>()
+let NULL_ARR_UINT32 = Array<UInt32>()
+let NULL_ARR_CTData = Array<CTData>()
+let NULL_ARR_Code = Array<Code>()
+let DEFAULT_CRC32 = crc32(0, NULL_ARR_UINT8, 0, 0)
+let DEFAULT_ADLER32 = adler32(0, NULL_ARR_UINT8, 0, 0)
 
 class Zlib4cjException <: Exception {
     public init(message: String) {
@@ -320,22 +327,22 @@ class Zlib4cjException <: Exception {
 }
 
 public class GZIPHeader {
-    var text: Int32
-    var fhcrc: Bool
-    var time: Int64
-    var xflags: Int32
-    var os: Int32
-    var extra: ?Array<Byte>
-    var extra_len: UInt32
-    var extra_max: UInt32
-    var name: ?Array<Byte>
-    var name_max: UInt32
-    var comment: ?Array<Byte>
-    var comm_max: UInt32
-    var hcrc: Int32
-    var crc: Int64
-    var done: Int64
-    var mtime: Int64
+    public var text: Int32
+    public var fhcrc: Bool
+    public var time: Int64
+    public var xflags: Int32
+    public var os: Int32
+    public var extra: ?Array<Byte>
+    public var extra_len: UInt32
+    public var extra_max: UInt32
+    public var name: ?Array<Byte>
+    public var name_max: UInt32
+    public var comment: ?Array<Byte>
+    public var comm_max: UInt32
+    public var hcrc: Int32
+    public var crc: Int64
+    public var done: Int64
+    public var mtime: Int64
 
     public init() {
         this.text = 0
