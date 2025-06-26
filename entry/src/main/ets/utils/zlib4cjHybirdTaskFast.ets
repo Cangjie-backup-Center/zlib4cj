@@ -2,7 +2,7 @@
 import { PerformanceResults, PerformanceResultsLP } from './TaskUtil'
 import  "@ohos.util"
 
-import { zlib_cj } from '@cangjie-tpc/zlib4cj';  //deflater, gzip, zlib
+// import { zlib_cj } from '@cangjie-tpc/zlib4cj';  //deflater, gzip, zlib
 import { zlib4cj } from '@cangjie-tpc/zlib4cj';
 
 
@@ -78,6 +78,7 @@ function readRawFile(fileName: string, context: Context): Uint8Array {
 
 }
 
+/*
 @Concurrent
 export async function FastDeflaterOutputStreamTestTask(inputData: Uint8Array): Promise<CompressResultLP> {
   const results: PerformanceResultsLP = {
@@ -352,6 +353,7 @@ export async function FastUnZlibInputStreamTestTask(inputData: Uint8Array): Prom
 
   return results
 }
+*/
 
 
 

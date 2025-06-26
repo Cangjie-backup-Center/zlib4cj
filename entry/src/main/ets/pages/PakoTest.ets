@@ -249,7 +249,7 @@ struct deflateDemo {
   ungzipTest() {
     let array = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     // let ungzipTestData:pako.DeflateOptions = { gzip: true, level: 9 };
-    let gzip: Uint8Array | undefined = zlib4cj.gzip(array, 9);
+    let gzip: Uint8Array | undefined = zlib4cj.gzip(array, {level: 9});
     let ungzip: string | Uint8Array | undefined = zlib4cj.ungzip(gzip);
     this.ungzip1 = ungzip?.toString();
     let result: Boolean = (ungzip?.toString() === array.toString());

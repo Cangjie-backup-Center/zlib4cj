@@ -82,7 +82,7 @@ export async function pakoDeflateTestTask(inputData: Uint8Array): Promise<Compre
 
   // 测试 deflate
   const deflateStart = Date.now()
-  const deflated = zlib4cj.deflateRaw(inputData)
+  const deflated = zlib4cj.deflateRaw(inputData, {level: 9})
   results.deflate.time = Date.now() - deflateStart
   results.deflate.ratio = (deflated.length / inputData.length) * 100
 

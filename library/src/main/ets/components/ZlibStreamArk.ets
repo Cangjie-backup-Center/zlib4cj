@@ -1,201 +1,299 @@
-
-import hilog from '@ohos.hilog';
-
-import { requireCJLib } from "libark_interop_loader.so";
+import { CompressStreamArkts, DecompressStreamArkts, FastCompressArkts, FastDeCompressArkts } from './zlib4cj_ark'
 import { fileIo } from '@kit.CoreFileKit';
-// import { register_hsp_api } from 'cjhyapiregister';
 
-import {
-  zlib4cj
-} from "./Zlib4cjArk";
+const prefixPath = "/data/storage/el2/base/haps/entry/temp/"
 
-
-
-// register_hsp_api()
-
-
-namespace zlib_cj {
-
-  export function deflaterOut(data: Uint8Array, level?: number | undefined): Uint8Array {
-    let deflaterpout = new zlib4cj.DeflaterOutputStream4cj(level);
-    deflaterpout.push(data)
-    deflaterpout.onEnd(0)
-    return deflaterpout.result;
-  }
-
-  export function gzipOut(data: Uint8Array, level?: number | undefined): Uint8Array {
-    //let deflaterpout = new zlib4cj.FastDeflaterOutputStream4cj(level ?? 6);
-    let gzippout = new zlib4cj.GzipOutputStream4cj(level);
-    gzippout.push(data)
-    gzippout.onEnd(0)
-    return gzippout.result;
-  }
-
-  export function zlibOut(data: Uint8Array, level?: number | undefined): Uint8Array {
-    //let deflaterpout = new zlib4cj.FastDeflaterOutputStream4cj(level ?? 6);
-    let zlibout = new zlib4cj.ZlibOutputStream4cj(level);
-    zlibout.push(data)
-    zlibout.onEnd(0)
-    return zlibout.result;
-  }
-
-
-  export function deflaterIn(data: Uint8Array, level?: number | undefined): Uint8Array {
-    let deflaterin = new zlib4cj.DeflaterInputStream4cj(data, level);
-    let data2 = deflaterin.pushOnce()
-    deflaterin.onEnd(0)
-    return data2;
-  }
-
-  export function gzipIn(data: Uint8Array, level?: number | undefined): Uint8Array {
-    let gzipin = new zlib4cj.GzipInputStream4cj(data, level);
-    let data2 = gzipin.pushOnce()
-    gzipin.onEnd(0)
-    return data2;
-  }
-
-  export function zlibIn(data: Uint8Array, level?: number | undefined): Uint8Array {
-    let zlibin = new zlib4cj.ZlibInputStream4cj(data, level);
-    let data2 = zlibin.pushOnce();
-    zlibin.onEnd(0)
-    return data2;
-  }
-
-  //--------------------------------------------------------------------------------------
-  export function inflaterOut(data: Uint8Array): Uint8Array {
-    let inflaterout = new zlib4cj.InflaterOutputStream4cj();
-    inflaterout.push(data)
-    inflaterout.onEnd(0)
-    return inflaterout.result;
-  }
-
-  export function ungzipOut(data: Uint8Array): Uint8Array {
-    let ungzippout = new zlib4cj.UnGzipOutputStream4cj();
-    ungzippout.push(data)
-    ungzippout.onEnd(0)
-    return ungzippout.result;
-  }
-
-  export function unzlibOut(data: Uint8Array): Uint8Array {
-    let unzlibout = new zlib4cj.UnZlibOutputStream4cj();
-    unzlibout.push(data)
-    unzlibout.onEnd(0)
-    return unzlibout.result;
-  }
-
-
-  export function inflaterIn(data: Uint8Array): Uint8Array {
-    let inflaterin = new zlib4cj.InflaterInputStream4cj(data);
-    let data2 = inflaterin.pushOnce()
-    inflaterin.onEnd(0)
-    return data2;
-  }
-
-  export function ungzipIn(data: Uint8Array): Uint8Array {
-    let ungzipin = new zlib4cj.UnGzipInputStream4cj(data);
-    let data2 = ungzipin.pushOnce()
-    ungzipin.onEnd(0)
-    return data2;
-  }
-
-  export function unzlibIn(data: Uint8Array): Uint8Array {
-    let unzlibin = new zlib4cj.UnZlibInputStream4cj(data);
-    let data2 = unzlibin.pushOnce();
-    unzlibin.onEnd(0)
-    return data2;
-  }
-
-  //--------------------------------------------------------------------------------------
-  //--------------------------------------------------------------------------------------
-
-  export function deflaterOutFast(data: Uint8Array, level?: number | undefined): Uint8Array {
-    //let deflaterpout = new zlib4cj.FastDeflaterOutputStream4cj(level ?? 6);
-    let deflaterout = new zlib4cj.FastDeflaterOutputStream4cj(level);
-    deflaterout.push(data)
-    deflaterout.onEnd(0)
-    return deflaterout.result;
-  }
-
-  export function gzipOutFast(data: Uint8Array, level?: number | undefined): Uint8Array {
-    //let deflaterpout = new zlib4cj.FastDeflaterOutputStream4cj(level ?? 6);
-    let gzipout = new zlib4cj.FastGzipOutputStream4cj(level);
-    gzipout.push(data)
-    gzipout.onEnd(0)
-    return gzipout.result;
-  }
-
-  export function zlibOutFast(data: Uint8Array, level?: number | undefined): Uint8Array {
-    //let deflaterpout = new zlib4cj.FastDeflaterOutputStream4cj(level ?? 6);
-    let zlibout = new zlib4cj.FastZlibOutputStream4cj(level);
-    zlibout.push(data)
-    zlibout.onEnd(0)
-    return zlibout.result;
-  }
-
-  export function deflaterInFast(data: Uint8Array, level?: number | undefined): Uint8Array {
-    let deflaterin = new zlib4cj.FastDeflaterInputStream4cj(level);
-    deflaterin.push(data)
-    deflaterin.onEnd(0)
-    return deflaterin.result;
-  }
-
-  export function gzipInFast(data: Uint8Array, level?: number | undefined): Uint8Array {
-    let gzipin = new zlib4cj.FastGzipInputStream4cj(level);
-    gzipin.push(data)
-    gzipin.onEnd(0)
-    return gzipin.result;
-  }
-
-  export function zlibInFast(data: Uint8Array, level?: number | undefined): Uint8Array {
-    let zlibin = new zlib4cj.FastZlibInputStream4cj(level);
-    zlibin.push(data)
-    zlibin.onEnd(0)
-    return zlibin.result;
-  }
-
-  //--------------------------------------------------------------------------------------
-  export function inflaterOutFast(data: Uint8Array): Uint8Array {
-    let inflaterout = new zlib4cj.FastInflaterOutputStream4cj();
-    inflaterout.push(data)
-    inflaterout.onEnd(0)
-    return inflaterout.result;
-  }
-
-  export function ungzipOutFast(data: Uint8Array): Uint8Array {
-    let ungzipout = new zlib4cj.FastUnGzipOutputStream4cj();
-    ungzipout.push(data)
-    ungzipout.onEnd(0)
-    return ungzipout.result;
-  }
-
-  export function unzlibOutFast(data: Uint8Array): Uint8Array {
-    let unzlibout = new zlib4cj.FastUnZlibOutputStream4cj();
-    unzlibout.push(data)
-    unzlibout.onEnd(0)
-    return unzlibout.result;
-  }
-
-  export function inflaterInFast(data: Uint8Array): Uint8Array {
-    let inflaterin = new zlib4cj.FastInflaterInputStream4cj();
-    inflaterin.push(data)
-    inflaterin.onEnd(0)
-    return inflaterin.result;
-  }
-
-  export function ungzipInFast(data: Uint8Array): Uint8Array {
-    let ungzipin = new zlib4cj.FastUnGzipInputStream4cj();
-    ungzipin.push(data)
-    ungzipin.onEnd(0)
-    return ungzipin.result;
-  }
-
-  export function unzlibInFast(data: Uint8Array): Uint8Array {
-    let unzlibin = new zlib4cj.FastUnZlibInputStream4cj();
-    unzlibin.push(data)
-    unzlibin.onEnd(0)
-    return unzlibin.result;
-  }
-
+function readFileToBuffer(filePath: string): ArrayBuffer {
+    const file = fileIo.openSync(filePath, fileIo.OpenMode.READ_ONLY);
+    const size = fileIo.statSync(filePath).size;
+    const buffer = new ArrayBuffer(size);
+    fileIo.readSync(file.fd, buffer);
+    fileIo.closeSync(file.fd);
+    return buffer;
 }
 
-export { zlib_cj };
+const CJ_ARRAY_SIZE_COMPRESS = 4096;
+const CJ_ARRAY_SIZE_UNCOMPRESS = 2048;
+
+export class FastCompress {
+    cj_ptr: FastCompressArkts
+    writer: fileIo.File
+    result: Uint8Array
+    inputStr: string
+    outStr: string
+    public constructor(ptr: FastCompressArkts) {
+        this.cj_ptr = ptr
+        let name = this.cj_ptr.getRandomString()
+        this.inputStr = prefixPath + name
+        this.outStr = prefixPath + name + ".temp"
+        this.writer = fileIo.openSync(this.inputStr, fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE);
+        this.result = new Uint8Array
+    }
+
+    public setDict(dict: Uint8Array): void {
+        this.cj_ptr.setDictionary(dict)
+    }
+
+    public push(data: Uint8Array): boolean {
+        fileIo.writeSync(this.writer?.fd, data.buffer); // buffer.from(data.buffer).toString();
+        return false
+    }
+
+    public setDictionary(dict:ArrayBuffer): void{
+        this.cj_ptr.setDictionary(dict)
+    }
+
+    public finish(): void {
+        try {
+            fileIo.closeSync(this.writer?.fd);
+            this.cj_ptr.execute()
+            let buffer: ArrayBuffer = readFileToBuffer(this.outStr);
+            this.result = new Uint8Array(buffer)
+        } finally {
+            this.cj_ptr.finish()
+        }
+    }
+}
+
+export class FastDecompress {
+    cj_ptr: FastDeCompressArkts
+    writer: fileIo.File
+    result: Uint8Array
+    inputStr: string
+    outStr: string
+    public constructor(ptr: FastDeCompressArkts) {
+        this.cj_ptr = ptr
+        let name = this.cj_ptr.getRandomString()
+        this.inputStr = prefixPath + name
+        this.outStr = prefixPath + name + ".temp"
+        this.writer = fileIo.openSync(this.inputStr, fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE);
+        this.result = new Uint8Array
+    }
+
+    public setDictionary(dict: Uint8Array): void {
+        this.cj_ptr.setDictionary(dict)
+    }
+
+    public push(data: Uint8Array): boolean {
+        fileIo.writeSync(this.writer?.fd, data.buffer); // buffer.from(data.buffer).toString();
+        return false
+    }
+
+    public finish(): void {
+        try {
+            fileIo.closeSync(this.writer?.fd);
+            this.cj_ptr.execute()
+            let buffer: ArrayBuffer = readFileToBuffer(this.outStr);
+            this.result = new Uint8Array(buffer)
+        } finally {
+            this.cj_ptr.finish()
+        }
+    }
+}
+
+export class CompressStream {
+    cj_ptr: CompressStreamArkts
+    err: number;
+    msg: string;
+    result: Uint8Array
+    resultArr: Uint8Array[]
+
+    public constructor(ptr: CompressStreamArkts) {
+        this.cj_ptr = ptr
+        this.err = 0
+        this.msg = ''
+        this.result = new Uint8Array;
+        this.resultArr = []
+    }
+
+    mergeArrayBuffers(): void {
+        let total_size = 0
+        for (let index = 0; index < this.resultArr.length; index++) {
+            total_size += this.resultArr[index].byteLength;
+        }
+        this.result = new Uint8Array(total_size);
+        let off = 0
+        for (let index = 0; index < this.resultArr.length; index++) {
+            for (let i = 0; i < this.resultArr[index].byteLength; i++, off++) {
+                this.result[off] = this.resultArr[index][i]
+            }
+        }
+    }
+
+    public setDictionary(dict:Uint8Array): void{
+        this.cj_ptr.setDictionary(dict)
+    }
+
+    public finish(): void {
+        this.cj_ptr.flush()
+        while (true) {
+            let temp: ArrayBuffer = this.cj_ptr.getOutputBytes()
+            if (temp.byteLength > 0) {
+                this.resultArr.push(new Uint8Array(temp).slice())
+            } else {
+                if (this.cj_ptr.getRemainLength() <= 0) {
+                    break
+                }
+            }
+        }
+        this.cj_ptr.close()
+        while (true) {
+            let temp: ArrayBuffer = this.cj_ptr.getOutputBytes()
+            if (temp.byteLength > 0) {
+                this.resultArr.push(new Uint8Array(temp).slice())
+            } else {
+                if (this.cj_ptr.getRemainLength() <= 0) {
+                    break
+                }
+            }
+        }
+        this.mergeArrayBuffers()
+        this.resultArr = []
+        this.cj_ptr.clear()
+        this.err = this.cj_ptr.getErrorCode()
+    }
+
+    public push(data: Uint8Array): void {
+        try {
+            if (data.byteLength > CJ_ARRAY_SIZE_COMPRESS) {
+                let off = 0
+                let end = 0
+                while (off < data.byteLength) {
+                    end = CJ_ARRAY_SIZE_COMPRESS + off
+                    end = end > data.byteLength ? data.byteLength : end
+                    this.cj_ptr.write(data.slice(off, end))
+                    off = end
+                    while (true) {
+                        let temp: ArrayBuffer = this.cj_ptr.getOutputBytes()
+                        if (temp.byteLength > 0) {
+                            this.resultArr.push(new Uint8Array(temp).slice())
+                        } else {
+                            if (this.cj_ptr.getRemainLength() <= 0) {
+                                break
+                            }
+                        }
+                    }
+                }
+            } else {
+                this.cj_ptr.write(data)
+                while (true) {
+                    let temp: ArrayBuffer = this.cj_ptr.getOutputBytes()
+                    if (temp.byteLength > 0) {
+                        this.resultArr.push(new Uint8Array(temp).slice())
+                    } else {
+                        if (this.cj_ptr.getRemainLength() <= 0) {
+                            break
+                        }
+                    }
+                }
+            }
+        } catch (e) {
+
+        }
+        this.err = this.cj_ptr.getErrorCode()
+    }
+}
+
+export class DecompressStream {
+    cj_ptr: DecompressStreamArkts
+    public err: number;
+    msg: string;
+    result: Uint8Array
+    resultArr: Uint8Array[]
+
+    public constructor(ptr: DecompressStreamArkts) {
+        this.cj_ptr = ptr
+        this.err = 0
+        this.msg = ''
+        this.result = new Uint8Array;
+        this.resultArr = []
+    }
+
+    mergeArrayBuffers(): void {
+        let total_size = 0
+
+        for (let index = 0; index < this.resultArr.length; index++) {
+            total_size += this.resultArr[index].byteLength;
+        }
+        this.result = new Uint8Array(total_size);
+        let off = 0
+        for (let index = 0; index < this.resultArr.length; index++) {
+            for (let i = 0; i < this.resultArr[index].byteLength; i++, off++) {
+                this.result[off] = this.resultArr[index][i]
+            }
+        }
+    }
+
+    public setDictionary(dict:ArrayBuffer): void{
+        this.cj_ptr.setDictionary(dict)
+    }
+
+    public finish(): void {
+        this.cj_ptr.flush()
+        while (true) {
+            let temp: ArrayBuffer = this.cj_ptr.getOutputBytes()
+            if (temp.byteLength > 0) {
+                this.resultArr.push(new Uint8Array(temp).slice())
+            } else {
+                if (this.cj_ptr.getRemainLength() <= 0) {
+                    break
+                }
+            }
+        }
+        this.cj_ptr.close()
+        while (true) {
+            let temp: ArrayBuffer = this.cj_ptr.getOutputBytes()
+            if (temp.byteLength > 0) {
+                this.resultArr.push(new Uint8Array(temp).slice())
+            } else {
+                if (this.cj_ptr.getRemainLength() <= 0) {
+                    break
+                }
+            }
+        }
+        this.mergeArrayBuffers()
+        this.resultArr = []
+        this.cj_ptr.clear()
+        this.err = this.cj_ptr.getErrorCode()
+    }
+
+    public push(data: Uint8Array): void {
+        try {
+            if (data.byteLength > CJ_ARRAY_SIZE_UNCOMPRESS) {
+                let off = 0
+                let end = 0
+                while (off < data.byteLength) {
+                    end = CJ_ARRAY_SIZE_UNCOMPRESS + off
+                    end = end > data.byteLength ? data.byteLength : end
+                    this.cj_ptr.write(data.slice(off, end))
+                    off = end
+                    while (true) {
+                        let temp: ArrayBuffer = this.cj_ptr.getOutputBytes()
+                        if (temp.byteLength > 0) {
+                            this.resultArr.push(new Uint8Array(temp).slice())
+                        } else {
+                            if (this.cj_ptr.getRemainLength() <= 0) {
+                                break
+                            }
+                        }
+                    }
+                }
+            } else {
+                this.cj_ptr.write(data)
+                while (true) {
+                    let temp: ArrayBuffer = this.cj_ptr.getOutputBytes()
+                    if (temp.byteLength > 0) {
+                        this.resultArr.push(new Uint8Array(temp).slice())
+                    } else {
+                        if (this.cj_ptr.getRemainLength() <= 0) {
+                            break
+                        }
+                    }
+                }
+            }
+        } catch (e) {
+
+        }
+        this.err = this.cj_ptr.getErrorCode()
+    }
+}

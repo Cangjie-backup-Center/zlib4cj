@@ -11,7 +11,9 @@ package zlib4cj
 
 import std.collection.*
 
-/* Return values of the deflate and inflate functions */
+/* Return codes for the compression/decompression functions. Negative values
+ * are errors, positive values are used for special but normal events.
+ */
 public let Z_OK           :Int32 =  0
 public let Z_STREAM_END   :Int32 =  1
 public let Z_NEED_DICT    :Int32 =  2
@@ -274,10 +276,22 @@ public func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int64)
     var len: Int64 = length
     while (len >= 8) {
         len -= 8
-        for(_ in 0..8) {
-            crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
-            startpos++
-        }
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
     }
     while (len > 0) {
         len--
@@ -292,9 +306,16 @@ let DEFLATE = 0
 let ZLIB = 1
 let GZIP = 2
 
+let NULL_ARR_UINT8 = Array<UInt8>()
+let NULL_ARR_UINT16 = Array<UInt16>()
+let NULL_ARR_UINT32 = Array<UInt32>()
+let NULL_ARR_CTData = Array<CTData>()
+let NULL_ARR_Code = Array<Code>()
+let DEFAULT_CRC32 = crc32(0, NULL_ARR_UINT8, 0, 0)
+let DEFAULT_ADLER32 = adler32(0, NULL_ARR_UINT8, 0, 0)
 
-class Zlib4cjException <: Exception {
-    public init(message: String) {
+public class Zlib4cjException <: Exception {
+    init(message: String) {
         super(message)
     }
 
@@ -306,3 +327,40 @@ class Zlib4cjException <: Exception {
         }
     }
 }
+
+/*
+  gzip header information passed to and from zlib routines.  See RFC 1952
+  for more details on the meanings of these fields.
+*/
+public class GZIPHeader {
+    public var text: Int32              /* true if compressed data believed to be text */
+    public var time: Int64              /* modification time */
+    public var xflags: Int32            /* extra flags (not used when writing a gzip file) */
+    public var os: Int32                /* operating system */
+    public var extra: ?Array<Byte>      /* pointer to extra field or Z_NULL if none */
+    public var extra_len: UInt32        /* pointer to extra size field or Z_NULL if none */
+    public var extra_max: UInt32        /* space at extra (only when reading header) */
+    public var name: ?Array<Byte>       /* pointer to zero-terminated file name or Z_NULL */
+    public var name_max: UInt32         /* space at name (only when reading header) */
+    public var comment: ?Array<Byte>    /* pointer to zero-terminated comment or Z_NULL */
+    public var comm_max: UInt32         /* space at comment (only when reading header) */
+    public var hcrc: Int32              /* true if there was or will be a header crc */
+    public var done: Int64              /* true when done reading gzip header (not used when writing a gzip file) */
+
+    public init() {
+        this.text = 0
+        this.time = 0
+        this.xflags = 0
+        this.os = 255
+        this.extra = None
+        this.extra_len = 0
+        this.extra_max = 0
+        this.name = None
+        this.name_max = 0
+        this.comment = None
+        this.comm_max = 0
+        this.hcrc = 0
+        this.done = 0
+    }
+}
+

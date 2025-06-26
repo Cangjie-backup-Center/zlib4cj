@@ -90,9 +90,8 @@ export async function DeflaterOutputStreamTestTask(inputData: Uint8Array): Promi
   // 测试 DEFLATEInputStream
   const deflateStart = Date.now()
   //const deflated = zlib4cj.deflateRaw(inputData)
-  let gcj = new zlib4cj.DeflaterOutputStream4cj();
-  gcj.push(inputData)
-  gcj.onEnd(1)
+  let gcj = new zlib4cj.Deflate();
+  gcj.push(inputData, true)
 
   results.deflate.time = Date.now() - deflateStart
   results.deflate.ratio = (gcj.result.length / inputData.length) * 100
@@ -116,9 +115,8 @@ export async function GzipOutputStreamTestTask(inputData: Uint8Array): Promise<C
 
   // 测试 DEFLATEInputStream
   const deflateStart = Date.now()
-  let gcj = new zlib4cj.GzipOutputStream4cj();
-  gcj.push(inputData)
-  gcj.onEnd(1)
+  let gcj = new zlib4cj.Deflate({type: zlib4cj.WrapType.GZIP});
+  gcj.push(inputData, true)
 
   results.gzip.time = Date.now() - deflateStart
   results.gzip.ratio = (gcj.result.length / inputData.length) * 100
@@ -141,9 +139,8 @@ export async function ZlibOutputStreamTestTask(inputData: Uint8Array): Promise<C
   }
 
   const deflateStart = Date.now()
-  let gcj = new zlib4cj.ZlibOutputStream4cj();
-  gcj.push(inputData)
-  gcj.onEnd(1)
+  let gcj = new zlib4cj.Deflate({type: zlib4cj.WrapType.DEFLATE});
+  gcj.push(inputData, true)
 
   results.zlib.time = Date.now() - deflateStart
   results.zlib.ratio = (gcj.result.length / inputData.length) * 100
@@ -168,17 +165,14 @@ export async function DeflaterInputStreamTestTask(inputData: Uint8Array): Promis
 
   // 测试 DEFLATEInputStream
   const deflateStart = Date.now()
-  let gcj = new zlib4cj.DeflaterInputStream4cj(inputData);
-  let data2 = gcj.pushOnce();
-
-  gcj.onEnd(1)
-
+  let gcj = new zlib4cj.Deflate({type: zlib4cj.WrapType.DEFLATE_RAW});
+  gcj.push(inputData, true);
   results.deflate.time = Date.now() - deflateStart
-  results.deflate.ratio = (data2.byteLength / inputData.length) * 100
+  results.deflate.ratio = (gcj.result.byteLength / inputData.length) * 100
 
   return {
     results,
-    compressedData: data2
+    compressedData: gcj.result
   }
 }
 
@@ -195,17 +189,14 @@ export async function GzipInputStreamTestTask(inputData: Uint8Array): Promise<Co
 
   // 测试 DEFLATEInputStream
   const deflateStart = Date.now()
-  let gcj = new zlib4cj.GzipInputStream4cj(inputData);
-  let data2 = gcj.pushOnce();
-
-  gcj.onEnd(1)
-
+  let gcj = new zlib4cj.Deflate({type: zlib4cj.WrapType.GZIP});
+  gcj.push(inputData, true);
   results.gzip.time = Date.now() - deflateStart
-  results.gzip.ratio = (data2.byteLength / inputData.length) * 100
+  results.gzip.ratio = (gcj.result.byteLength / inputData.length) * 100
 
   return {
     results,
-    compressedData: data2
+    compressedData: gcj.result
   }
 }
 
@@ -222,17 +213,16 @@ export async function ZlibInputStreamTestTask(inputData: Uint8Array): Promise<Co
 
   // 测试 DEFLATEInputStream
   const deflateStart = Date.now()
-  let gcj = new zlib4cj.ZlibInputStream4cj(inputData);
-  let data2 = gcj.pushOnce();
+  let gcj = new zlib4cj.Deflate({type: zlib4cj.WrapType.DEFLATE});
+  gcj.push(inputData, true);
 
-  gcj.onEnd(1)
 
   results.zlib.time = Date.now() - deflateStart
-  results.zlib.ratio = (data2.byteLength / inputData.length) * 100
+  results.zlib.ratio = (gcj.result.byteLength / inputData.length) * 100
 
   return {
     results,
-    compressedData: data2
+    compressedData: gcj.result
   }
 }
 
@@ -253,9 +243,8 @@ export async function InflaterOutputStreamTestTask(inputData: Uint8Array): Promi
 
   // 测试 DEFLATEInputStream
   const deflateStart = Date.now()
-  let gcj = new zlib4cj.InflaterOutputStream4cj();
-  gcj.push(inputData)
-  gcj.onEnd(1)
+  let gcj = new zlib4cj.Inflate({type: zlib4cj.WrapType.DEFLATE_RAW});
+  gcj.push(inputData, true)
 
   results.inflate.time = Date.now() - deflateStart
   //results.inflate.ratio = (gcj.result.length / inputData.length) * 100
@@ -276,9 +265,8 @@ export async function UnGzipOutputStreamTestTask(inputData: Uint8Array): Promise
   }
 
   const deflateStart = Date.now()
-  let gcj = new zlib4cj.UnGzipOutputStream4cj();
-  gcj.push(inputData)
-  gcj.onEnd(1)
+  let gcj = new zlib4cj.Inflate({type: zlib4cj.WrapType.GZIP});
+  gcj.push(inputData, true)
 
   results.ungzip.time = Date.now() - deflateStart
   //results.ungzip.ratio = (gcj.result.length / inputData.length) * 100
@@ -299,9 +287,8 @@ export async function UnZlibOutputStreamTestTask(inputData: Uint8Array): Promise
   }
 
   const deflateStart = Date.now()
-  let gcj = new zlib4cj.UnZlibOutputStream4cj();
-  gcj.push(inputData)
-  gcj.onEnd(1)
+  let gcj = new zlib4cj.Inflate({type: zlib4cj.WrapType.DEFLATE});
+  gcj.push(inputData, true)
 
   results.unzlib.time = Date.now() - deflateStart
   //results.unzlib.ratio = (gcj.result.length / inputData.length) * 100
@@ -323,14 +310,12 @@ export async function InflaterInputStreamTestTask(inputData: Uint8Array): Promis
   }
 
   const deflateStart = Date.now()
-  let gcj = new zlib4cj.InflaterInputStream4cj(inputData);
-  let data2 = gcj.pushOnce();
-
-  gcj.onEnd(1)
+  let gcj = new zlib4cj.Inflate({type: zlib4cj.WrapType.DEFLATE_RAW});
+  let data2 = gcj.push(inputData, true)
 
   results.inflate.time = Date.now() - deflateStart
   //results.inflate.ratio = (data2.byteLength / inputData.length) * 100
-  results.inflate.ratio = data2.byteLength
+  results.inflate.ratio = gcj.result.byteLength
 
   return results
 }
@@ -347,14 +332,12 @@ export async function UnGzipInputStreamTestTask(inputData: Uint8Array): Promise<
   }
 
   const deflateStart = Date.now()
-  let gcj = new zlib4cj.UnGzipInputStream4cj(inputData);
-  let data2 = gcj.pushOnce();
-
-  gcj.onEnd(1)
+  let gcj = new zlib4cj.Inflate({type: zlib4cj.WrapType.GZIP});
+  let data2 = gcj.push(inputData, true)
 
   results.ungzip.time = Date.now() - deflateStart
   //results.ungzip.ratio = (data2.byteLength / inputData.length) * 100
-  results.ungzip.ratio = data2.byteLength
+  results.ungzip.ratio = gcj.result.byteLength
 
   return results
 }
@@ -371,18 +354,16 @@ export async function UnZlibInputStreamTestTask(inputData: Uint8Array): Promise<
   }
 
   const deflateStart = Date.now()
-  let gcj = new zlib4cj.UnZlibInputStream4cj(inputData);
-  let data2 = gcj.pushOnce();
+  let gcj = new zlib4cj.Inflate({type: zlib4cj.WrapType.DEFLATE});
+  let data2 = gcj.push(inputData, true)
 
-  gcj.onEnd(1)
 
   results.unzlib.time = Date.now() - deflateStart
   //results.unzlib.ratio = (data2.byteLength / inputData.length) * 100
-  results.unzlib.ratio = data2.byteLength
+  results.unzlib.ratio = gcj.result.byteLength
 
     return results
 }
-
 
 
 export function WriteRawFilesTask(fileName: string, arr: Uint8Array, context: Context): boolean {

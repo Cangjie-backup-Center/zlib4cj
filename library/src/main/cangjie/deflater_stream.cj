@@ -5,17 +5,16 @@
 /**
  * @file
  *
- * Defines common constants/type/function for decompression/compression
+ * Define commonly used streaming types for compression
  */
 package zlib4cj
 
 import std.io.*
 
-open class CompressOutputStream {
+sealed abstract class CompressOutputStream <: OutputStream & Resource {
     let out : OutputStream
     let deflater: Deflate
     var buf: Array<Byte>
-    var level: UInt64
     var closed: Bool
     var syncFlush: Bool
     var ownDeflate: Bool
@@ -23,52 +22,25 @@ open class CompressOutputStream {
 
     protected var error: Int32
 
-    public init(out: OutputStream) {
-        this(out, Deflate(), DEFAULT_BUFSIZE, 6, true, true)
-    }
-
-    public init(out: OutputStream, aotuOutClose: Bool) {
-        this(out, Deflate(), DEFAULT_BUFSIZE, 6, true, aotuOutClose)
-    }
-    public init(out: OutputStream, deflater: Deflate) {
-        this(out, deflater, DEFAULT_BUFSIZE, 6, false, true)
-    }
-    public init(out: OutputStream, deflater: Deflate, level: UInt64) {
-        this(out, deflater, DEFAULT_BUFSIZE, level, false, true)
-    }
-
-    public init(out: OutputStream, deflater: Deflate, size: Int64) {
-        this(out, deflater, size, 6, false, true)
-    }
-
-    public init(out: OutputStream, deflater: Deflate, level: UInt64, size: Int64) {
-        this(out, deflater, size, level, false, true)
-    }
-
-    public init(out: OutputStream, deflater: Deflate, size: Int64, aotuOutClose: Bool) {
-        this(out, deflater, size, 6, false, aotuOutClose)
-    }
-
-    init(out: OutputStream, deflater: Deflate, size: Int64, 
-        level: UInt64, ownDeflate: Bool, aotuOutClose: Bool) {
+    protected init(out: OutputStream, deflater: Deflate, bufferSize: Int64,
+        ownDeflate: Bool, aotuOutClose: Bool) {
+        let bufsize = if (bufferSize <= 0) {
+            1024
+        } else {
+            bufferSize
+        }
         this.out = out
         this.deflater = deflater
-        this.buf = Array<Byte>(size, item: 0)
+        this.buf = Array<Byte>(bufsize, item: 0)
         this.closed = false
         this.error = 0
         this.syncFlush = false
         this.ownDeflate = ownDeflate
         this.aotuOutClose = aotuOutClose
-        this.level = if (level > 9) {
-            9
-        } else {
-            level
-        }
+        
     }
 
-    public func setDictionary(dict: Array<UInt8>): Int32 {
-        return this.deflater.setDictionary(dict)
-    }
+    public open func setDictionary(dict: Array<UInt8>): Int32
 
     public func write(buffer: Array<Byte>): Unit {
         if (this.deflater.finished) {
@@ -106,6 +78,9 @@ open class CompressOutputStream {
         }
     }
 
+    public func getErrorCode(): Int32 {
+        return this.error
+    }
     public  func flush(): Unit {
         if (this.closed) {
             return
@@ -114,7 +89,7 @@ open class CompressOutputStream {
             while (true) {
                 this.deflater.setOutBuf(this.buf)
                 this.error = this.deflater.deflate(Z_SYNC_FLUSH)
-                
+
                 let len = this.deflater.pos_out
                 if (len > 0) {
                     this.out.write(this.buf[0..len])
@@ -184,57 +159,134 @@ open class CompressOutputStream {
             }
         }
     }
+
+    public open func getTotalIn(): Int64 {
+        return this.deflater.getTotalIn()
+    }
+
+    public open func getTotalOut(): Int64 {
+        return this.deflater.getTotalOut()
+    }
+    public open func getAvailIn(): Int64 {
+        return this.deflater.avail_in
+    }
+    public open func getPositionOut(): Int64 {
+        return this.deflater.getOutDataLength()
+    }
+
+    public open func getInflater(): Deflate {
+        return this.deflater
+    }
+
+    public open func isClosed(): Bool{
+        return this.closed
+    }
 }
 
 
 public class DeflaterOutputStream <: CompressOutputStream {
-    public init(out: OutputStream) {
-        super(out)
-        this.deflater.deflateInit(Int64(this.level), -15)
+    public init(out: OutputStream, 
+                bufferSize!: Int64 = 1024,
+                level!: Int64 = 6,
+                memLevel!: UInt32 = DEF_MEM_LEVEL,
+                strategy!: UInt32 = Z_DEFAULT_STRATEGY) {
+        super(out, Deflate(), bufferSize, true, true)
+        let lev = if (level < 0 || level > 9) {
+            6
+        } else {
+            level
+        }
+        let mem = if (memLevel < 1 || memLevel > 9) {
+            DEF_MEM_LEVEL
+        } else {
+            memLevel
+        }
+        let str = if (strategy < 0 || strategy > 4) {
+            Z_DEFAULT_STRATEGY
+        } else {
+            strategy
+        }
+        this.deflater.deflateInit2(lev, -15, mem, str)
     }
-    public init(out: OutputStream, level: Int64) {
-        super(out)
-        this.deflater.deflateInit(level, -15)
+
+    public func setDictionary(dict: Array<UInt8>): Int32 {
+        return this.deflater.setDictionary(dict)
     }
 }
 
 public class GzipOutputStream <: CompressOutputStream {
-    public init(out: OutputStream) {
-        super(out)
-        this.deflater.deflateInit(Int64(this.level), 15 + 16)
+
+    public init(out: OutputStream, 
+                bufferSize!: Int64 = 1024,
+                level!: Int64 = 6,
+                memLevel!: UInt32 = DEF_MEM_LEVEL,
+                strategy!: UInt32 = Z_DEFAULT_STRATEGY) {
+        super(out, Deflate(), bufferSize, true, true)
+        let lev = if (level < 0 || level > 9) {
+            6
+        } else {
+            level
+        }
+        let mem = if (memLevel < 1 || memLevel > 9) {
+            DEF_MEM_LEVEL
+        } else {
+            memLevel
+        }
+        let str = if (strategy < 0 || strategy > 4) {
+            Z_DEFAULT_STRATEGY
+        } else {
+            strategy
+        }
+        this.deflater.deflateInit2(lev, 15 + 16, mem, str)
     }
-    public init(out: OutputStream, level: Int64) {
-        super(out)
-        this.deflater.deflateInit(level, 15 + 16)
+
+    public func setDictionary(dict: Array<UInt8>): Int32 {
+        throw Zlib4cjException("GzipOutputStream does not support setDictionary")
     }
 }
 
 public class ZlibOutputStream <: CompressOutputStream {
-    public init(out: OutputStream) {
-        super(out)
-        this.deflater.deflateInit(Int64(this.level), 15)
+    public init(out: OutputStream, 
+                bufferSize!: Int64 = 1024,
+                level!: Int64 = 6,
+                memLevel!: UInt32 = DEF_MEM_LEVEL,
+                strategy!: UInt32 = Z_DEFAULT_STRATEGY) {
+        super(out, Deflate(), bufferSize, true, true)
+        let lev = if (level < 0 || level > 9) {
+            6
+        } else {
+            level
+        }
+        let mem = if (memLevel < 1 || memLevel > 9) {
+            DEF_MEM_LEVEL
+        } else {
+            memLevel
+        }
+        let str = if (strategy < 0 || strategy > 4) {
+            Z_DEFAULT_STRATEGY
+        } else {
+            strategy
+        }
+        this.deflater.deflateInit2(lev, 15, mem, str)
     }
-    public init(out: OutputStream, level: Int64) {
-        super(out)
-        this.deflater.deflateInit(level, 15)
+
+    public func setDictionary(dict: Array<UInt8>): Int32 {
+        return this.deflater.setDictionary(dict)
     }
 }
 
-// DEFLATE zlib gzip
-
-
-public open class CompressInputStream {
+sealed abstract class CompressInputStream <: InputStream {
     let input: InputStream
     //从输入流中读取数据，存在 this.buf 中，用于后续压缩。
     var inbuf: Array<Byte>
     //let out: ByteArrayStream
     let deflater: Deflate
     var buf: Array<Byte>
-    var level: UInt64
     var closed: Bool
     var syncFlush: Bool
     var ownDeflate: Bool
     var aotuOutClose: Bool
+    var totalread: Int64
 
     //已到达基础输入流的末尾。
     private var reachEOF: Bool = false
@@ -244,56 +296,29 @@ public open class CompressInputStream {
     //需要读取的压缩好的数据长度
     var sum: Int64 = 0
 
-    public init(input: InputStream) {
-        this(input, Deflate(), DEFAULT_BUFSIZE, 6, true, true)
-    }
-
-    public init(input: InputStream, aotuOutClose: Bool) {
-        this(input, Deflate(), DEFAULT_BUFSIZE, 6, true, aotuOutClose)
-    }
-    public init(input: InputStream, deflater: Deflate) {
-        this(input, deflater, DEFAULT_BUFSIZE, 6, false, true)
-    }
-    public init(input: InputStream, deflater: Deflate, level: UInt64) {
-        this(input, deflater, DEFAULT_BUFSIZE, level, false, true)
-    }
-
-    public init(input: InputStream, deflater: Deflate, size: Int64) {
-        this(input, deflater, size, 6, false, true)
-    }
-
-    public init(input: InputStream, deflater: Deflate, level: UInt64, size: Int64) {
-        this(input, deflater, size, level, false, true)
-    }
-
-    public init(input: InputStream, deflater: Deflate, size: Int64, aotuOutClose: Bool) {
-        this(input, deflater, size, 6, false, aotuOutClose)
-    }
-
-    init(input: InputStream, deflater: Deflate, size: Int64, 
-        level: UInt64, ownDeflate: Bool, aotuOutClose: Bool) {
+    protected init(input: InputStream, deflater: Deflate, size: Int64,
+        ownDeflate: Bool, aotuOutClose: Bool) {
+        let bufsize = if (size <= 0) {
+            1024
+        } else {
+            size
+        }
         this.input = input
         //this.out = ByteArrayStream()
         this.deflater = deflater
         //从输入流中读取数据，存在 this.buf 中，用于后续压缩。
-        this.inbuf = Array<Byte>(size, item: 0)
-        this.buf = Array<Byte>()
+        this.inbuf = Array<Byte>(bufsize, item: 0)
+        this.buf = NULL_ARR_UINT8
         this.closed = false
         this.syncFlush = false
         this.ownDeflate = ownDeflate
         this.aotuOutClose = aotuOutClose
-        this.level = if (level > 9) {
-            9
-        } else {
-            level
-        }
+        this.totalread = 0
     }
 
-    public func setDictionary(dict: Array<UInt8>): Int32 {
-        return this.deflater.setDictionary(dict)
-    }
+    public func setDictionary(dict: Array<UInt8>): Int32
 
-    public func read(buffer: Array<Byte>, onceInput!: Bool = true): Int64 {
+    public func read(buffer: Array<Byte>): Int64 {
         if (this.deflater.finished) {
             return -1
         }
@@ -317,12 +342,13 @@ public open class CompressInputStream {
             var n: Int64 = 0
             if (this.deflater.avail_in <= 0) {
                 n = this.input.read(this.inbuf)
-                if (n <= 0 && onceInput) {
+                this.totalread += n
+                if (n <= 0 && this.totalread > 0) {
                     //已到达输入流的末尾
                     this.finish()
                 } else if (n > 0) {
                     this.deflater.setInBuf(this.inbuf, 0, n)
-                } else if (n <= 0 && !onceInput) {//从 arkts 流端多次向 InputStream 中写入待压缩数据
+                } else if (n <= 0) {//从 arkts 流端多次向 InputStream 中写入待压缩数据
                     return cnt
                 }
             }
@@ -340,7 +366,7 @@ public open class CompressInputStream {
                     this.deflater.resetOutBuf()
                 }
                 if (err == Z_OK) {}
-                else if (err == Z_OK && n <= 0 && !onceInput) {//从 arkts 流端多次向 InputStream 中写入待压缩数据
+                else if (err == Z_OK && n <= 0) {//从 arkts 流端多次向 InputStream 中写入待压缩数据
                     return cnt
                 }
                 else if (err == Z_STREAM_END) {
@@ -364,53 +390,17 @@ public open class CompressInputStream {
         return cnt
     }
 
-    public  func flush(): Unit {
-        if (this.closed) {
-            return
-        }
-        if (syncFlush && !deflater.finished) {
-            while (cnt < sum) {
-                this.deflater.setOutBuf(this.buf, cnt, sum - cnt)
-                let err = this.deflater.deflate(Z_SYNC_FLUSH)
-                
-                let len = this.deflater.pos_out - cnt
-                if (len > 0) {
-                    cnt += len
-                    this.deflater.resetOutBuf()
-                }
-                if (err == Z_OK) {}
-                else if (err == Z_STREAM_END) {
-                    break
-                }
-                else if (err == Z_BUF_ERROR) {
-                    if (this.deflater.avail_out <= 0 && Z_SYNC_FLUSH != Z_FINISH) {
-                        break
-                    }
-                }
-                else {
-                    throw IOException(deflater.message)
-                }
-                if (this.deflater.pos_out < this.buf.size) {
-                    break
-                }
-                if (err == Z_STREAM_END) {
-                    break
-                }
-            }
-        }
-    }
-
     public func close(): Unit {
         if (this.closed) {
             return
         }
-        this.finish()
+        // this.finish()
         if (this.ownDeflate) {
             this.deflater.deflateEnd()
         }
     }
 
-    public func finish(): Unit {
+    func finish(): Unit {
         if (this.closed) {
             return
         }
@@ -436,39 +426,117 @@ public open class CompressInputStream {
             }
         }
     }
+    
+    public open func getTotalIn(): Int64 {
+        return this.deflater.getTotalIn()
+    }
+
+    public open func getTotalOut(): Int64 {
+        return this.deflater.getTotalOut()
+    }
+    public open func getAvailIn(): Int64 {
+        return this.deflater.avail_in
+    }
+    public open func getPositionOut(): Int64 {
+        return this.deflater.getOutDataLength()
+    }
+
+    public open func getInflater(): Deflate {
+        return this.deflater
+    }
+
+    public open func isClosed(): Bool{
+        return this.closed
+    }
 }
 
-
 public class DeflaterInputStream <: CompressInputStream {
-    public init(input: InputStream) {
-        super(input)
-        this.deflater.deflateInit(Int64(this.level), -15)
+    public init(in_: InputStream, 
+                bufferSize!: Int64 = 1024,
+                level!: Int64 = 6,
+                memLevel!: UInt32 = DEF_MEM_LEVEL,
+                strategy!: UInt32 = Z_DEFAULT_STRATEGY) {
+        super(in_, Deflate(), bufferSize, true, true)
+        let lev = if (level < 0 || level > 9) {
+            6
+        } else {
+            level
+        }
+        let mem = if (memLevel < 1 || memLevel > 9) {
+            DEF_MEM_LEVEL
+        } else {
+            memLevel
+        }
+        let str = if (strategy < 0 || strategy > 4) {
+            Z_DEFAULT_STRATEGY
+        } else {
+            strategy
+        }
+        this.deflater.deflateInit2(lev, -15, mem, str)
     }
-    public init(input: InputStream, level: Int64) {
-        super(input)
-        this.deflater.deflateInit(level, -15)
+
+    public func setDictionary(dict: Array<UInt8>): Int32 {
+        return this.deflater.setDictionary(dict)
     }
 }
 
 public class GzipInputStream <: CompressInputStream {
-    public init(input: InputStream) {
-        super(input)
-        this.deflater.deflateInit(Int64(this.level), 15 + 16)
+    public init(in_: InputStream, 
+                bufferSize!: Int64 = 1024,
+                level!: Int64 = 6,
+                memLevel!: UInt32 = DEF_MEM_LEVEL,
+                strategy!: UInt32 = Z_DEFAULT_STRATEGY) {
+        super(in_, Deflate(), bufferSize, true, true)
+        let lev = if (level < 0 || level > 9) {
+            6
+        } else {
+            level
+        }
+        let mem = if (memLevel < 1 || memLevel > 9) {
+            DEF_MEM_LEVEL
+        } else {
+            memLevel
+        }
+        let str = if (strategy < 0 || strategy > 4) {
+            Z_DEFAULT_STRATEGY
+        } else {
+            strategy
+        }
+        this.deflater.deflateInit2(lev, 15 + 16, mem, str)
     }
-    public init(input: InputStream, level: Int64) {
-        super(input)
-        this.deflater.deflateInit(level, 15 + 16)
+
+    public func setDictionary(dict: Array<UInt8>): Int32 {
+        throw Zlib4cjException("GzipInputStream does not support setDictionary")
     }
 }
 
 public class ZlibInputStream <: CompressInputStream {
-    public init(input: InputStream) {
-        super(input)
-        this.deflater.deflateInit(Int64(this.level), 15)
+    public init(in_: InputStream, 
+                bufferSize!: Int64 = 1024,
+                level!: Int64 = 6,
+                memLevel!: UInt32 = DEF_MEM_LEVEL,
+                strategy!: UInt32 = Z_DEFAULT_STRATEGY) {
+        super(in_, Deflate(), bufferSize, true, true)
+        let lev = if (level < 0 || level > 9) {
+            6
+        } else {
+            level
+        }
+        let mem = if (memLevel < 1 || memLevel > 9) {
+            DEF_MEM_LEVEL
+        } else {
+            memLevel
+        }
+        let str = if (strategy < 0 || strategy > 4) {
+            Z_DEFAULT_STRATEGY
+        } else {
+            strategy
+        }
+        this.deflater.deflateInit2(lev, 15, mem, str)
     }
-    public init(input: InputStream, level: Int64) {
-        super(input)
-        this.deflater.deflateInit(level, 15)
+
+    public func setDictionary(dict: Array<UInt8>): Int32 {
+        return this.deflater.setDictionary(dict)
     }
 }
 

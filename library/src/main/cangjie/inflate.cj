@@ -187,24 +187,24 @@ public class Inflate <: Stream {
     private var wsize: UInt32 = 0
     private var whave: UInt32 = 0
     private var wnext: UInt32 = 0
-    private var window: Array<UInt8> = Array<UInt8>()
+    private var window: Array<UInt8> = NULL_ARR_UINT8
     private var hold: UInt32 = 0
     private var bits: UInt32 = 0
     private var length: UInt32 = 0
     private var offset: UInt32 = 0
     private var extra: UInt32 = 0
-    private var lencodes: Array<Code> = Array<Code>()
-    private var distcodes: Array<Code> = Array<Code>()
-    private var lendyn: Array<Code> = Array<Code>()
-    private var distdyn: Array<Code> = Array<Code>()
+    private var lencodes: Array<Code> = NULL_ARR_Code
+    private var distcodes: Array<Code> = NULL_ARR_Code
+    private var lendyn: Array<Code> = NULL_ARR_Code
+    private var distdyn: Array<Code> = NULL_ARR_Code
     private var lenbits: UInt32 = 0
     private var distbits: UInt32 = 0
     private var ncode: UInt32 = 0
     private var nlen: UInt32 = 0
     private var ndist: UInt32 = 0
     private var have: UInt32 = 0
-    private var codelens: Array<UInt16> = Array<UInt16>()
-    private var work: Array<UInt16> = Array<UInt16>()
+    private var codelens: Array<UInt16> = NULL_ARR_UINT16
+    private var work: Array<UInt16> = NULL_ARR_UINT16
     private var back: Int32 = -1
     private var was: UInt32 = 0
     private var hbuf: Array<UInt8> = Array<UInt8>(4, item: 0)
@@ -314,7 +314,7 @@ public class Inflate <: Stream {
         var len: UInt32 = 0
         var copy: Int64 = 0
         var copyfrom: Int64 = 0
-        var copybuf: Array<UInt8> = Array<UInt8>()
+        var copybuf: Array<UInt8> = NULL_ARR_UINT8
         var here: Code = Code(0,0,0)
         var link: Code = Code(0,0,0)
         var buf: Array<UInt8>
@@ -337,7 +337,7 @@ public class Inflate <: Stream {
                     if (wbits == 0) {
                         wbits = 15
                     }
-                    check = crc32(0, Array<UInt8>(), 0, 0)
+                    check = DEFAULT_CRC32
                     buf = Array<UInt8>([UInt8(hold & 0xFF), UInt8((hold >> 8) & 0xFF)])
                     check = CRC2(this.check, hold)
                     initBits()
@@ -371,7 +371,7 @@ public class Inflate <: Stream {
                 }
                 dmax = 1 << len
                 flags = 0          /* indicate zlib header */
-                check = adler32(0, Array<UInt8>(), 0, 0)
+                check = DEFAULT_ADLER32
                 adler = check
                 mode = if ((hold & 0x200) != 0) {
                     DICTID
@@ -451,7 +451,7 @@ public class Inflate <: Stream {
                     initBits()
                 } else {
                     if (let Some(v) <- head) {
-                        v.extra = Array<UInt8>()
+                        v.extra = NULL_ARR_UINT8
                     }
                 }
                 mode = EXTRA
@@ -515,7 +515,7 @@ public class Inflate <: Stream {
                     }
                 } else {
                     if (let Some(v) <- head) {
-                        v.name = Array<UInt8>()
+                        v.name = NULL_ARR_UINT8
                     }
                 }
                 length = 0
@@ -549,7 +549,7 @@ public class Inflate <: Stream {
                     }
                 } else {
                     if (let Some(v) <- head) {
-                        v.comment = Array<UInt8>()
+                        v.comment = NULL_ARR_UINT8
                     }
                 }
                 length = 0
@@ -571,7 +571,7 @@ public class Inflate <: Stream {
                     v.hcrc = (flags >> 9) & 1
                     v.done = 1
                 }
-                check = crc32(0, Array<UInt8>(), 0, 0)
+                check = DEFAULT_CRC32
                 adler = check
                 mode = TYPE
             }
@@ -591,7 +591,7 @@ public class Inflate <: Stream {
                 if (!havedict) {
                     return Z_NEED_DICT
                 }
-                check = adler32(0, Array<UInt8>(), 0, 0)
+                check = DEFAULT_ADLER32
                 adler = check
                 mode = TYPE
             }
@@ -1143,15 +1143,15 @@ public class Inflate <: Stream {
      * @since 0.24.2
      */
     public func inflateEnd(): Int32 {
-        this.window = Array<UInt8>()
+        this.window = NULL_ARR_UINT8
         this.head = None
-        this.lencodes = Array<Code>()
-        this.distcodes = Array<Code>()
-        this.lendyn = Array<Code>()
-        this.distdyn = Array<Code>()
-        this.codelens = Array<UInt16>()
-        this.work = Array<UInt16>()
-        this.hbuf = Array<UInt8>()
+        this.lencodes = NULL_ARR_Code
+        this.distcodes = NULL_ARR_Code
+        this.lendyn = NULL_ARR_Code
+        this.distdyn = NULL_ARR_Code
+        this.codelens = NULL_ARR_UINT16
+        this.work = NULL_ARR_UINT16
+        this.hbuf = NULL_ARR_UINT8
         return Z_OK
     }
 
@@ -1176,7 +1176,7 @@ public class Inflate <: Stream {
         }
         /* check for correct dictionary identifier */
         if (mode == DICT) {
-            var dictid: UInt32 = adler32(0, Array<UInt8>(), 0, 0)
+            var dictid: UInt32 = DEFAULT_ADLER32
             dictid = adler32(dictid, dict, 0, dict.size)
             if (dictid != check) {
                 message = "dictionary data error"
@@ -1196,17 +1196,16 @@ public class Inflate <: Stream {
      *
      * @since 0.24.2
      */
-    public func getGzipHeader(gzhead: GZIPHeader): Int32 {
+    public func getGzipHeader(): ?GZIPHeader {
         if (mode < HEAD || mode > SYNC) {
-            return Z_STREAM_ERROR
+            return None
         }
         if ((this.wrap & 2) == 0) {
-            return Z_STREAM_ERROR
+            return None
         } else {
-            this.head = gzhead
-            gzhead.done = 0
+            this.head?.done = 0
+            return this.head
         }
-        return Z_OK
     }
 
     /**
@@ -1216,10 +1215,8 @@ public class Inflate <: Stream {
      *
      * @since 0.24.2
      */
+    @OverflowWrapping
     public func inflateSync(): Int32 {
-        var len: Int64
-        var buf: Array<UInt8> = Array<UInt8>()
-
         /* Checking Parameters */
         if (mode < HEAD || mode > SYNC) {
             message = erroMsg(Z_STREAM_ERROR)
@@ -1228,6 +1225,9 @@ public class Inflate <: Stream {
         if (avail_in == 0 && bits < 8) {
             return Z_BUF_ERROR
         }
+
+        var len: Int64
+        var buf: Array<UInt8> = Array<UInt8>(4, item: 0)
 
         /* if first time, start search in bit buffer */
         if (mode != SYNC) {
@@ -1377,8 +1377,8 @@ public class Inflate <: Stream {
         var extra: Array<UInt16>
         match  {
             case tabletype == TYPE_CODES =>
-                base = []
-                extra = []
+                base = NULL_ARR_UINT16
+                extra = NULL_ARR_UINT16
                 matchsym = 20
             case tabletype == TYPE_LENS =>
                 base = lbase
@@ -1551,7 +1551,7 @@ public class Inflate <: Stream {
         let last = this.avail_in - 5
         let end = this.avail_out - 257
         var copyfrom: UInt32 = 0
-        var copybuf: Array<UInt8> = Array<UInt8>()
+        var copybuf: Array<UInt8> = NULL_ARR_UINT8
         do {
             if (bits < 15) {
                 try {
@@ -1749,7 +1749,13 @@ public class Inflate <: Stream {
                 mode = BAD
                 break
             }
-        }while (pos_out < end && pos_in < last) 
+        } while (pos_out < end && pos_in < last) 
+        /* return unused bytes (on entry, bits < 8, so in won't go too far back) */
+        len = bits >> 3
+        this.pos_in -= Int64(len)
+        this.avail_in += Int64(len)
+        this.bits -= len << 3
+        this.hold &= (1 << this.bits) - 1
     }    
 
     @OverflowWrapping
@@ -1841,8 +1847,8 @@ public class Inflate <: Stream {
         head = None
         hold = 0
         bits = 0
-        lencodes = Array<Code>()
-        distcodes = Array<Code>()
+        lencodes = NULL_ARR_Code
+        distcodes = NULL_ARR_Code
         back = -1
         return Z_OK
     }

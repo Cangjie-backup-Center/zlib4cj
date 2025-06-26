@@ -6,3 +6,4 @@
 /.test
 oh-package-lock.json5
 /src/main/cangjie/cjpm.lock
+/src/main/cangjie/ark_interop_api/
