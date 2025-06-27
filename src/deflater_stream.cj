@@ -66,7 +66,7 @@ public open class CompressOutputStream <: OutputStream{
         }
     }
 
-    public func setDictionary(dict: Array<UInt8>): Int32 {
+    public open func setDictionary(dict: Array<UInt8>): Int32 {
         return this.deflater.setDictionary(dict)
     }
 
@@ -214,6 +214,9 @@ public class GzipOutputStream <: CompressOutputStream {
         super(out)
         this.deflater.deflateInit(level, 15 + 16)
     }
+    public func setDictionary(dict: Array<UInt8>): Int32 {
+        throw Zlib4cjException("GzipOutputStream does not support setDictionary")
+    }
 }
 
 public class ZlibOutputStream <: CompressOutputStream {
@@ -240,6 +243,7 @@ public open class CompressInputStream <: InputStream {
     var syncFlush: Bool
     var ownDeflate: Bool
     var aotuOutClose: Bool
+    var totalread: Int64
 
     //已到达基础输入流的末尾。
     private var reachEOF: Bool = false
@@ -292,9 +296,10 @@ public open class CompressInputStream <: InputStream {
         } else {
             level
         }
+        this.totalread = 0
     }
 
-    public func setDictionary(dict: Array<UInt8>): Int32 {
+    public open func setDictionary(dict: Array<UInt8>): Int32 {
         return this.deflater.setDictionary(dict)
     }
 
@@ -322,7 +327,8 @@ public open class CompressInputStream <: InputStream {
             var n: Int64 = 0
             if (this.deflater.avail_in <= 0) {
                 n = this.input.read(this.inbuf)
-                if (n <= 0) {
+                this.totalread += n
+                if (n <= 0 && this.totalread > 0) {
                     //已到达输入流的末尾
                     this.finish()
                 } else if (n > 0) {
@@ -464,6 +470,9 @@ public class GzipInputStream <: CompressInputStream {
     public init(input: InputStream, level: Int64) {
         super(input)
         this.deflater.deflateInit(level, 15 + 16)
+    }
+    public func setDictionary(dict: Array<UInt8>): Int32 {
+        throw Zlib4cjException("GzipInputStream does not support setDictionary")
     }
 }
 

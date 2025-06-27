@@ -1196,17 +1196,16 @@ public class Inflate <: Stream {
      *
      * @since 0.24.2
      */
-    public func getGzipHeader(gzhead: GZIPHeader): Int32 {
+    public func getGzipHeader(): ?GZIPHeader {
         if (mode < HEAD || mode > SYNC) {
-            return Z_STREAM_ERROR
+            return None
         }
         if ((this.wrap & 2) == 0) {
-            return Z_STREAM_ERROR
+            return None
         } else {
-            this.head = gzhead
-            gzhead.done = 0
+            this.head?.done = 0
+            return this.head
         }
-        return Z_OK
     }
 
     /**

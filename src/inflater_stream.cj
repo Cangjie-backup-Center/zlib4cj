@@ -359,6 +359,7 @@ public open class AutoDecompressOutputStream <: Inflater & OutputStream {
     var isAuto = false
     let autoArr = Array<Byte>(3, item: 0)
     var autoindex = 0
+    var wrap = 0
     public init(out: OutputStream) {
         this(out, unsafe { zeroValue<Inflate>()}, DEFAULT_BUFSIZE)
     }
@@ -387,14 +388,17 @@ public open class AutoDecompressOutputStream <: Inflater & OutputStream {
             }
             if (this.autoindex == 3) {
                 this.inflater = if (this.autoArr[0] == 0x1F && this.autoArr[1] == 0x8B && this.autoArr[2] == 0x08) {
+                    this.wrap = 2
                     Inflate(2)
                 } else if (
                     (this.autoArr[0] & 15) != 8 ||
                     (this.autoArr[0] >> 4) > 7 ||
                     Int64(Int64(this.autoArr[0]) << 8 | Int64(this.autoArr[1])) % 31 != 0
                 ) {
+                    wrap = 0
                     Inflate(-1)
                 } else {
+                    wrap = 1
                     Inflate(1)
                 }
                 this.isAuto = true
@@ -496,6 +500,9 @@ public open class AutoDecompressOutputStream <: Inflater & OutputStream {
         return this.error
     }
     public open func setDictionary(dict: Array<UInt8>): Unit {
+        if (this.wrap == 2) {
+            throw Zlib4cjException("setDictionary: Cannot set dictionary for gzip stream")
+        }
         this.dictArray = dict
     }
 }

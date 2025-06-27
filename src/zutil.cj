@@ -312,8 +312,8 @@ let NULL_ARR_Code = Array<Code>()
 let DEFAULT_CRC32 = crc32(0, NULL_ARR_UINT8, 0, 0)
 let DEFAULT_ADLER32 = adler32(0, NULL_ARR_UINT8, 0, 0)
 
-class Zlib4cjException <: Exception {
-    public init(message: String) {
+public class Zlib4cjException <: Exception {
+    init(message: String) {
         super(message)
     }
 
@@ -326,27 +326,27 @@ class Zlib4cjException <: Exception {
     }
 }
 
+/*
+     gzip header information passed to and from zlib routines.  See RFC 1952
+  for more details on the meanings of these fields.
+*/
 public class GZIPHeader {
-    public var text: Int32
-    public var fhcrc: Bool
-    public var time: Int64
-    public var xflags: Int32
-    public var os: Int32
-    public var extra: ?Array<Byte>
-    public var extra_len: UInt32
-    public var extra_max: UInt32
-    public var name: ?Array<Byte>
-    public var name_max: UInt32
-    public var comment: ?Array<Byte>
-    public var comm_max: UInt32
-    public var hcrc: Int32
-    public var crc: Int64
-    public var done: Int64
-    public var mtime: Int64
+    public var text: Int32              /* true if compressed data believed to be text */
+    public var time: Int64              /* modification time */
+    public var xflags: Int32            /* extra flags (not used when writing a gzip file) */
+    public var os: Int32                /* operating system */
+    public var extra: ?Array<Byte>      /* pointer to extra field or Z_NULL if none */
+    public var extra_len: UInt32        /* pointer to extra size field or Z_NULL if none */
+    public var extra_max: UInt32        /* space at extra (only when reading header) */
+    public var name: ?Array<Byte>       /* pointer to zero-terminated file name or Z_NULL */
+    public var name_max: UInt32         /* space at name (only when reading header) */
+    public var comment: ?Array<Byte>    /* pointer to zero-terminated comment or Z_NULL */
+    public var comm_max: UInt32         /* space at comment (only when reading header) */
+    public var hcrc: Int32              /* true if there was or will be a header crc */
+    public var done: Int64              /* true when done reading gzip header (not used when writing a gzip file) */
 
     public init() {
         this.text = 0
-        this.fhcrc = false
         this.time = 0
         this.xflags = 0
         this.os = 255
@@ -358,27 +358,7 @@ public class GZIPHeader {
         this.comment = None
         this.comm_max = 0
         this.hcrc = 0
-        this.crc = 0
         this.done = 0
-        this.mtime = 0
-    }
-
-    public init(text: Int32, fhcrc: Bool, time: Int64, xflags: Int32, os: Int32) {
-        this.text = text
-        this.fhcrc = fhcrc
-        this.time = time
-        this.xflags = xflags
-        this.os = os
-        this.extra = None
-        this.extra_len = 0
-        this.extra_max = 0
-        this.name = None
-        this.name_max = 0
-        this.comment = None
-        this.comm_max = 0
-        this.hcrc = 0
-        this.crc = 0
-        this.done = 0
-        this.mtime = time
     }
 }
+

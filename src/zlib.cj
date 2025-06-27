@@ -27,7 +27,7 @@ public enum ZlibType {
 
 public class Zlib {
 
-    public static func Compress(data: Array<Byte>, 
+    public static func compress(data: Array<Byte>, 
                                 wrap!: ZlibType = ZlibType.DEFLATE, 
                                 bufferSize!: Int64 = 1024,
                                 level!: Int64 = 6,
@@ -121,7 +121,7 @@ public class Zlib {
         return out.readToEnd()
     }
 
-    public static func Decompress(data: Array<Byte>, 
+    public static func uncompress(data: Array<Byte>, 
                                     wrap!: ZlibType = ZlibType.AUTO_DETECT, 
                                     bufferSize!: Int64 = 1024, 
                                     dict!: ?Array<Byte> = None): Array<Byte> {
