@@ -11,7 +11,9 @@ package zlib4cj
 
 import std.collection.*
 
-/* Return values of the deflate and inflate functions */
+/* Return codes for the compression/decompression functions. Negative values
+ * are errors, positive values are used for special but normal events.
+ */
 public let Z_OK           :Int32 =  0
 public let Z_STREAM_END   :Int32 =  1
 public let Z_NEED_DICT    :Int32 =  2
@@ -327,7 +329,7 @@ public class Zlib4cjException <: Exception {
 }
 
 /*
-     gzip header information passed to and from zlib routines.  See RFC 1952
+  gzip header information passed to and from zlib routines.  See RFC 1952
   for more details on the meanings of these fields.
 */
 public class GZIPHeader {

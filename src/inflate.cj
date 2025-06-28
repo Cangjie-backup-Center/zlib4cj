@@ -1215,10 +1215,8 @@ public class Inflate <: Stream {
      *
      * @since 0.24.2
      */
+    @OverflowWrapping
     public func inflateSync(): Int32 {
-        var len: Int64
-        var buf: Array<UInt8> = NULL_ARR_UINT8
-
         /* Checking Parameters */
         if (mode < HEAD || mode > SYNC) {
             message = erroMsg(Z_STREAM_ERROR)
@@ -1227,6 +1225,9 @@ public class Inflate <: Stream {
         if (avail_in == 0 && bits < 8) {
             return Z_BUF_ERROR
         }
+
+        var len: Int64
+        var buf: Array<UInt8> = Array<UInt8>(4, item: 0)
 
         /* if first time, start search in bit buffer */
         if (mode != SYNC) {
@@ -1376,8 +1377,8 @@ public class Inflate <: Stream {
         var extra: Array<UInt16>
         match  {
             case tabletype == TYPE_CODES =>
-                base = []
-                extra = []
+                base = NULL_ARR_UINT16
+                extra = NULL_ARR_UINT16
                 matchsym = 20
             case tabletype == TYPE_LENS =>
                 base = lbase
@@ -1748,7 +1749,13 @@ public class Inflate <: Stream {
                 mode = BAD
                 break
             }
-        }while (pos_out < end && pos_in < last) 
+        } while (pos_out < end && pos_in < last) 
+        /* return unused bytes (on entry, bits < 8, so in won't go too far back) */
+        len = bits >> 3
+        this.pos_in -= Int64(len)
+        this.avail_in += Int64(len)
+        this.bits -= len << 3
+        this.hold &= (1 << this.bits) - 1
     }    
 
     @OverflowWrapping

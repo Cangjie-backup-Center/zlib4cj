@@ -12,12 +12,6 @@ package zlib4cj
 import std.collection.*
 import std.io.*
 
-/**
- * This class Provides the overall decompression interface.
- *
- * @since 0.28.4
- */
-
 public enum ZlibType {
     | ZLIB
     | GZIP
@@ -25,6 +19,11 @@ public enum ZlibType {
     | AUTO_DETECT
 }
 
+/**
+ * This class Provides the overall decompression interface.
+ *
+ * @since 0.28.4
+ */
 public class Zlib {
 
     public static func compress(data: Array<Byte>, 
@@ -36,7 +35,7 @@ public class Zlib {
                                 dict!: ?Array<Byte> = None
                                 ): Array<Byte> {
         if (data.size == 0) {
-            return []
+            return NULL_ARR_UINT8
         }
         let lev = if (level < 0 || level > 9) {
             6
@@ -66,11 +65,15 @@ public class Zlib {
             case AUTO_DETECT => def.deflateInit2(lev, -15, mem, str)
         }
         if (let Some(v) <- dict) {
+            if (v.size == 0) {
+                throw Zlib4cjException("deflate error: dictionary is empty, but inflate need dictionary")
+            }
             if (def.setDictionary(v) != Z_OK) {
                 throw Zlib4cjException("deflate error: ${def.message}")
             }
         }
-        let out = ByteArrayStream()
+        let size = def.deflateBound(data.size)
+        let out = ByteArrayStream(size)
         var error = Z_OK
         let buffer = Array<Byte>(bufsize, item: 0)
         def.setInBuf(data)
@@ -126,7 +129,7 @@ public class Zlib {
                                     bufferSize!: Int64 = 1024, 
                                     dict!: ?Array<Byte> = None): Array<Byte> {
         if (data.size == 0) {
-            return []
+            return NULL_ARR_UINT8
         }
         let bufsize = if (bufferSize <= 0) {
             1024
@@ -164,12 +167,24 @@ public class Zlib {
                     }
                     if (error == Z_NEED_DICT) {
                         if (let Some(v) <- dict) {
+                            if (v.size == 0) {
+                                throw Zlib4cjException("inflate error: dictionary is empty, but inflate need dictionary")
+                            }
                             if (inf.setDictionary(v) != Z_OK) {
                                 throw Zlib4cjException("inflate error: ${error}, ${inf.message}")
                             }
                         } else {
                             throw Zlib4cjException("inflate error: ${error}, ${erroMsg(error)}, but no dictionary set")
                         }
+                    }
+                } else if (error == Z_DATA_ERROR) { 
+                    let syncRet = inf.inflateSync()
+                    if (syncRet == Z_OK) { // 成功找到同步点，恢复解压
+                        continue
+                    } else if (syncRet == Z_BUF_ERROR) { // 需要更多数据才能恢复
+                        break
+                    } else if (syncRet == Z_STREAM_END) { //恢复失败
+                        throw Zlib4cjException("inflate error: ${error}, ${inf.message}")
                     }
                 } else {
                     throw Zlib4cjException("inflate error: ${error}, ${inf.message}")

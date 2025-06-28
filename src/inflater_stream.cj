@@ -5,7 +5,7 @@
 /**
  * @file
  *
- * Defines common constants/type/function for decompression/compression
+ * Define commonly used streaming types for decompression
  */
 package zlib4cj
 import std.io.*
@@ -37,14 +37,17 @@ sealed abstract class Inflater <: Resource {
     }
 
     public open func getTotalIn(): Int64 {
-        return this.inflater.total_in
+        return this.inflater.getTotalIn()
     }
 
     public open func getTotalOut(): Int64 {
-        return this.inflater.total_out
+        return this.inflater.getTotalOut()
     }
     public open func getAvailIn(): Int64 {
         return this.inflater.avail_in
+    }
+    public open func getPositionOut(): Int64 {
+        return this.inflater.getOutDataLength()
     }
     public open func getAvailInArray(): Array<Byte> {
         if (this.inflater.avail_in<=0) {
@@ -128,6 +131,15 @@ public open class InflaterInputStream <: Inflater & InputStream {
                         throw Zlib4cjException("inflate error: ${error}, ${erroMsg(error)}, but no dictionary set")
                     }
                 }
+            } else if (error == Z_DATA_ERROR) { 
+                let syncRet = this.inflater.inflateSync()
+                if (syncRet == Z_OK) { // 成功找到同步点，恢复解压
+                    continue
+                } else if (syncRet == Z_BUF_ERROR) { // 需要更多数据才能恢复
+                    break
+                } else if (syncRet == Z_STREAM_END) { //恢复失败
+                    throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
+                }
             } else {
                 throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
             }
@@ -192,63 +204,57 @@ public class GunzipInputStream <: InflaterInputStream {
     }
 }
 
-public open class AutoDecompressInputStream <: InputStream & Resource {
-    protected var inflater: Inflate = unsafe { zeroValue<Inflate>()}
-    protected var hasInflater: Bool = false
-    protected var buf: Array<Byte>
-    protected var closed: Bool
-    protected var error: Int32
-    protected var closeIn: Bool
+public class AutoDecompressInputStream <: Inflater & Resource {
+    var dictArray: Array<UInt8> = NULL_ARR_UINT8
     private var input: InputStream
     private var b: Array<Byte>
-    protected var inputLimit: Int64
+    protected var inputLimit: Int64 = 0
+    protected var isAuto: Bool = false
+    var wrap = 0
 
-    public init(inputStream: InputStream) {
-        this(inputStream, DEFAULT_BUFSIZE)
+    public init(input: InputStream) {
+        this(input, unsafe { zeroValue<Inflate>()}, DEFAULT_BUFSIZE)
     }
 
-    protected init(inputStream: InputStream, bufferSize: Int64) {
-        this.buf = Array<Byte>(bufferSize, item: 0)
-        this.closed = false
-        this.error = 0
-        this.closeIn = true
+    init(input: InputStream, i: Inflate, bufferSize: Int64) {
+        super(i, bufferSize)
+        this.input = input
         this.b = Array<Byte>(bufferSize, item: 0)
-        this.input = inputStream
-        this.inputLimit = 0
     }
 
     public func setDictionary(dict: Array<UInt8>): Unit {
-        if (!this.hasInflater) {
-            throw Zlib4cjException("setDictionary: No dictionary")
+        if (this.wrap == 2) {
+            throw Zlib4cjException("setDictionary: Cannot set dictionary for gzip stream")
         }
-        if (this.inflater.setDictionary(dict) != Z_OK) {
-            throw Zlib4cjException("setDictionary: ${this.inflater.message}")
-        }
+        this.dictArray = dict
     }
 
     public func read(buffer: Array<Byte>): Int64 {
         if (error == Z_STREAM_END || closed) {
             return 0
         }
-        if (!hasInflater) {
+        if (!isAuto) {
             // Automatically detect the compression format
             let header = this.input.read(this.b[0..3])
             if (header < 2) {
                 throw IOException("Not enough data to determine compression format")
             }
             this.inflater = if (this.b[0] == 0x1F && this.b[1] == 0x8B && this.b[2] == 0x08) {
+                wrap = 2
                 Inflate(2)
             } else if (
                 (this.b[0] & 15) != 8 ||
                 (this.b[0] >> 4) > 7 ||
                 Int64(Int64(this.b[0]) << 8 | Int64(this.b[1])) % 31 != 0
             ) {
+                wrap = 0
                 Inflate(-1)
             } else {
+                wrap = 1
                 Inflate(1)
             }
             this.prefill()
-            this.hasInflater = true
+            this.isAuto = true
         }
 
         if (this.inflater.avail_in == 0) {
@@ -258,11 +264,29 @@ public open class AutoDecompressInputStream <: InputStream & Resource {
         }
 
         this.inflater.setOutBuf(buffer)
-        while(this.inflater.avail_out > 0 && this.inflater.avail_in > 0) {
-            this.error = this.inflater.inflate(Z_NO_FLUSH)
+        while(inflater.avail_out > 0 && this.inflater.avail_in > 0) {
+            this.error = inflater.inflate(Z_NO_FLUSH)
             if (error >= 0) {
                 if (error == Z_STREAM_END) {
                     break
+                }
+                if (error == Z_NEED_DICT) {
+                    if (dictArray.size > 0) {
+                        if (this.inflater.setDictionary(dictArray) != Z_OK) {
+                            throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
+                        }
+                    } else {
+                        throw Zlib4cjException("inflate error: ${error}, ${erroMsg(error)}, but no dictionary set")
+                    }
+                }
+            } else if (error == Z_DATA_ERROR) { 
+                let syncRet = this.inflater.inflateSync()
+                if (syncRet == Z_OK) { // 成功找到同步点，恢复解压
+                    continue
+                } else if (syncRet == Z_BUF_ERROR) { // 需要更多数据才能恢复
+                    break
+                } else if (syncRet == Z_STREAM_END) { //恢复失败
+                    throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
                 }
             } else {
                 throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
@@ -307,7 +331,7 @@ public open class AutoDecompressInputStream <: InputStream & Resource {
     }
 
     public func close(): Unit {
-        if (hasInflater) {
+        if (isAuto) {
             this.inflater.inflateEnd()
         }
         this.closed = true
@@ -315,21 +339,32 @@ public open class AutoDecompressInputStream <: InputStream & Resource {
     }
 
     public func getTotalIn(): Int64 {
-        if (hasInflater) {
-            return this.inflater.total_in
+        if (!this.isAuto) {
+            return 0
         }
-        return 0
+        return this.inflater.getTotalIn()
     }
 
     public func getTotalOut(): Int64 {
-        if (hasInflater) {
-            return this.inflater.total_out
+        if (!this.isAuto) {
+            return 0
         }
-        return 0
+        return this.inflater.getTotalOut()
     }
-
+    public func getAvailIn(): Int64 {
+        if (!this.isAuto) {
+            return 0
+        }
+        return this.inflater.avail_in
+    }
+    public func getPositionOut(): Int64 {
+        if (!this.isAuto) {
+            return 0
+        }
+        return this.inflater.getOutDataLength()
+    }
     public func getAvailInArray(): Array<Byte> {
-        if (!hasInflater) {
+        if (!isAuto) {
             return NULL_ARR_UINT8
         }
         if (this.inflater.avail_in<=0) {
@@ -341,18 +376,19 @@ public open class AutoDecompressInputStream <: InputStream & Resource {
     }
 
     public func getInflater(): Inflate {
-        if (!hasInflater) {
+        if (!isAuto) {
             throw Zlib4cjException("Inflater not initialized. Call read() to initialize.")
         }
         return this.inflater
     }
 
-    public open func isClosed(): Bool{
+    public func isClosed(): Bool{
         return this.closed
     }
+
 }
 
-public open class AutoDecompressOutputStream <: Inflater & OutputStream {
+public class AutoDecompressOutputStream <: Inflater & OutputStream {
     var dictArray: Array<UInt8> = NULL_ARR_UINT8
     var out : OutputStream
     protected var inputLimit: Int64 = 0
@@ -445,6 +481,15 @@ public open class AutoDecompressOutputStream <: Inflater & OutputStream {
                         throw Zlib4cjException("inflate error: ${error}, ${erroMsg(error)}, but no dictionary set")
                     }
                 }
+            } else if (error == Z_DATA_ERROR) { 
+                let syncRet = this.inflater.inflateSync()
+                if (syncRet == Z_OK) { // 成功找到同步点，恢复解压
+                    continue
+                } else if (syncRet == Z_BUF_ERROR) { // 需要更多数据才能恢复
+                    break
+                } else if (syncRet == Z_STREAM_END) { //恢复失败
+                    throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
+                }
             } else {
                 throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
             }
@@ -462,26 +507,32 @@ public open class AutoDecompressOutputStream <: Inflater & OutputStream {
         this.out.flush()
     }
 
-    public open func getTotalIn(): Int64 {
+    public func getTotalIn(): Int64 {
         if (!this.isAuto) {
             return 0
         }
-        return this.inflater.total_in
+        return this.inflater.getTotalIn()
     }
 
-    public open func getTotalOut(): Int64 {
+    public func getTotalOut(): Int64 {
         if (!this.isAuto) {
             return 0
         }
-        return this.inflater.total_out
+        return this.inflater.getTotalOut()
     }
-    public open func getAvailIn(): Int64 {
+    public func getAvailIn(): Int64 {
         if (!this.isAuto) {
             return 0
         }
         return this.inflater.avail_in
     }
-    public open func getAvailInArray(): Array<Byte> {
+    public func getPositionOut(): Int64 {
+        if (!this.isAuto) {
+            return 0
+        }
+        return this.inflater.getOutDataLength()
+    }
+    public func getAvailInArray(): Array<Byte> {
         if (this.inflater.avail_in<=0 || !this.isAuto) {
             return NULL_ARR_UINT8
         }
@@ -499,11 +550,17 @@ public open class AutoDecompressOutputStream <: Inflater & OutputStream {
     public func getErrorCode(): Int32 {
         return this.error
     }
-    public open func setDictionary(dict: Array<UInt8>): Unit {
+    public func setDictionary(dict: Array<UInt8>): Unit {
         if (this.wrap == 2) {
             throw Zlib4cjException("setDictionary: Cannot set dictionary for gzip stream")
         }
         this.dictArray = dict
+    }
+    public func getInflater(): Inflate {
+        if (!isAuto) {
+            throw Zlib4cjException("Inflater not initialized. Call read() to initialize.")
+        }
+        return this.inflater
     }
 }
 
@@ -513,6 +570,10 @@ public open class InflaterOutputStream <: Inflater & OutputStream {
     protected var inputLimit: Int64 = 0
     public init(out: OutputStream) {
         this(out, Inflate(-1), DEFAULT_BUFSIZE)
+    }
+
+    public init(out: OutputStream, bufferSize: Int64) {
+        this(out, Inflate(-1), bufferSize)
     }
 
     init(out: OutputStream, i: Inflate) {
@@ -557,6 +618,15 @@ public open class InflaterOutputStream <: Inflater & OutputStream {
                     } else {
                         throw Zlib4cjException("inflate error: ${error}, ${erroMsg(error)}, but no dictionary set")
                     }
+                }
+            } else if (error == Z_DATA_ERROR) { 
+                let syncRet = this.inflater.inflateSync()
+                if (syncRet == Z_OK) { // 成功找到同步点，恢复解压
+                    continue
+                } else if (syncRet == Z_BUF_ERROR) { // 需要更多数据才能恢复
+                    break
+                } else if (syncRet == Z_STREAM_END) { //恢复失败
+                    throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
                 }
             } else {
                 throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")

@@ -196,7 +196,7 @@ let extra_blbits: Array<UInt8> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 
 let static_l_desc = StaticTreeDesc(static_ltree, extra_lbits,  LITERALS + UInt32(1), L_CODES,  MAX_BITS)
 let static_d_desc = StaticTreeDesc(static_dtree, extra_dbits,  0,                    D_CODES,  MAX_BITS)
-let static_bl_desc = StaticTreeDesc([],          extra_blbits, 0,                    BL_CODES, MAX_BL_BITS)
+let static_bl_desc = StaticTreeDesc(NULL_ARR_CTData,          extra_blbits, 0,                    BL_CODES, MAX_BL_BITS)
 
 /**
  * This class Deflate implements the compression function.
@@ -358,42 +358,42 @@ public class Deflate <: Stream {
 
     var finished: Bool = false
 
-    public init(level: Int64) {
-        this(level, 15)
-    }
-    public init(level: Int64, wbits: Int64) {
-        this(level, wbits, false)
-    }
-    public init(level: Int64, nowrap: Bool) {
-        this(level, 15, nowrap)
-    }
+    // public init(level: Int64) {
+    //     this(level, 15)
+    // }
+    // public init(level: Int64, wbits: Int64) {
+    //     this(level, wbits, false)
+    // }
+    // public init(level: Int64, nowrap: Bool) {
+    //     this(level, 15, nowrap)
+    // }
 
-    public init(level: Int64, wbits: Int64, nowrap: Bool) {
-        this.finished = false
-        if(wbits < 9 || wbits > 15){
-            throw Exception(erroMsg(Z_STREAM_ERROR))
-        }
-        if (nowrap) {
-            this.deflateInit2(level, -wbits, DEF_MEM_LEVEL, Z_DEFAULT_STRATEGY)
-        } else {
-            this.deflateInit2(level, wbits, DEF_MEM_LEVEL, Z_DEFAULT_STRATEGY)
-        }
-    }
+    // public init(level: Int64, wbits: Int64, nowrap: Bool) {
+    //     this.finished = false
+    //     if(wbits < 9 || wbits > 15){
+    //         throw Exception(erroMsg(Z_STREAM_ERROR))
+    //     }
+    //     if (nowrap) {
+    //         this.deflateInit2(level, -wbits, DEF_MEM_LEVEL, Z_DEFAULT_STRATEGY)
+    //     } else {
+    //         this.deflateInit2(level, wbits, DEF_MEM_LEVEL, Z_DEFAULT_STRATEGY)
+    //     }
+    // }
 
-    public init(level: Int64, wbits: Int64, memlevel: UInt32) {
-        this(level, wbits, memlevel, Z_DEFAULT_STRATEGY)
-    }
+    // public init(level: Int64, wbits: Int64, memlevel: UInt32) {
+    //     this(level, wbits, memlevel, Z_DEFAULT_STRATEGY)
+    // }
 
-    public init(level: Int64, wbits: Int64, memlevel: UInt32, strategy: UInt32) {
-        this.finished = false
-        if(wbits < 9 || wbits > 15){
-            throw Exception(erroMsg(Z_STREAM_ERROR))
-        }
+    // public init(level: Int64, wbits: Int64, memlevel: UInt32, strategy: UInt32) {
+    //     this.finished = false
+    //     if(wbits < 9 || wbits > 15){
+    //         throw Exception(erroMsg(Z_STREAM_ERROR))
+    //     }
 
-        this.deflateInit2(level, wbits, memlevel, strategy)
-    }
+    //     this.deflateInit2(level, wbits, memlevel, strategy)
+    // }
 
-    init() {}
+    public init() {}
 
     // public func deflateInit(wrap!: Int64 = ZLIB, level!: UInt32 = LEVEL_DEFAULT_COMPRESSION, wbits!: UInt32 = DEF_WINDOW_BITS,
     //                         mlevel!: UInt32 = DEF_MEM_LEVEL, strategy!: UInt32 = Z_DEFAULT_STRATEGY): UInt32 {
@@ -1435,7 +1435,6 @@ public class Deflate <: Stream {
                 if (insert > strstart) {
                     insert = strstart
                 }
-                // slideHash(UInt16(w_size))
                 let off = UInt16(w_size)
                 for (i in 0..head.size) {
                     let j = head[i]
@@ -1468,17 +1467,6 @@ public class Deflate <: Stream {
                 }
             }
         } while (lookahead < MIN_LOOKAHEAD && avail_in != 0)
-    }
-
-    private func slideHash(offset: UInt16): Unit {
-        for (i in 0..head.size) {
-            let j = head[i]
-            head[i] = if (j > offset) { j - offset } else { 0 }
-        }
-        for (i in 0..prev.size) {
-            let j = prev[i]
-            prev[i] = if (j > offset) { j - offset } else { 0 }
-        }
     }
 
     private func updateHash(hash: UInt16, c: UInt8): Unit {
