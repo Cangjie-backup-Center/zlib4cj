@@ -81,6 +81,12 @@ export namespace zlib4cj {
         return compress.result;
     }
 
+    export async function deflateAsync(data: Uint8Array, opt?: DeflateFunctionOptions): Promise<Uint8Array> {
+        return new Promise((resolve) => {
+            resolve(deflate(data, opt));
+        });
+    }
+
     export function deflateRaw(data: Uint8Array, opt?: DeflateFunctionOptions): Uint8Array {
         if (data.byteLength == 0) {
             return data
@@ -99,6 +105,12 @@ export namespace zlib4cj {
         compress.push(data)
         compress.finish()
         return compress.result;
+    }
+
+    export async function deflateRawAsync(data: Uint8Array, opt?: DeflateFunctionOptions): Promise<Uint8Array> {
+        return new Promise((resolve) => {
+            resolve(deflateRaw(data, opt));
+        });
     }
 
     export function gzip(data: Uint8Array, opt?: DeflateFunctionOptions): Uint8Array {
@@ -121,6 +133,12 @@ export namespace zlib4cj {
         return compress.result;
     }
 
+    export async function gzipAsync(data: Uint8Array, opt?: DeflateFunctionOptions): Promise<Uint8Array> {
+        return new Promise((resolve) => {
+            resolve(gzip(data, opt));
+        });
+    }
+
     export function inflate(data: Uint8Array, opt?: InflateFunctionOptions): Uint8Array {
         if (data.byteLength == 0) {
             return data
@@ -133,6 +151,12 @@ export namespace zlib4cj {
         decompress.push(data)
         decompress.finish()
         return decompress.result;
+    }
+
+    export async function inflateAsync(data: Uint8Array, opt?: InflateFunctionOptions): Promise<Uint8Array> {
+        return new Promise((resolve) => {
+            resolve(inflate(data, opt));
+        });
     }
 
     export function inflateRaw(data: Uint8Array, opt?: InflateFunctionOptions): Uint8Array {
@@ -149,6 +173,12 @@ export namespace zlib4cj {
         return decompress.result;
     }
 
+    export async function inflateRawAsync(data: Uint8Array, opt?: InflateFunctionOptions): Promise<Uint8Array> {
+        return new Promise((resolve) => {
+            resolve(inflateRaw(data, opt));
+        });
+    }
+
     export function ungzip(data: Uint8Array, opt?: InflateFunctionOptions): Uint8Array {
         if (data.byteLength == 0) {
             return data
@@ -163,6 +193,11 @@ export namespace zlib4cj {
         return decompress.result;
     }
 
+    export async function ungzipAsync(data: Uint8Array, opt?: InflateFunctionOptions): Promise<Uint8Array> {
+        return new Promise((resolve) => {
+            resolve(ungzip(data, opt));
+        });
+    }
 
     export interface DeflateOptions {
         level?: -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | undefined;
