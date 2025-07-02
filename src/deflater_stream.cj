@@ -78,6 +78,10 @@ sealed abstract class CompressOutputStream <: OutputStream & Resource {
         }
     }
 
+    public func getErrorCode(): Int32 {
+        return this.error
+    }
+
     public  func flush(): Unit {
         if (this.closed) {
             return
@@ -171,7 +175,7 @@ sealed abstract class CompressOutputStream <: OutputStream & Resource {
         return this.deflater.getOutDataLength()
     }
 
-    public open func getInflater(): Deflate {
+    public open func getDeflater(): Deflate {
         return this.deflater
     }
 
@@ -182,7 +186,7 @@ sealed abstract class CompressOutputStream <: OutputStream & Resource {
 
 
 public class DeflaterOutputStream <: CompressOutputStream {
-    public init(out: OutputStream, 
+    public init(out: OutputStream,
                 bufferSize!: Int64 = 1024,
                 level!: Int64 = 6,
                 memLevel!: UInt32 = DEF_MEM_LEVEL,
@@ -213,7 +217,7 @@ public class DeflaterOutputStream <: CompressOutputStream {
 
 public class GzipOutputStream <: CompressOutputStream {
 
-    public init(out: OutputStream, 
+    public init(out: OutputStream,
                 bufferSize!: Int64 = 1024,
                 level!: Int64 = 6,
                 memLevel!: UInt32 = DEF_MEM_LEVEL,
@@ -243,7 +247,7 @@ public class GzipOutputStream <: CompressOutputStream {
 }
 
 public class ZlibOutputStream <: CompressOutputStream {
-    public init(out: OutputStream, 
+    public init(out: OutputStream,
                 bufferSize!: Int64 = 1024,
                 level!: Int64 = 6,
                 memLevel!: UInt32 = DEF_MEM_LEVEL,
@@ -423,7 +427,7 @@ sealed abstract class CompressInputStream <: InputStream {
             }
         }
     }
-    
+
     public open func getTotalIn(): Int64 {
         return this.deflater.getTotalIn()
     }
@@ -438,7 +442,7 @@ sealed abstract class CompressInputStream <: InputStream {
         return this.deflater.getOutDataLength()
     }
 
-    public open func getInflater(): Deflate {
+    public open func getDeflater(): Deflate {
         return this.deflater
     }
 
