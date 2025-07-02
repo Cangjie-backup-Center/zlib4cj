@@ -102,6 +102,7 @@ public class FastDeCompressArkts {
     let outStr: String
     var wrap: Int64
     var dict: ?Array<Byte> = None
+    var remaining: Int64 = 0
     public init(wrap: Int64) {
         this.name = GetRandomString()
         this.inputStr = "${prefixPath}${this.name}"
@@ -158,6 +159,11 @@ public class FastDeCompressArkts {
         }
         decompress.flush()
         decompress.close()
+        this.remaining = decompress.getRemaining()
+    }
+
+    public func getRemaining(): Int64 {
+        this.remaining
     }
 }
 
@@ -167,6 +173,7 @@ public class FastAutoDeCompressArkts {
     let inputStr: String
     let outStr: String
     var dict: ?Array<Byte> = None
+    var remaining: Int64 = 0
     public init() {
         this.name = GetRandomString()
         this.inputStr = "${prefixPath}${this.name}"
@@ -218,6 +225,11 @@ public class FastAutoDeCompressArkts {
         }
         decompress.flush()
         decompress.close()
+        this.remaining = decompress.getRemaining()
+    }
+
+    public func getRemaining(): Int64 {
+        this.remaining
     }
 }
 

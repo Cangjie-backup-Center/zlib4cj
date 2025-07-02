@@ -71,7 +71,9 @@ sealed abstract class Inflater <: Resource {
         return this.closed
     }
     public func getRemaining(): Int64
-
+    public func getErrorCode(): Int32 {
+        return this.error
+    }
     public open func setDictionary(dict: Array<UInt8>): Unit {
         if (this.inflater.setDictionary(dict) != Z_OK) {
             throw Zlib4cjException("setDictionary: ${this.inflater.message}")
@@ -547,9 +549,7 @@ public class AutoDecompressOutputStream <: Inflater & OutputStream {
         }
         return this.inputLimit - this.inflater.pos_in
     }
-    public func getErrorCode(): Int32 {
-        return this.error
-    }
+
     public func setDictionary(dict: Array<UInt8>): Unit {
         if (this.wrap == 2) {
             throw Zlib4cjException("setDictionary: Cannot set dictionary for gzip stream")
@@ -644,9 +644,6 @@ public open class InflaterOutputStream <: Inflater & OutputStream {
 
     public func getRemaining(): Int64 {
         return this.inputLimit - this.inflater.pos_in
-    }
-    public func getErrorCode(): Int32 {
-        return this.error
     }
     public open func setDictionary(dict: Array<UInt8>): Unit {
         if (this.inflater.setDictionary(dict) != Z_OK) {

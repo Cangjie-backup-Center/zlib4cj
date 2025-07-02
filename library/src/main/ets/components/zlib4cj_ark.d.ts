@@ -8,12 +8,14 @@ export declare class FastDeCompressArkts {
     getRandomString(): string
     setDictionary(dict:ArrayBuffer): void
     execute(): void
+    getRemaining(): number
     finish(): void
 }
 export declare class FastAutoDeCompressArkts {
     getRandomString(): string
     setDictionary(dict:ArrayBuffer): void
     execute(): void
+    getRemaining(): number
     finish(): void
 }
 

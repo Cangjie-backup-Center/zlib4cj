@@ -174,7 +174,7 @@ sealed abstract class CompressOutputStream <: OutputStream & Resource {
         return this.deflater.getOutDataLength()
     }
 
-    public open func getInflater(): Deflate {
+    public open func getDeflater(): Deflate {
         return this.deflater
     }
 
@@ -441,7 +441,7 @@ sealed abstract class CompressInputStream <: InputStream {
         return this.deflater.getOutDataLength()
     }
 
-    public open func getInflater(): Deflate {
+    public open func getDeflater(): Deflate {
         return this.deflater
     }
 

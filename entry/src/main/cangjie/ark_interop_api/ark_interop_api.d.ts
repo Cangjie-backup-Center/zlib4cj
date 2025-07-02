@@ -1,3 +1,19 @@
+export declare class FastAutoDeCompressArkts {
+    getRandomString(): string
+    finish(): void
+    setDictionary(dict: ArrayBuffer): void
+    execute(): void
+    getRemaining(): number
+}
+
+export declare class FastDeCompressArkts {
+    getRandomString(): string
+    finish(): void
+    setDictionary(dict: ArrayBuffer): void
+    execute(): void
+    getRemaining(): number
+}
+
 export declare class DecompressStreamArkts {
     setDictionary(dict: ArrayBuffer): void
     write(inBuf: ArrayBuffer): void

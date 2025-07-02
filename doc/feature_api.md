@@ -293,56 +293,12 @@ public open class CompressOutputStream  {
     /*
      * 构造函数 
      * 参数 out - 输出流
-     */
-    public init init (out: OutputStream)
-
-    /*
-     * 构造函数 
-     * 参数 out - 输出流
+     * 参数 deflater - 压缩类Deflate
+     * 参数 size - 压缩缓存大小
+     * 参数 ownDeflate - 是否是同一使用者的压缩类
      * 参数 aotuOutClose - 是否默认关闭输出流
      */
-    public init init (out: OutputStream, aotuOutClose: Bool)
-
-    /*
-     * 构造函数 
-     * 参数 out - 输出流
-     * 参数 deflater - 压缩类Deflate
-     */
-    public init init (out: OutputStream, deflater: Deflate)
-
-    /*
-     * 构造函数 
-     * 参数 out - 输出流
-     * 参数 deflater - 压缩类Deflate
-     * 参数 level - 压缩级别
-     */
-    public init init (out: OutputStream, deflater: Deflate, level: UInt64)
-
-    /*
-     * 构造函数 
-     * 参数 out - 输出流
-     * 参数 deflater - 压缩类Deflate
-     * 参数 size - 压缩缓存大小
-     */
-    public init init (out: OutputStream, deflater: Deflate, size: Int64)
-
-    /*
-     * 构造函数 
-     * 参数 out - 输出流
-     * 参数 deflater - 压缩类Deflate
-     * 参数 level - 压缩级别
-     * 参数 size - 压缩缓存大小
-     */
-    public init init (out: OutputStream, deflater: Deflate, level: UInt64, size: Int64)
-
-    /*
-     * 构造函数 
-     * 参数 out - 输出流
-     * 参数 deflater - 压缩类Deflate
-     * 参数 size - 压缩缓存大小
-     * 参数 aotuOutClose - 是否默认关闭输出流
-     */
-    public init init (out: OutputStream, deflater: Deflate, size: Int64, aotuOutClose: Bool)
+    protected init(out: OutputStream, deflater: Deflate, bufferSize: Int64, ownDeflate: Bool, aotuOutClose: Bool) 
 
     /*
      * 功能 - 设置字典, 支持deflate和zlib的字典设置, gzip不支持
@@ -373,6 +329,20 @@ public open class CompressOutputStream  {
      * 返回值 Unit - Unit 
      */
     public func close () : Unit
+    
+    /*
+     * 功能 - 获取压缩类
+     * 
+     * 返回值 Deflate - Deflate 
+     */
+    public open func getDeflater(): Deflate 
+
+    /*
+     * 功能 - 判断流是否关闭
+     * 
+     * 返回值 Bool - 关闭返回true 
+     */
+    public open func isClosed(): Bool
 
     /*
      * 功能 - 输出流完成
@@ -380,6 +350,34 @@ public open class CompressOutputStream  {
      * 返回值 Unit - Unit
      */
     public func finish () : Unit
+    
+    /*
+     * 功能 - 获取解压的总数据长度
+     * 
+     * 返回值 Int64 - 解压的总数据长度
+     */
+    public func getTotalIn () : Int64
+
+    /*
+     * 功能 - 获取已解压的总数据长度
+     * 
+     * 返回值 Int64 - 已解压的总数据长度
+     */
+    public func getTotalOut () : Int64
+
+    /*
+     * 功能 - 获取未解压的总数据长度
+     * 
+     * 返回值 Int64 - 未解压的总数据长度
+     */
+    public func getAvailIn () : Int64
+    
+    /*
+     * 功能 - 获取当前输出数组的位置
+     * 
+     * 返回值 Int64 - 获取当前输出数组的位置
+     */
+    public func getPositionOut(): Int64
 }
 
 ```
@@ -394,15 +392,16 @@ public class DeflaterOutputStream <: CompressOutputStream {
     /*
      * 构造函数 
      * 参数 out - 输出流
-     */
-    public init init (out: OutputStream)
-    
-    /*
-     * 构造函数 
+     * 参数 bufferSize - 内部缓存大小
      * 参数 level - 压缩级别
-     * 参数 out - 输出流
+     * 参数 memLevel - 内存级别
+     * 参数 strategy - 压缩策略
      */
-    public init(out: OutputStream, level: Int64)
+    public init (out: OutputStream, 
+                bufferSize!: Int64 = 1024,
+                level!: Int64 = 6,
+                memLevel!: UInt32 = DEF_MEM_LEVEL,
+                strategy!: UInt32 = Z_DEFAULT_STRATEGY)
 }
 
 ```
@@ -417,15 +416,17 @@ public class GzipOutputStream <: CompressOutputStream {
     /*
      * 构造函数 
      * 参数 out - 输出流
-     */
-    public init init (out: OutputStream)
-    
-    /*
-     * 构造函数 
+     * 参数 bufferSize - 内部缓存大小
      * 参数 level - 压缩级别
-     * 参数 out - 输出流
+     * 参数 memLevel - 内存级别
+     * 参数 strategy - 压缩策略
      */
-    public init(out: OutputStream, level: Int64)
+    public init (out: OutputStream, 
+                bufferSize!: Int64 = 1024,
+                level!: Int64 = 6,
+                memLevel!: UInt32 = DEF_MEM_LEVEL,
+                strategy!: UInt32 = Z_DEFAULT_STRATEGY)
+
 }
 
 ```
@@ -440,15 +441,16 @@ public class ZlibOutputStream <: CompressOutputStream {
     /*
      * 构造函数 
      * 参数 out - 输出流
-     */
-    public init init (out: OutputStream)    
-    
-    /*
-     * 构造函数 
+     * 参数 bufferSize - 内部缓存大小
      * 参数 level - 压缩级别
-     * 参数 out - 输出流
+     * 参数 memLevel - 内存级别
+     * 参数 strategy - 压缩策略
      */
-    public init(out: OutputStream, level: Int64)
+    public init (out: OutputStream, 
+                bufferSize!: Int64 = 1024,
+                level!: Int64 = 6,
+                memLevel!: UInt32 = DEF_MEM_LEVEL,
+                strategy!: UInt32 = Z_DEFAULT_STRATEGY)
 }
 
 ```
@@ -463,56 +465,12 @@ public open class CompressInputStream  {
     /*
      * 构造函数 
      * 参数 input - 输入流
-     */
-    public init init (input: InputStream)
-
-    /*
-     * 构造函数 
-     * 参数 input - 输入流
-     * 参数 aotuOutClose - 是否关闭输入流
-     */
-    public init init (input: InputStream, aotuOutClose: Bool)
-
-    /*
-     * 构造函数 
-     * 参数 input - 输入流
-     * 参数 deflater - 压缩类Deflate
-     */
-    public init init (input: InputStream, deflater: Deflate)
-
-    /*
-     * 构造函数 
-     * 参数 input - 输入流
-     * 参数 deflater - 压缩类Deflate
-     * 参数 level - 压缩级别
-     */
-    public init init (input: InputStream, deflater: Deflate, level: UInt64)
-
-    /*
-     * 构造函数 
-     * 参数 input - 输入流
-     * 参数 deflater - 压缩类Deflate
-     * 参数 size - 压缩级别
-     */
-    public init init (input: InputStream, deflater: Deflate, size: Int64)
-
-    /*
-     * 构造函数 
-     * 参数 input - 输入流
-     * 参数 deflater - 压缩类Deflate
-     * 参数 level - 压缩级别
-     * 参数 size - 压缩缓存大小
-     */
-    public init init (input: InputStream, deflater: Deflate, level: UInt64, size: Int64)
-
-    /*
-     * 构造函数 
-     * 参数 input - 输入流
      * 参数 deflater - 压缩类Deflate
      * 参数 size - 压缩缓存大小
-     * 参数 aotuOutClose - 是否关闭输入流
+     * 参数 ownDeflate - 是否是同一使用者的压缩类
+     * 参数 aotuOutClose - 是否默认关闭输出流
      */
-    public init init (input: InputStream, deflater: Deflate, size: Int64, aotuOutClose: Bool)
+    protected init(input: InputStream, deflater: Deflate, bufferSize: Int64, ownDeflate: Bool, aotuOutClose: Bool) 
 
     /*
      * 功能 - 设置字典, 支持deflate和zlib的字典设置, gzip不支持
@@ -544,6 +502,48 @@ public open class CompressInputStream  {
      * 返回值 Unit - Unit
      */
     public func finish () : Unit
+    
+        /*
+     * 功能 - 获取压缩类
+     * 
+     * 返回值 Deflate - Deflate 
+     */
+    public open func getDeflater(): Deflate 
+
+    /*
+     * 功能 - 判断流是否关闭
+     * 
+     * 返回值 Bool - 关闭返回true 
+     */
+    public open func isClosed(): Bool
+
+    /*
+     * 功能 - 获取解压的总数据长度
+     * 
+     * 返回值 Int64 - 解压的总数据长度
+     */
+    public func getTotalIn () : Int64
+
+    /*
+     * 功能 - 获取已解压的总数据长度
+     * 
+     * 返回值 Int64 - 已解压的总数据长度
+     */
+    public func getTotalOut () : Int64
+
+    /*
+     * 功能 - 获取未解压的总数据长度
+     * 
+     * 返回值 Int64 - 未解压的总数据长度
+     */
+    public func getAvailIn () : Int64
+    
+    /*
+     * 功能 - 获取当前输出数组的位置
+     * 
+     * 返回值 Int64 - 获取当前输出数组的位置
+     */
+    public func getPositionOut(): Int64
 }
 
 ```
@@ -557,16 +557,17 @@ public class DeflaterInputStream <: CompressInputStream {
 
     /*
      * 构造函数 
-     * 参数 input - 输入流
-     */
-    public init init (input: InputStream)
-    
-    /*
-     * 构造函数 
+     * 参数 in_ - 输入流
+     * 参数 bufferSize - 内部缓存大小
      * 参数 level - 压缩级别
-     * 参数 out - 输入流
+     * 参数 memLevel - 内存级别
+     * 参数 strategy - 压缩策略
      */
-    public init(input: InputStream, level: Int64)
+    public init (in_: InputStream, 
+                bufferSize!: Int64 = 1024,
+                level!: Int64 = 6,
+                memLevel!: UInt32 = DEF_MEM_LEVEL,
+                strategy!: UInt32 = Z_DEFAULT_STRATEGY)
 }
 
 ```
@@ -577,19 +578,19 @@ public class DeflaterInputStream <: CompressInputStream {
  * 功能 - Gzip格式流式压缩
  */
 public class GzipInputStream <: CompressInputStream {
-
     /*
      * 构造函数 
-     * 参数 input - 输入流
-     */
-    public init init (input: InputStream)
-    
-    /*
-     * 构造函数 
+     * 参数 in_ - 输入流
+     * 参数 bufferSize - 内部缓存大小
      * 参数 level - 压缩级别
-     * 参数 out - 输入流
+     * 参数 memLevel - 内存级别
+     * 参数 strategy - 压缩策略
      */
-    public init(input: InputStream, level: Int64)
+    public init (in_: InputStream, 
+                bufferSize!: Int64 = 1024,
+                level!: Int64 = 6,
+                memLevel!: UInt32 = DEF_MEM_LEVEL,
+                strategy!: UInt32 = Z_DEFAULT_STRATEGY)
 }
 
 ```
@@ -603,16 +604,17 @@ public class ZlibInputStream <: CompressInputStream {
 
     /*
      * 构造函数 
-     * 参数 input - 输入流
-     */
-    public init init (input: InputStream)
-    
-    /*
-     * 构造函数 
+     * 参数 in_ - 输入流
+     * 参数 bufferSize - 内部缓存大小
      * 参数 level - 压缩级别
-     * 参数 out - 输入流
+     * 参数 memLevel - 内存级别
+     * 参数 strategy - 压缩策略
      */
-    public init(input: InputStream, level: Int64)
+    public init (in_: InputStream, 
+                bufferSize!: Int64 = 1024,
+                level!: Int64 = 6,
+                memLevel!: UInt32 = DEF_MEM_LEVEL,
+                strategy!: UInt32 = Z_DEFAULT_STRATEGY)
 }
 
 ```
@@ -631,14 +633,14 @@ public open class InflaterInputStream <: Inflater & InputStream {
      * 构造函数 
      * 参数 inputStream - 输入流
      */
-    public init init (inputStream: InputStream)
+    public init (inputStream: InputStream)
 
     /*
      * 构造函数 
      * 参数 inputStream - 输入流
      * 参数 bufferSize - 缓存大小
      */
-    public init init (inputStream: InputStream, bufferSize: Int64)
+    public init (inputStream: InputStream, bufferSize: Int64)
 
     /*
      * 功能 - 
@@ -676,7 +678,7 @@ public open class InflaterOutputStream <: Resource & OutputStream {
      * 构造函数 
      * 参数 outputStream - 输出流
      */
-    public init init (outputStream: OutputStream)
+    public init (outputStream: OutputStream)
 
     /*
      * 功能 - 写出数据到输出流
@@ -748,6 +750,13 @@ public open class InflaterOutputStream <: Resource & OutputStream {
      * 返回值 Int64 - 未解压的数据流长度
      */
     public func getRemaining () : Int64
+    
+    /*
+     * 功能 - 获取当前输出数组的位置
+     * 
+     * 返回值 Int64 - 获取当前输出数组的位置
+     */
+    public func getPositionOut(): Int64
 }
 
 ```
@@ -763,14 +772,14 @@ public class UnZlibInputStream <: InflaterInputStream {
      * 构造函数 
      * 参数 inputStream - 输出流
      */
-    public init init (inputStream: InputStream)
+    public init (inputStream: InputStream)
 
     /*
      * 构造函数 
      * 参数 inputStream - 输出流
      * 参数 bufferSize - 缓存大小
      */
-    public init init (inputStream: InputStream, bufferSize: Int64)
+    public init (inputStream: InputStream, bufferSize: Int64)
 }
 
 ```
@@ -786,14 +795,14 @@ public class GunzipInputStream <: InflaterInputStream {
      * 构造函数 
      * 参数 inputStream - 输入流
      */
-    public init init (inputStream: InputStream)
+    public init (inputStream: InputStream)
 
     /*
      * 构造函数 
      * 参数 inputStream - 输入流
      * 参数 bufferSize - 缓存大小
      */
-    public init init (inputStream: InputStream, bufferSize: Int64)
+    public init (inputStream: InputStream, bufferSize: Int64)
 }
 
 ```
@@ -809,14 +818,14 @@ public class UnZlibOutputStream <: InflaterOutputStream {
      * 构造函数 
      * 参数 output - 输出流
      */
-    public init init (output: OutputStream)
+    public init (output: OutputStream)
 
     /*
      * 构造函数 
      * 参数 output - 输出流
      * 参数 bufferSize - 缓存大小
      */
-    public init init (output: OutputStream, bufferSize: Int64)
+    public init (output: OutputStream, bufferSize: Int64)
 }
 
 ```
@@ -832,14 +841,14 @@ public class GunzipOutputStream <: InflaterOutputStream {
      * 构造函数 
      * 参数 output - 输出流
      */
-    public init init (output: OutputStream)
+    public init (output: OutputStream)
 
     /*
      * 构造函数 
      * 参数 output - 输出流
      * 参数 bufferSize - 缓存大小
      */
-    public init init (output: OutputStream, bufferSize: Int64)
+    public init (output: OutputStream, bufferSize: Int64)
 }
 
 ```
@@ -855,7 +864,7 @@ public open class AutoDecompressInputStream <: InputStream {
      * 构造函数 
      * 参数 inputStream - 输入流
      */
-    public init init (inputStream: InputStream)
+    public init (inputStream: InputStream)
 
     /*
      * 功能 - 设置字典, 支持deflate和zlib的字典设置, gzip不支持
@@ -909,6 +918,13 @@ public open class AutoDecompressInputStream <: InputStream {
     public func getAvailInArray () : Array < Byte >
 
     /*
+     * 功能 - 获取当前输出数组的位置
+     * 
+     * 返回值 Int64 - 获取当前输出数组的位置
+     */
+    public func getPositionOut(): Int64
+    
+    /*
      * 功能 - 获取解压类
      * 
      * 返回值 Inflate - 获取解压类
@@ -936,7 +952,7 @@ public open class AutoDecompressOutputStream <: Resource & OutputStream {
      * 构造函数 
      * 参数 inputStream - 输入流
      */
-    public init init (inputStream: OutputStream)
+    public init (inputStream: OutputStream)
 
     /*
      * 功能 - 设置字典, 支持deflate和zlib的字典设置, gzip不支持
@@ -1020,14 +1036,14 @@ sealed abstract class Inflater <: Resource {
      * 构造函数 
      * 参数 inflate - inflate解压类
      */
-    public init init (inflate: Inflate)
+    public init (inflate: Inflate)
 
     /*
      * 构造函数 
      * 参数 inflate - inflate解压类
      * 参数 bufsize - 缓存大小
      */
-    public init init (inflate: Inflate, bufsize: Int64)
+    public init (inflate: Inflate, bufsize: Int64)
 
     /*
      * 返回总输入数据字节数 
@@ -1099,6 +1115,12 @@ sealed abstract class Inflater <: Resource {
      */
     public func setDictionary (dict: Array < UInt8 >) : Unit
     
+    /*
+     * 功能 - 获取解压时的错误码
+     * 
+     * 返回值 Int32 - 错误码
+     */
+    public func getErrorCode(): Int32 
 }
 ```
 
@@ -1107,7 +1129,7 @@ sealed abstract class Inflater <: Resource {
 /*
  * adler32校验
  *
- * 参数 value - 上个检测返回值, 初始为0
+ * 参数 value - 初始检测值, 初始为0
  * 参数 buf - 输出缓冲 
  * 参数 start - 开始位置 
  * 参数 length - 长度 
@@ -1118,7 +1140,7 @@ public func adler32(check: UInt32, buf: Array<UInt8>, start: Int64, length: Int6
 /*
  * crc32校验
  *
- * 参数 value - 上个检测返回值, 初始为0
+ * 参数 value -  初始检测值, 初始为0
  * 参数 buf - 输出缓冲 
  * 参数 start - 开始位置 
  * 参数 length - 长度 

@@ -1,4 +1,6 @@
-import { CompressStreamArkts, DecompressStreamArkts, FastCompressArkts, FastDeCompressArkts } from './zlib4cj_ark'
+import { CompressStreamArkts, DecompressStreamArkts,
+    FastAutoDeCompressArkts,
+    FastCompressArkts, FastDeCompressArkts } from './zlib4cj_ark'
 import { fileIo } from '@kit.CoreFileKit';
 
 const prefixPath = "/data/storage/el2/base/haps/entry/temp/"
@@ -56,12 +58,12 @@ export class FastCompress {
 }
 
 export class FastDecompress {
-    cj_ptr: FastDeCompressArkts
+    cj_ptr: FastDeCompressArkts | FastAutoDeCompressArkts
     writer: fileIo.File
     result: Uint8Array
     inputStr: string
     outStr: string
-    public constructor(ptr: FastDeCompressArkts) {
+    public constructor(ptr: FastDeCompressArkts | FastAutoDeCompressArkts) {
         this.cj_ptr = ptr
         let name = this.cj_ptr.getRandomString()
         this.inputStr = prefixPath + name
@@ -88,6 +90,10 @@ export class FastDecompress {
         } finally {
             this.cj_ptr.finish()
         }
+    }
+
+    public getRemaining(): number {
+        return this.cj_ptr.getRemaining()
     }
 }
 
@@ -295,5 +301,9 @@ export class DecompressStream {
 
         }
         this.err = this.cj_ptr.getErrorCode()
+    }
+
+    public getRemaining(): number {
+        return this.cj_ptr.getRemaining()
     }
 }

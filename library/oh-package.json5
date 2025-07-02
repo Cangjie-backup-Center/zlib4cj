@@ -1,6 +1,6 @@
 {
   "name": "@cangjie-tpc/zlib4cj",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "zlib4cj是使用仓颉语言开发的适用于鸿蒙系统支持zlib,DEFLATE,gzip格式压缩和解压缩库",
   "main": "Index.ets",
   "author": "cangjie-tpc",
