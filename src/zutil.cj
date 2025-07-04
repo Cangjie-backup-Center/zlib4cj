@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2022-2024. All rights reserved.
+ * Copyright (c) Huawei Technologies Co., Ltd. 2022-2025. All rights reserved.
  */
 
 /**
@@ -11,27 +11,28 @@ package zlib4cj
 
 import std.collection.*
 
-/* Return values of the deflate and inflate functions */
-public let Z_OK: UInt32            = 0
-public let Z_STREAM_END: UInt32    = 1
-public let Z_NEED_DICT: UInt32     = 2
-public let Z_ERRNO: UInt32         = 3
-public let Z_STREAM_ERROR: UInt32  = 4
-public let Z_DATA_ERROR: UInt32    = 5
-public let Z_MEM_ERROR: UInt32     = 6
-public let Z_BUF_ERROR: UInt32     = 7
-public let Z_FLUSH_ERROR: UInt32   = 8
+/* Return codes for the compression/decompression functions. Negative values
+ * are errors, positive values are used for special but normal events.
+ */
+public let Z_OK           :Int32 =  0
+public let Z_STREAM_END   :Int32 =  1
+public let Z_NEED_DICT    :Int32 =  2
+public let Z_ERRNO        :Int32 = (-1)
+public let Z_STREAM_ERROR :Int32 = (-2)
+public let Z_DATA_ERROR   :Int32 = (-3)
+public let Z_MEM_ERROR    :Int32 = (-4)
+public let Z_BUF_ERROR    :Int32 = (-5)
 
 /* Flush Type */
-public let Z_NO_FLUSH: UInt32      = 10
-public let Z_PARTIAL_FLUSH: UInt32 = 11
-public let Z_SYNC_FLUSH: UInt32    = 12
-public let Z_FULL_FLUSH: UInt32    = 13
-public let Z_FINISH: UInt32        = 14
-public let Z_BLOCK: UInt32         = 15
-public let Z_TREES: UInt32         = 16
-public let Z_UNKNOWN_FLUSH: UInt32 = 17
 
+public let Z_NO_FLUSH      : Int32 = 0 // 不刷新输出，积累数据以优化压缩率	常规连续压缩
+public let Z_PARTIAL_FLUSH : Int32 = 1 // 部分刷新输出，保留状态	实时流传输
+public let Z_SYNC_FLUSH    : Int32 = 2 // 完全刷新并字节对齐	分块压缩（如 PNG）
+public let Z_FULL_FLUSH    : Int32 = 3 
+public let Z_FINISH        : Int32 = 4 // 终止压缩流，完成所有输出	压缩结束
+public let Z_BLOCK         : Int32 = 5
+public let Z_TREES         : Int32 = 6
+public let Z_UNKNOWN_FLUSH : Int32 = 17
 
 /* Original File Data Type */
 public let Z_UNKNOWN: Int32 = 0
@@ -40,17 +41,23 @@ public let Z_TEXT: Int32    = 2
 public let Z_ASCII: Int32   = 3
 
 /* Compression Policy */
-public let Z_DEFAULT_STRATEGY: UInt32 = 20
-public let Z_FILTERED: UInt32         = 21
-public let Z_HUFFMAN_ONLY: UInt32     = 22
-public let Z_RLE: UInt32              = 23
-public let Z_FIXED: UInt32            = 24
+public let Z_FILTERED: UInt32           = 1
+public let Z_HUFFMAN_ONLY: UInt32       = 2
+public let Z_RLE: UInt32                = 3
+public let Z_FIXED: UInt32              = 4
+public let Z_DEFAULT_STRATEGY: UInt32   = 0
 
 /* Compression level: 0-9 */
 public let LEVEL_NO_COMPRESSION: UInt32      = 0
 public let LEVEL_BEST_SPEED: UInt32          = 1
 public let LEVEL_DEFAULT_COMPRESSION: UInt32 = 6
 public let LEVEL_BEST_COMPRESSION: UInt32    = 9
+
+/* Compression level: 0-9 */
+public let Z_NO_COMPRESSION: Int64      = 0
+public let Z_BEST_SPEED: Int64          = 1
+public let Z_BEST_COMPRESSION: Int64    = 9
+public let Z_DEFAULT_COMPRESSION: Int64 = -1
 /* Memory level: memlevel 1-9 */
 public let MIN_MEM_LEVEL: UInt32 = 1
 public let DEF_MEM_LEVEL: UInt32 = 8
@@ -68,7 +75,7 @@ let METHOD_DEFLATE: UInt32 = 8
 public let FAT_FILESYSTEM: Int32  = 0
 public let AMIGA: Int32           = 1
 public let VMS: Int32             = 2
-public let UNIX: Int32            = 3
+public let OS_CODE: Int32         = 3
 public let VM_CMS: Int32          = 4
 public let ATARI_TOS: Int32       = 5
 public let HPFS_FILESYSTEM: Int32 = 6
@@ -92,16 +99,26 @@ let MAX_MATCH: UInt32 = 258
 let PRESET_DICT: UInt32 = 0x20
 
 let error_msg: Array<String> = [
-    "ok",
-    "stream end",
-    "need dictionary",
-    "file error",
-    "stream error",
-    "data error",
-    "insufficient memory",
-    "buffer error",
-    "flush type error"
+    "need dictionary",     /* Z_NEED_DICT       2  */
+    "stream end",          /* Z_STREAM_END      1  */
+    "",                    /* Z_OK              0  */
+    "file error",          /* Z_ERRNO         (-1) */
+    "stream error",        /* Z_STREAM_ERROR  (-2) */
+    "data error",          /* Z_DATA_ERROR    (-3) */
+    "insufficient memory", /* Z_MEM_ERROR     (-4) */
+    "buffer error",        /* Z_BUF_ERROR     (-5) */
+    ""
 ]
+
+@Frozen
+func erroMsg(err: Int32): String {
+    let index: Int64 = if (err < -6 || err > 2) {
+        9
+    } else {
+        2 - Int64(err)
+    }
+    return error_msg[index]
+}
 
 let bl_order: Array<Int64> = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
 
@@ -109,7 +126,7 @@ let bl_order: Array<Int64> = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13
 let BASE: UInt32 = 65521
 let NMAX: Int64 = 5552
 
-
+@Frozen
 func doWhenLen1(sum2:UInt32,adler:UInt32,buf: Array<UInt8>,startpos:Int64):UInt32{
     var sum22 = sum2
     var adler2 = adler
@@ -125,6 +142,7 @@ func doWhenLen1(sum2:UInt32,adler:UInt32,buf: Array<UInt8>,startpos:Int64):UInt3
     return adler2 | (sum22 << 16)
 }
 
+@Frozen
 func doWhenLenLess16(sum2:UInt32,len:Int64,adler:UInt32,buf: Array<UInt8>,startpos:Int64):UInt32{
     var sum22 = sum2
     var startpos2 = startpos
@@ -143,6 +161,7 @@ func doWhenLenLess16(sum2:UInt32,len:Int64,adler:UInt32,buf: Array<UInt8>,startp
     return adler2 | (sum22 << 16)
 }
 
+@Frozen
 public func adler32(check: UInt32, buf: Array<UInt8>, start: Int64, length: Int64): UInt32 {
     var sum2: UInt32 = (check >> 16) & 0xFFFF
     var adler: UInt32 = check & 0xFFFF
@@ -251,6 +270,7 @@ let CRC_TABLE: Array<UInt32> = [
     0x2d02ef8d
 ]
 
+@Frozen
 public func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int64): UInt32 {
     if (length <= 0) {
         return UInt32(0)
@@ -260,10 +280,22 @@ public func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int64)
     var len: Int64 = length
     while (len >= 8) {
         len -= 8
-        for(_ in 0..8) {
-            crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
-            startpos++
-        }
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
+        crc = (crc >> 8) ^ CRC_TABLE[Int64((UInt8(crc & 0xFF) ^ buf[startpos]))]
+        startpos++
     }
     while (len > 0) {
         len--
@@ -274,7 +306,65 @@ public func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int64)
 }
 
 /* Compressed file format: gzip zlib deflate */
-public enum WrapType {
-    | ZLIB
-    | DEFLATE
+let DEFLATE = 0
+let ZLIB = 1
+let GZIP = 2
+
+let NULL_ARR_UINT8 = Array<UInt8>()
+let NULL_ARR_UINT16 = Array<UInt16>()
+let NULL_ARR_UINT32 = Array<UInt32>()
+let NULL_ARR_CTData = Array<CTData>()
+let NULL_ARR_Code = Array<Code>()
+let DEFAULT_CRC32 = crc32(0, NULL_ARR_UINT8, 0, 0)
+let DEFAULT_ADLER32 = adler32(0, NULL_ARR_UINT8, 0, 0)
+
+public class Zlib4cjException <: Exception {
+    init(message: String) {
+        super(message)
+    }
+
+    public override func toString(): String {
+        if (message == "") {
+            return "Zlib4cjException"
+        } else {
+            return "Zlib4cjException: ${message}"
+        }
+    }
 }
+
+/*
+  gzip header information passed to and from zlib routines.  See RFC 1952
+  for more details on the meanings of these fields.
+*/
+public class GZIPHeader {
+    public var text: Int32              /* true if compressed data believed to be text */
+    public var time: Int64              /* modification time */
+    public var xflags: Int32            /* extra flags (not used when writing a gzip file) */
+    public var os: Int32                /* operating system */
+    public var extra: ?Array<Byte>      /* pointer to extra field or Z_NULL if none */
+    public var extra_len: UInt32        /* pointer to extra size field or Z_NULL if none */
+    public var extra_max: UInt32        /* space at extra (only when reading header) */
+    public var name: ?Array<Byte>       /* pointer to zero-terminated file name or Z_NULL */
+    public var name_max: UInt32         /* space at name (only when reading header) */
+    public var comment: ?Array<Byte>    /* pointer to zero-terminated comment or Z_NULL */
+    public var comm_max: UInt32         /* space at comment (only when reading header) */
+    public var hcrc: Int32              /* true if there was or will be a header crc */
+    public var done: Int64              /* true when done reading gzip header (not used when writing a gzip file) */
+
+    public init() {
+        this.text = 0
+        this.time = 0
+        this.xflags = 0
+        this.os = 255
+        this.extra = None
+        this.extra_len = 0
+        this.extra_max = 0
+        this.name = None
+        this.name_max = 0
+        this.comment = None
+        this.comm_max = 0
+        this.hcrc = 0
+        this.done = 0
+    }
+}
+
