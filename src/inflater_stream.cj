@@ -7,7 +7,7 @@
  *
  * Define commonly used streaming types for decompression
  */
-package zlib4cj
+package cangjie_tpc::zlib4cj
 import std.io.*
 
 let DEFAULT_BUFSIZE = 1024
@@ -173,7 +173,7 @@ public open class InflaterInputStream <: Inflater & InputStream {
     @Frozen
     protected func fill() {
         if (this.closed) {
-            throw IOException("Stream closed")
+            throw IOException("Stream closed")  // cjlint-ignore !G.ERR.02 description
         }
         this.inputLimit = this.input.read(b)
         if (this.inputLimit <= 0) {
@@ -270,7 +270,7 @@ public class AutoDecompressInputStream <: Inflater & Resource {
             // Automatically detect the compression format
             let header = this.input.read(this.b[0..3])
             if (header < 2) {
-                throw IOException("Not enough data to determine compression format")
+                throw IOException("Not enough data to determine compression format")  // cjlint-ignore !G.ERR.02 description
             }
             this.inflater = if (this.b[0] == 0x1F && this.b[1] == 0x8B && this.b[2] == 0x08) {
                 wrap = 2
@@ -331,7 +331,7 @@ public class AutoDecompressInputStream <: Inflater & Resource {
     @Frozen
     protected func prefill() {
         if (this.closed) {
-            throw IOException("Stream closed")
+            throw IOException("Stream closed")  // cjlint-ignore !G.ERR.02 description
         }
         this.inputLimit = this.input.read(b[3..]) + 3
         if (this.inputLimit == DEFAULT_BUFSIZE) {
@@ -346,7 +346,7 @@ public class AutoDecompressInputStream <: Inflater & Resource {
     @Frozen
     protected func fill() {
         if (this.closed) {
-            throw IOException("Stream closed")
+            throw IOException("Stream closed")  // cjlint-ignore !G.ERR.02 description
         }
         this.inputLimit = this.input.read(b)
         if (this.inputLimit <= 0) {

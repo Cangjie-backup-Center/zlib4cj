@@ -9,7 +9,7 @@
  * Provides streaming compression interfaces such as deflateInit, deflate, deflateEnd, deflateBound, setGzipHeader, and setDictionary.
  */
 
-package zlib4cj
+package cangjie_tpc::zlib4cj
 
 /* Some constants */
 let LENGTH_CODES: UInt32 = 29
@@ -1212,7 +1212,7 @@ public class Deflate <: Stream {
     }
 
     @Frozen
-    private func deflateQuick(flush: Int32): UInt32 {
+    private func deflateQuick(_: Int32): UInt32 {
         return FINISH_DONE
     }
 
@@ -1293,7 +1293,7 @@ public class Deflate <: Stream {
     }
 
     @Frozen
-    private func deflateMedium(flush: UInt32): UInt32 {
+    private func deflateMedium(_: UInt32): UInt32 {
         return FINISH_DONE
     }
 
