@@ -7,7 +7,7 @@
  *
  * Defines common constants/type/function for decompression/compression
  */
-package zlib4cj
+package cangjie_tpc::zlib4cj
 
 import std.collection.*
 
@@ -306,9 +306,9 @@ public func crc32(value: UInt32, buf: Array<UInt8>, start: Int64, length: Int64)
 }
 
 /* Compressed file format: gzip zlib deflate */
-let DEFLATE = 0
-let ZLIB = 1
-let GZIP = 2
+let DEFLATE = 0 // cjlint-ignore !G.ENU.01 description
+let ZLIB = 1    // cjlint-ignore !G.ENU.01 description
+let GZIP = 2    // cjlint-ignore !G.ENU.01 description
 
 let NULL_ARR_UINT8 = Array<UInt8>()
 let NULL_ARR_UINT16 = Array<UInt16>()

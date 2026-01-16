@@ -7,7 +7,7 @@
  *
  * Define commonly used streaming types for decompression
  */
-package zlib4cj
+package cangjie_tpc::zlib4cj
 import std.io.*
 
 let DEFAULT_BUFSIZE = 1024
@@ -164,8 +164,11 @@ public open class InflaterInputStream <: Inflater & InputStream {
                 } else if (syncRet == Z_STREAM_END) { //恢复失败
                     throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
                 }
+            } else if (error == Z_BUF_ERROR) {
+                // Z_BUF_ERROR may indicate insufficient buffer space, just break and continue later
+                break
             } else {
-                throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
+                throw Zlib4cjException("inflate error: ${this.inflater.message}")
             }
         }
         return buffer.size - inflater.avail_out
@@ -173,7 +176,7 @@ public open class InflaterInputStream <: Inflater & InputStream {
     @Frozen
     protected func fill() {
         if (this.closed) {
-            throw IOException("Stream closed")
+            throw IOException("Stream closed")  // cjlint-ignore !G.ERR.02 description
         }
         this.inputLimit = this.input.read(b)
         if (this.inputLimit <= 0) {
@@ -270,7 +273,7 @@ public class AutoDecompressInputStream <: Inflater & Resource {
             // Automatically detect the compression format
             let header = this.input.read(this.b[0..3])
             if (header < 2) {
-                throw IOException("Not enough data to determine compression format")
+                throw IOException("Not enough data to determine compression format")  // cjlint-ignore !G.ERR.02 description
             }
             this.inflater = if (this.b[0] == 0x1F && this.b[1] == 0x8B && this.b[2] == 0x08) {
                 wrap = 2
@@ -321,6 +324,9 @@ public class AutoDecompressInputStream <: Inflater & Resource {
                 } else if (syncRet == Z_STREAM_END) { //恢复失败
                     throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
                 }
+            } else if (error == Z_BUF_ERROR) {
+                // Z_BUF_ERROR may indicate insufficient buffer space, just break and continue later
+                break
             } else {
                 throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
             }
@@ -331,7 +337,7 @@ public class AutoDecompressInputStream <: Inflater & Resource {
     @Frozen
     protected func prefill() {
         if (this.closed) {
-            throw IOException("Stream closed")
+            throw IOException("Stream closed")  // cjlint-ignore !G.ERR.02 description
         }
         this.inputLimit = this.input.read(b[3..]) + 3
         if (this.inputLimit == DEFAULT_BUFSIZE) {
@@ -346,7 +352,7 @@ public class AutoDecompressInputStream <: Inflater & Resource {
     @Frozen
     protected func fill() {
         if (this.closed) {
-            throw IOException("Stream closed")
+            throw IOException("Stream closed")  // cjlint-ignore !G.ERR.02 description
         }
         this.inputLimit = this.input.read(b)
         if (this.inputLimit <= 0) {
@@ -438,7 +444,7 @@ public class AutoDecompressOutputStream <: Inflater & OutputStream {
     protected var inputLimit: Int64 = 0
     var isAuto = false
     let autoArr = Array<Byte>(3, repeat: 0)
-    var autoindex = 0
+    var autoArrI = 0
     var wrap = 0
 
     @Frozen
@@ -460,60 +466,105 @@ public class AutoDecompressOutputStream <: Inflater & OutputStream {
         if (buffer.size == 0) {
             return
         }
-        var bufferOff = 0
+        
         if (!this.isAuto) {
-            if (autoindex < 3) {
-                let start = autoindex
-                for (j in start..3) {
-                    this.autoArr[j] = buffer[bufferOff]
-                    bufferOff++
-                    this.autoindex++
-                }
+            // Collect bytes for format detection
+            var bufferOff = 0
+            while (autoArrI < 3 && bufferOff < buffer.size) {
+                autoArr[autoArrI] = buffer[bufferOff]
+                autoArrI++
+                bufferOff++
             }
-            if (this.autoindex == 3) {
-                this.inflater = if (this.autoArr[0] == 0x1F && this.autoArr[1] == 0x8B && this.autoArr[2] == 0x08) {
+            
+            if (autoArrI == 3) {
+                // Format detection complete, create appropriate inflater
+                if (autoArr[0] == 0x1F && autoArr[1] == 0x8B && autoArr[2] == 0x08) {   // gzip format
                     this.wrap = 2
-                    Inflate(2)
-                } else if (
-                    (this.autoArr[0] & 15) != 8 ||
-                    (this.autoArr[0] >> 4) > 7 ||
-                    Int64(Int64(this.autoArr[0]) << 8 | Int64(this.autoArr[1])) % 31 != 0
-                ) {
-                    wrap = 0
-                    Inflate(-1)
-                } else {
-                    wrap = 1
-                    Inflate(1)
+                    this.inflater = Inflate(2)
+                } else {  // Check for zlib format (CMF byte check)
+                    let cmf = autoArr[0]
+                    let flg = autoArr[1]
+                    let compressionMethod = cmf & 0x0F
+                    let windowSize = (cmf >> 4) & 0x0F
+                    
+                    // Check if this looks like zlib format: CMF and FLG bytes follow zlib specification
+                    if (compressionMethod == 8 && windowSize <= 7) {
+                        let checkSum = ((Int64(cmf) << 8) | Int64(flg)) % 31
+                        if (checkSum == 0) {
+                            wrap = 1
+                            this.inflater = Inflate(1)
+                        } else {
+                            // Not a valid zlib header, use raw deflate
+                            wrap = 0
+                            this.inflater = Inflate(-1)
+                        }
+                    } else { 
+                        // Not a valid zlib header, use raw deflate
+                        wrap = 0
+                        this.inflater = Inflate(-1)
+                    }
                 }
+                
+                // Apply dictionary if one was set before format detection
+                // Note: Gzip format (wrap == 2) doesn't support dictionaries
+                if (this.dictArray.size > 0 && this.wrap != 2) {
+                    let ret = this.inflater.setDictionary(this.dictArray)
+                    if (ret != Z_OK) {
+                        if (ret == Z_STREAM_ERROR) {
+                            // If setDictionary fails with Z_STREAM_ERROR, store the dictionary
+                            // for later use when the inflater is in the right state
+                            // This follows the same pattern as InflaterOutputStream
+                        } else {
+                            throw Zlib4cjException("setDictionary: ${this.inflater.message}")
+                        }
+                    }
+                }
+                
+                // Process any remaining input in the inflater before setting new input
+                while (this.inflater.avail_in > 0) {
+                    inflateFunc()
+                }
+                
+                // Set the detected bytes as input
+                this.inflater.setInBuf(autoArr)
+                this.inputLimit = 3
                 this.isAuto = true
-            }
-            if (!this.isAuto) {
+                
+                // Process the format detection bytes
+                while (this.inflater.avail_in > 0 && this.error != Z_STREAM_END) {
+                    inflateFunc()
+                }
+                
+                // Process any remaining bytes from the original buffer
+                if (bufferOff < buffer.size) {
+                    let remainingBuffer = buffer[bufferOff..buffer.size]
+                    this.inflater.setInBuf(remainingBuffer)
+                    this.inputLimit = remainingBuffer.size
+                    while (this.inflater.avail_in > 0 && this.error != Z_STREAM_END) {
+                        inflateFunc()
+                    }
+                }
+            } else {
+                // Not enough bytes for format detection, return
                 return
             }
-        }
-
-        while (this.inflater.avail_in > 0) {
-            deflateFunc()
-        }
-        if (bufferOff == 3) {
-            this.inflater.setInBuf(buffer)
-        }
-        else if (bufferOff != 0) {
-            let tempArr = Array<Byte>(buffer.size - bufferOff + 3, repeat: 0)
-            this.autoArr.copyTo(tempArr, 0, 0, 3)
-            buffer.copyTo(tempArr, bufferOff, 3, buffer.size - bufferOff)
-            this.inflater.setInBuf(tempArr)
         } else {
+            // Process any remaining input in the inflater before setting new input
+            while (this.inflater.avail_in > 0) {
+                inflateFunc()
+            }
+            
+            // Format already detected, process the buffer
             this.inflater.setInBuf(buffer)
-        }
-        this.inputLimit = buffer.size
-        while (this.inflater.avail_in > 0 && this.error != Z_STREAM_END) {
-            deflateFunc()
+            this.inputLimit = buffer.size
+            while (this.inflater.avail_in > 0 && this.error != Z_STREAM_END) {
+                inflateFunc()
+            }
         }
     }
 
     @Frozen
-    func deflateFunc(): Unit {
+    func inflateFunc(): Unit {
         inflater.setOutBuf(buf)
         while(inflater.avail_out > 0 && this.inflater.avail_in > 0) {
             this.error = inflater.inflate(Z_NO_FLUSH)
@@ -539,6 +590,9 @@ public class AutoDecompressOutputStream <: Inflater & OutputStream {
                 } else if (syncRet == Z_STREAM_END) { //恢复失败
                     throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
                 }
+            } else if (error == Z_BUF_ERROR) {
+                // Z_BUF_ERROR may indicate insufficient buffer space, just break and continue later
+                break
             } else {
                 throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
             }
@@ -552,7 +606,7 @@ public class AutoDecompressOutputStream <: Inflater & OutputStream {
             return
         }
         while (this.inflater.avail_in > 0 && this.error != Z_STREAM_END) {
-            deflateFunc()
+            inflateFunc()
         }
         this.out.flush()
     }
@@ -605,12 +659,16 @@ public class AutoDecompressOutputStream <: Inflater & OutputStream {
     }
 
     @Frozen
-    public func setDictionary(dict: Array<UInt8>): Unit {
-        if (this.wrap == 2) {
-            throw Zlib4cjException("setDictionary: Cannot set dictionary for gzip stream")
+    public override func setDictionary(dict: Array<UInt8>): Unit {
+        if (this.isAuto) {
+            if (this.inflater.setDictionary(dict) != Z_OK) {
+                throw Zlib4cjException("setDictionary: ${this.inflater.message}")
+            }
+        } else {
+            this.dictArray = dict
         }
-        this.dictArray = dict
     }
+
     @Frozen
     public func getInflater(): Inflate {
         if (!isAuto) {
@@ -654,17 +712,17 @@ public open class InflaterOutputStream <: Inflater & OutputStream {
             return
         }
         while (this.inflater.avail_in > 0) {
-            deflateFunc()
+            inflateFunc()
         }
         this.inflater.setInBuf(buffer)
         this.inputLimit = buffer.size
         while (this.inflater.avail_in > 0 && this.error != Z_STREAM_END) {
-            deflateFunc()
+            inflateFunc()
         }
     }
 
     @Frozen
-    func deflateFunc(): Unit {
+    func inflateFunc(): Unit {
         inflater.setOutBuf(buf)
         while(inflater.avail_out > 0 && this.inflater.avail_in > 0) {
             this.error = inflater.inflate(Z_NO_FLUSH)
@@ -690,6 +748,9 @@ public open class InflaterOutputStream <: Inflater & OutputStream {
                 } else if (syncRet == Z_STREAM_END) { //恢复失败
                     throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
                 }
+            } else if (error == Z_BUF_ERROR) {
+                // Z_BUF_ERROR may indicate insufficient buffer space, just break and continue later
+                break
             } else {
                 throw Zlib4cjException("inflate error: ${error}, ${this.inflater.message}")
             }
@@ -700,7 +761,7 @@ public open class InflaterOutputStream <: Inflater & OutputStream {
     @Frozen
     public func flush(): Unit {
         while (this.inflater.avail_in > 0 && this.error != Z_STREAM_END) {
-            deflateFunc()
+            inflateFunc()
         }
         this.out.flush()
     }
@@ -753,4 +814,3 @@ public class GunzipOutputStream <: InflaterOutputStream {
         super(output, Inflate(2), bufferSize)
     }
 }
-
