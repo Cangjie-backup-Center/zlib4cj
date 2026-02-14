@@ -7,16 +7,16 @@
  *
  * Zlib class, which provides the compress and uncompress interfaces for decompressing and compressing the entire data.
  */
-package zlib4cj
+package cangjie_tpc::zlib4cj
 
 import std.collection.*
 import std.io.*
 
 public enum ZlibType {
-    | ZLIB
-    | GZIP
-    | DEFLATE
-    | AUTO_DETECT
+    | ZLIB              // cjlint-ignore !G.ENU.01 description
+    | GZIP              // cjlint-ignore !G.ENU.01 description
+    | DEFLATE           // cjlint-ignore !G.ENU.01 description
+    | AUTO_DETECT       // cjlint-ignore !G.ENU.01 description
 }
 
 /**
@@ -96,7 +96,7 @@ public class Zlib {
                 }
             }
             else {
-                throw IOException(def.message)
+                throw IOException(def.message)  // cjlint-ignore !G.ERR.02 description
             }
         }
         def.resetOutBuf()
@@ -118,7 +118,7 @@ public class Zlib {
                 }
             }
             else {
-                throw IOException(def.message)
+                throw IOException(def.message)  // cjlint-ignore !G.ERR.02 description
             }
         }
         def.deflateEnd()

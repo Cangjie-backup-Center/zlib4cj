@@ -7,7 +7,7 @@
  *
  * Define commonly used streaming types for compression
  */
-package zlib4cj
+package cangjie_tpc::zlib4cj
 
 import std.io.*
 
@@ -76,7 +76,7 @@ sealed abstract class CompressOutputStream <: OutputStream & Resource {
                 }
             }
             else {
-                throw IOException(deflater.message)
+                throw IOException(deflater.message)  // cjlint-ignore !G.ERR.02 description
             }
         }
     }
@@ -111,7 +111,7 @@ sealed abstract class CompressOutputStream <: OutputStream & Resource {
                     }
                 }
                 else {
-                    throw IOException(deflater.message)
+                    throw IOException(deflater.message)  // cjlint-ignore !G.ERR.02 description
                 }
                 if (this.deflater.pos_out < this.buf.size) {
                     break
@@ -163,7 +163,7 @@ sealed abstract class CompressOutputStream <: OutputStream & Resource {
                 }
             }
             else {
-                throw IOException(deflater.message)
+                throw IOException(deflater.message)  // cjlint-ignore !G.ERR.02 description
             }
         }
     }
@@ -259,7 +259,7 @@ public class GzipOutputStream <: CompressOutputStream {
     }
 
     @Frozen
-    public func setDictionary(dict: Array<UInt8>): Int32 {
+    public func setDictionary(dict: Array<UInt8>): Int32 {   // cjlint-ignore !G.FUN.02 description
         throw Zlib4cjException("GzipOutputStream does not support setDictionary")
     }
 }
@@ -402,7 +402,7 @@ sealed abstract class CompressInputStream <: InputStream {
                     }
                 }
                 else {
-                    throw IOException(deflater.message)
+                    throw IOException(deflater.message)   // cjlint-ignore !G.ERR.02 description
                 }
             }
         }
@@ -447,7 +447,7 @@ sealed abstract class CompressInputStream <: InputStream {
                 }
             }
             else {
-                throw IOException(deflater.message)
+                throw IOException(deflater.message)  // cjlint-ignore !G.ERR.02 description
             }
         }
     }
@@ -532,7 +532,7 @@ public class GzipInputStream <: CompressInputStream {
     }
 
     @Frozen
-    public func setDictionary(dict: Array<UInt8>): Int32 {
+    public func setDictionary(dict: Array<UInt8>): Int32 {  // cjlint-ignore !G.FUN.02 description
         throw Zlib4cjException("GzipInputStream does not support setDictionary")
     }
 }
